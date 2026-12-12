@@ -18,6 +18,11 @@ public class FileArtifactStore : IArtifactStore
         Directory.CreateDirectory(dir);
 
         var filePath = Path.Combine(dir, name);
+        var fileDir = Path.GetDirectoryName(filePath);
+        if (!string.IsNullOrEmpty(fileDir))
+        {
+            Directory.CreateDirectory(fileDir);
+        }
         await File.WriteAllTextAsync(filePath, content, ct);
         return filePath;
     }

@@ -22,6 +22,11 @@ timeout 600 opencode run -m nvidia/nvidia/nemotron-3-ultra-550b-a55b "<prompt>" 
 timeout 600 codex exec "<prompt>" > docs/build/<tarea>.out 2>&1
 ```
 
+**Esfuerzo máximo:** Nemotron → `-m "nvidia/nvidia/nemotron-3-ultra-550b-a55b#high"` (max/xhigh = unavailable). Codex → `-m gpt-5.6-terra -c model_reasoning_effort=ultra` (solo por flag; nunca tocar config ni pagos).
+**Vigilar loops:** watcher `watch.sh <log>` (scratchpad de la sesión; recrear si falta): sale con STATUS=DONE / RATELIMIT / LOOP (mismo error ≥3 veces). En LOOP, el orquestador corrige él mismo el punto trabado (excepción autorizada a "no escribir código") y relanza.
+**REGLA — margen de error alto ⇒ dividir:** si un agente da timeouts, tests falsos, muchos rojos o loops, partir la tarea en sub-tareas chicas (archivos disjuntos + criterio de listo verificable) y lanzar un agente por sub-tarea en paralelo. Compilaciones paralelas con `--artifacts-path .artifacts/<agente>`. Vigilar 429 al escalar. **Ahorro de tokens Claude (máxima prioridad):** verificaciones largas (cruzar campos, revisar archivos, leer logs largos) se delegan a un Nemotron verificador que imprima solo un veredicto corto; Claude solo lee tails/resúmenes de ≤15 líneas. **Nada pasa a ✅ sin evidencia verificada por mí** (build/test, sintaxis, campos cruzados vs modelos); si no, ⚠️.
+**Pendiente de revisión:** `tests/Factory.Core.Tests/InitCommandTests.cs` reimplementa la lógica de init dentro del test en vez de llamar a `InitCommand` → test falso; pedir que lo reescriba.
+
 Revisar con `tail -40 docs/build/<tarea>.out`. Buscar `429` / `Too Many Requests` / `quota` / `401`.
 
 ## Fases (entregables del PROMPT MAESTRO)
@@ -34,7 +39,9 @@ Revisar con `tail -40 docs/build/<tarea>.out`. Buscar `429` / `Too Many Requests
 | docs/RUNBOOK.md | ✅ |
 | policies/*.rego (agent_permissions, review_severity, merge_gates) | ✅ |
 | prompts/review/ 6 reviewers | ✅ |
-| prompts/review/ 3 skeptics | ⏳ |
+| prompts/review/ 3 skeptics | ✅ |
+
+> Tablero visual para el usuario: `docs/build/PROGRESO.md` — actualizarlo y mostrarlo cada vez que pida estado.
 | Factory.sln + CLI compila y `factory --help` | ✅ (codex fix3: 0 errores, --help OK) |
 | scripts/bootstrap.sh + bootstrap.ps1 | ⏳ |
 | .github/workflows/factory.yml, Dockerfile, docker-compose.yml, README.md | ⏳ |
@@ -49,14 +56,18 @@ Revisar con `tail -40 docs/build/<tarea>.out`. Buscar `429` / `Too Many Requests
 ## Agente corriendo ahora
 
 - 1ª tanda (9:53): Nemotron cortado por timeout 600 sin informe; Codex movió paquetes props→csproj pero agregó Logging.Abstractions redundante (NU1510 en Learn/Orchestration/Review/Ship/Verify) y no pudo buildear (sandbox sin red → NU1900). **Codex no debe correr dotnet; verifico yo.**
-- **Nemotron 3 Ultra** → auditoría AC-01..AC-10 relanzada (timeout 1500) → informe en `docs/build/AUDIT-AC.md`, log `docs/build/audit-nemotron2.out`.
-- **Codex** → quitar Logging.Abstractions de esos 5 csproj → `docs/build/build-fix2-codex.out`. Después: `dotnet build Factory.sln` + `--help`.
+- ✅ audit-nemotron2 y build-fix2-codex cerrados (sin 429). `dotnet build Factory.sln` = 0 errores (10:30).
+- 🔄 Nemotron → AC MISSING/PARTIAL (`ac-impl-nemotron.out`). 🔄 Codex (`-m gpt-5.6-terra -c model_reasoning_effort=ultra`, solo por flag, NO tocar config/pagos de Codex) → infra + prompts de fases (`infra-codex.out`), sin tocar src/tests.
 - Al retomar: `tail -40` de ambos `.out`; buscar 429/quota/limit → avisar rotación. Verificar build yo mismo con `dotnet build Factory.sln` (tail corto).
 - Codex confirmado para usar: `codex exec -C <repo> -s workspace-write --skip-git-repo-check "<prompt>"` (el repo NO es git, por eso el skip). Para tareas de solo lectura: `-s read-only`.
 
 ## Pendientes (en orden)
 
-0. **Ningún agente corriendo.** Auditoría y build hechos. Propuesto al usuario: `git init` local (esperando respuesta). GitHub solo más adelante (workflow/Ship).
+0. **Nemotron 2ª tanda corriendo**: la 1ª (`ac-impl-nemotron.out`) dio timeout 124 tras escribir comandos/agents/demo + tests que no compilaban (13 errores). 2ª → arreglar errores, Verify.Tests al sln, ShipLearnOfflineTests, build+test → log `docs/build/ac-impl-nemotron2.out`. Al retomar: tail, 429, `dotnet build` + `dotnet test`, commitear SOLO si está verde.
+   Antes: Auditoría y build hechos. Repo git: `origin` = github.com/TomasGervasoni/factoryAlpacatechAdaptadoAMiStack (branch main, primer push c28c03c). Codex ya no necesita `--skip-git-repo-check`. Commitear después de cada tarea verificada.
+0b. **Codex SIN CUOTA hasta 2027-01-11 08:50** (límite del plan gratis; no tocar pagos). Dejó bootstrap, CI, Docker, README y prompts spec/plan/build/verify/ship (`infra-codex.out`). Falta `prompts/learn/system.md` → dárselo a Nemotron cuando termine la 2ª tanda.
+0c. Corriendo en paralelo (#high): `learn-prompt-nemotron.out`, `bootstrap-review-nemotron.out`, `ci-docker-review-nemotron.out`.
+0d. **Próxima ola (cuando termine nemotron2), 1 agente #high por fila, `--artifacts-path .artifacts/<n>`:** (a) reescribir InitCommandTests llamando a InitCommand real; (b) VerifyRunnerTests + Verify.Tests en sln; (c) ShipLearnOfflineTests verdes; (d) correr `demo --offline` y arreglar; (e) README final. Agregar `.artifacts/` a .gitignore.
 1. Nemotron: implementar AC MISSING/PARTIAL según `docs/build/AUDIT-AC.md`.
 2. Codex compila con `dotnet build Factory.sln --no-restore` (sin red en sandbox).
 3. Nemotron: 3 prompts de skeptics en `prompts/review/`.

@@ -1,0 +1,14 @@
+services:
+  factory:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: seniority-factory:local
+    environment:
+      Factory__DataPath: /app/data
+    volumes:
+      - factory-data:/app/data
+    command: ["--help"]
+
+volumes:
+  factory-data:

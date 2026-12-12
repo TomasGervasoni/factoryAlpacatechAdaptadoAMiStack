@@ -3,13 +3,13 @@ namespace Factory.Core.Models;
 public record Plan(
     string FeatureId,
     string SpecId,
-    Task[] Tasks,
+    WorkTask[] Tasks,
     TraceabilityLink[] Traceability,
     DateTime CreatedAt,
     string CreatedBy
 );
 
-public record Task(
+public record WorkTask(
     string Id,
     string Title,
     TaskType Type,

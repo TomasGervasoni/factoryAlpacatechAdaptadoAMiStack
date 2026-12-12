@@ -42,12 +42,16 @@ public class ShipPhaseRunner : IPhaseRunner
             var branchName = $"feat/{run.FeatureId}";
             await _gitService.PushBranchAsync(branchName, ct);
 
+            var prBody = await GeneratePRBodyAsync(run, ct);
             var pr = await _gitHubClient.CreatePullRequestAsync(new CreatePullRequestRequest(
                 Title: $"feat({run.FeatureId}): Implementation",
-                Body: await GeneratePRBodyAsync(run, ct),
+                Body: prBody,
                 Head: branchName,
                 Base: "main",
                 Draft: false), ct);
+
+            // Save PR body as pr.md
+            var prMdPath = await _artifactStore.SaveAsync(run.Id, "ship", "pr.md", prBody, ct);
 
             var qaNotes = await GenerateQANotesAsync(run, pr.Number, ct);
             var qaNotesPath = await _artifactStore.SaveAsync(run.Id, "ship", "qa-notes.md", qaNotes, ct);
@@ -69,6 +73,7 @@ public class ShipPhaseRunner : IPhaseRunner
                 {
                     ["pr_number"] = pr.Number,
                     ["pr_url"] = pr.Url,
+                    ["pr_md"] = prMdPath,
                     ["qa_notes"] = qaNotesPath
                 }
             );

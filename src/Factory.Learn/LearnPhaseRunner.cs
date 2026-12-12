@@ -107,6 +107,8 @@ public class LearnPhaseRunner : IPhaseRunner
         }
     }
 
+    private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
+
     private async Task<Pattern?> ExtractPatternAsync(Finding finding, string diff, CancellationToken ct)
     {
         var prompt = $@"Extract a reusable pattern from this finding to prevent recurrence.
@@ -125,26 +127,20 @@ Output JSON with: category, slug, title, problem, solution, code_example, tags";
         try
         {
             var response = await _modelRouter.CompleteAsync("nemotron", "You are a Principal Engineer documenting patterns for organizational learning.", prompt, ct);
-            var jsonStart = response.IndexOf('{');
-            var jsonEnd = response.LastIndexOf('}') + 1;
-            if (jsonStart >= 0 && jsonEnd > jsonStart)
+            var patternData = JsonSerializer.Deserialize<PatternData>(response, _jsonOptions);
+            if (patternData != null)
             {
-                var json = response.Substring(jsonStart, jsonEnd - jsonStart);
-                var patternData = JsonSerializer.Deserialize<PatternData>(json);
-                if (patternData != null)
-                {
-                    return new Pattern(
-                        Id: $"pattern-{finding.Category.ToString().ToLower()}-{Guid.NewGuid().ToString("N")[..8]}",
-                        Category: finding.Category.ToString(),
-                        Slug: patternData.Slug,
-                        Title: patternData.Title,
-                        Problem: patternData.Problem,
-                        Solution: patternData.Solution,
-                        CodeExample: patternData.CodeExample,
-                        Tags: patternData.Tags,
-                        CreatedAt: DateTime.UtcNow
-                    );
-                }
+                return new Pattern(
+                    Id: $"pattern-{finding.Category.ToString().ToLower()}-{Guid.NewGuid().ToString("N")[..8]}",
+                    Category: finding.Category.ToString(),
+                    Slug: patternData.Slug,
+                    Title: patternData.Title,
+                    Problem: patternData.Problem,
+                    Solution: patternData.Solution,
+                    CodeExample: patternData.CodeExample,
+                    Tags: patternData.Tags,
+                    CreatedAt: DateTime.UtcNow
+                );
             }
         }
         catch (Exception ex)
@@ -174,22 +170,16 @@ Output JSON with: test_path, test_code (xUnit for .NET), framework";
         try
         {
             var response = await _modelRouter.CompleteAsync("nemotron", "You are a Senior QA Engineer writing regression tests.", prompt, ct);
-            var jsonStart = response.IndexOf('{');
-            var jsonEnd = response.LastIndexOf('}') + 1;
-            if (jsonStart >= 0 && jsonEnd > jsonStart)
+            var testData = JsonSerializer.Deserialize<TestData>(response, _jsonOptions);
+            if (testData != null)
             {
-                var json = response.Substring(jsonStart, jsonEnd - jsonStart);
-                var testData = JsonSerializer.Deserialize<TestData>(json);
-                if (testData != null)
-                {
-                    return new RegressionTest(
-                        Id: $"regression-{finding.Id}",
-                        FindingId: finding.Id,
-                        TestPath: testData.TestPath,
-                        TestCode: testData.TestCode,
-                        Framework: testData.Framework
-                    );
-                }
+                return new RegressionTest(
+                    Id: $"regression-{finding.Id}",
+                    FindingId: finding.Id,
+                    TestPath: testData.TestPath,
+                    TestCode: testData.TestCode,
+                    Framework: testData.Framework
+                );
             }
         }
         catch (Exception ex)
@@ -213,20 +203,14 @@ Output JSON with: section, content, type (Add|Modify|Remove)";
         try
         {
             var response = await _modelRouter.CompleteAsync("nemotron", "You are a Technical Writer updating agent instructions.", prompt, ct);
-            var jsonStart = response.IndexOf('{');
-            var jsonEnd = response.LastIndexOf('}') + 1;
-            if (jsonStart >= 0 && jsonEnd > jsonStart)
+            var updateData = JsonSerializer.Deserialize<UpdateData>(response, _jsonOptions);
+            if (updateData != null)
             {
-                var json = response.Substring(jsonStart, jsonEnd - jsonStart);
-                var updateData = JsonSerializer.Deserialize<UpdateData>(json);
-                if (updateData != null)
-                {
-                    return new AgentsMdUpdate(
-                        Section: updateData.Section,
-                        Content: updateData.Content,
-                        Type: Enum.Parse<UpdateType>(updateData.Type)
-                    );
-                }
+                return new AgentsMdUpdate(
+                    Section: updateData.Section,
+                    Content: updateData.Content,
+                    Type: Enum.Parse<UpdateType>(updateData.Type)
+                );
             }
         }
         catch (Exception ex)
@@ -259,7 +243,28 @@ Output JSON with: section, content, type (Add|Modify|Remove)";
 ";
     }
 
-    private record PatternData(string Category, string Slug, string Title, string Problem, string Solution, string CodeExample, string[] Tags);
-    private record TestData(string TestPath, string TestCode, string Framework);
-    private record UpdateData(string Section, string Content, string Type);
+    private sealed class PatternData
+    {
+        public string Category { get; set; } = "";
+        public string Slug { get; set; } = "";
+        public string Title { get; set; } = "";
+        public string Problem { get; set; } = "";
+        public string Solution { get; set; } = "";
+        public string CodeExample { get; set; } = "";
+        public string[] Tags { get; set; } = [];
+    }
+
+    private sealed class TestData
+    {
+        public string TestPath { get; set; } = "";
+        public string TestCode { get; set; } = "";
+        public string Framework { get; set; } = "";
+    }
+
+    private sealed class UpdateData
+    {
+        public string Section { get; set; } = "";
+        public string Content { get; set; } = "";
+        public string Type { get; set; } = "";
+    }
 }

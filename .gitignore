@@ -10,3 +10,4 @@ docs/build/*.out
 *.db
 *.sqlite
 data/
+.artifacts/

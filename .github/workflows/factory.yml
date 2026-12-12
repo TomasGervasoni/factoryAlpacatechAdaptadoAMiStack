@@ -1,0 +1,81 @@
+name: factory
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET from global.json
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Factory.sln
+
+      - name: Build Release with warnings as errors
+        run: dotnet build Factory.sln --configuration Release --no-restore --warnaserror
+
+      - name: Test
+        run: dotnet test Factory.sln --configuration Release --no-build --no-restore --logger "console;verbosity=normal"
+
+  policy:
+    name: Policy tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Open Policy Agent
+        uses: open-policy-agent/setup-opa@v2
+        with:
+          version: latest
+
+      - name: Test Rego policies
+        run: opa test policies/ --verbose
+
+  demo-offline:
+    name: Offline demo (non-blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET from global.json
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore CLI dependencies
+        run: dotnet restore Factory.sln
+
+      - name: Build CLI
+        run: dotnet build src/Factory.CLI/Factory.CLI.csproj --configuration Release --no-restore --warnaserror
+
+      # Keep this visible while the command-line contract is being completed.
+      # Removing continue-on-error is the acceptance step once `demo --offline` exists.
+      - name: Run factory demo offline
+        continue-on-error: true
+        shell: bash
+        run: |
+          export PATH="$GITHUB_WORKSPACE/src/Factory.CLI/bin/Release/net11.0:$PATH"
+          factory demo --offline

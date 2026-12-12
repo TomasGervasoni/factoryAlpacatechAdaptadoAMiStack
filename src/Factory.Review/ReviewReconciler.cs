@@ -252,7 +252,13 @@ public static partial class ReviewReconciler
         var lineClose = left.Line > 0 && right.Line > 0 && Math.Abs(left.Line - right.Line) <= 2;
         var titleClose = Similarity(left.Title, right.Title) >= 0.55;
         var evidenceClose = Similarity(left.Evidence, right.Evidence) >= 0.55;
-        return lineClose && (titleClose || evidenceClose) || titleClose && left.Category == right.Category;
+
+        // For security findings on nearby lines, also check for shared key terms
+        var securityKeyTerms = new[] { "secret", "token", "auth", "credential", "password", "key", "injection", "bypass", "tenant", "rls" };
+        var hasSharedSecurityTerms = (left.Category == Category.Security || right.Category == Category.Security) &&
+            lineClose && HasSharedKeyTerms(left.Title + " " + left.Evidence, right.Title + " " + right.Evidence, securityKeyTerms);
+
+        return lineClose && (titleClose || evidenceClose) || titleClose && left.Category == right.Category || hasSharedSecurityTerms;
     }
 
     private static Category HigherPriorityCategory(Category left, Category right)
@@ -299,6 +305,13 @@ public static partial class ReviewReconciler
         var intersection = leftTokens.Intersect(rightTokens).Count();
         var union = leftTokens.Union(rightTokens).Count();
         return (double)intersection / union;
+    }
+
+    private static bool HasSharedKeyTerms(string left, string right, string[] keyTerms)
+    {
+        var leftLower = left.ToLowerInvariant();
+        var rightLower = right.ToLowerInvariant();
+        return keyTerms.Any(term => leftLower.Contains(term, StringComparison.OrdinalIgnoreCase) && rightLower.Contains(term, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool ContainsAny(string text, params string[] needles) =>

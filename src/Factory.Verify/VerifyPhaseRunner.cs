@@ -71,12 +71,32 @@ public class VerifyPhaseRunner : IPhaseRunner
                 .ToArray();
 
             var allPassed = results.All(r => r.Passed);
+            var duration = DateTime.UtcNow - startTime;
+
+            // Create VerifyResult for saving as test-results.json
+            var verifyResult = new VerifyResult(
+                RunId: run.Id,
+                FeatureId: run.FeatureId,
+                Results: results.ToArray(),
+                Gaps: gaps,
+                AllPassed: allPassed,
+                Duration: duration,
+                CompletedAt: DateTime.UtcNow
+            );
+
+            // Save test-results.json, gaps.json, and verify-results.json as artifact files
+            await _artifactStore.SaveAsync(run.Id, "verify", "test-results.json", 
+                JsonSerializer.Serialize(verifyResult, new JsonSerializerOptions { WriteIndented = true }), ct);
+            await _artifactStore.SaveAsync(run.Id, "verify", "gaps.json", 
+                JsonSerializer.Serialize(gaps, new JsonSerializerOptions { WriteIndented = true }), ct);
+            await _artifactStore.SaveAsync(run.Id, "verify", "verify-results.json", 
+                JsonSerializer.Serialize(verifyResult, new JsonSerializerOptions { WriteIndented = true }), ct);
 
             return new PhaseResult(
                 Success: allPassed,
                 OutputPath: "verify-results.json",
                 ErrorMessage: allPassed ? null : $"{gaps.Length} criteria failed",
-                Duration: DateTime.UtcNow - startTime,
+                Duration: duration,
                 Artifacts: new Dictionary<string, object>
                 {
                     ["results"] = results,

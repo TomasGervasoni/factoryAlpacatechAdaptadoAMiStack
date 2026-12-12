@@ -55,11 +55,12 @@ public class ReviewReconcilerTests
     [Fact]
     public void AggregateVerdict_UsesLeadSkepticOnTie()
     {
+        // Tie: 1 Confirmed, 1 Rejected, 1 Disputed - lead skeptic (claude) breaks the tie
         var verdicts = new Dictionary<string, AdversarialVerdict>
         {
             ["nemotron"] = AdversarialVerdict.Confirmed,
             ["claude"] = AdversarialVerdict.Rejected,
-            ["codex"] = AdversarialVerdict.Confirmed
+            ["codex"] = AdversarialVerdict.Disputed
         };
 
         var result = ReviewReconciler.AggregateVerdict(verdicts);

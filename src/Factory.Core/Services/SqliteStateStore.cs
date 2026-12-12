@@ -69,22 +69,22 @@ public class SqliteStateStore : IStateStore
             INSERT INTO runs (id, feature_id, current_phase, status, started_at, completed_at, spec_path, plan_path, review_path, verify_path, ship_path, learn_path, metadata)
             VALUES (@id, @feature_id, @current_phase, @status, @started_at, @completed_at, @spec_path, @plan_path, @review_path, @verify_path, @ship_path, @learn_path, @metadata)";
 
-        await connection.ExecuteAsync(sql, new
-        {
-            run.Id,
-            run.FeatureId,
-            current_phase = (int)run.CurrentPhase,
-            status = (int)run.Status,
-            started_at = run.StartedAt.ToString("o"),
-            completed_at = (string?)null,
-            spec_path = (string?)null,
-            plan_path = (string?)null,
-            review_path = (string?)null,
-            verify_path = (string?)null,
-            ship_path = (string?)null,
-            learn_path = (string?)null,
-            metadata = JsonSerializer.Serialize(run.Metadata, _jsonOptions)
-        });
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.Parameters.AddWithValue("@id", run.Id);
+        cmd.Parameters.AddWithValue("@feature_id", run.FeatureId);
+        cmd.Parameters.AddWithValue("@current_phase", (int)run.CurrentPhase);
+        cmd.Parameters.AddWithValue("@status", (int)run.Status);
+        cmd.Parameters.AddWithValue("@started_at", run.StartedAt.ToString("o"));
+        cmd.Parameters.AddWithValue("@completed_at", DBNull.Value);
+        cmd.Parameters.AddWithValue("@spec_path", DBNull.Value);
+        cmd.Parameters.AddWithValue("@plan_path", DBNull.Value);
+        cmd.Parameters.AddWithValue("@review_path", DBNull.Value);
+        cmd.Parameters.AddWithValue("@verify_path", DBNull.Value);
+        cmd.Parameters.AddWithValue("@ship_path", DBNull.Value);
+        cmd.Parameters.AddWithValue("@learn_path", DBNull.Value);
+        cmd.Parameters.AddWithValue("@metadata", JsonSerializer.Serialize(run.Metadata, _jsonOptions));
+        await cmd.ExecuteNonQueryAsync(ct);
 
         return run;
     }
@@ -121,20 +121,20 @@ public class SqliteStateStore : IStateStore
                 metadata = @metadata
             WHERE id = @id";
 
-        await connection.ExecuteAsync(sql, new
-        {
-            run.Id,
-            current_phase = (int)run.CurrentPhase,
-            status = (int)run.Status,
-            completed_at = run.CompletedAt?.ToString("o"),
-            run.SpecPath,
-            run.PlanPath,
-            run.ReviewPath,
-            run.VerifyPath,
-            run.ShipPath,
-            run.LearnPath,
-            metadata = JsonSerializer.Serialize(run.Metadata, _jsonOptions)
-        });
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.Parameters.AddWithValue("@id", run.Id);
+        cmd.Parameters.AddWithValue("@current_phase", (int)run.CurrentPhase);
+        cmd.Parameters.AddWithValue("@status", (int)run.Status);
+        cmd.Parameters.AddWithValue("@completed_at", run.CompletedAt?.ToString("o") ?? (object)DBNull.Value);
+        cmd.Parameters.AddWithValue("@spec_path", run.SpecPath ?? (object)DBNull.Value);
+        cmd.Parameters.AddWithValue("@plan_path", run.PlanPath ?? (object)DBNull.Value);
+        cmd.Parameters.AddWithValue("@review_path", run.ReviewPath ?? (object)DBNull.Value);
+        cmd.Parameters.AddWithValue("@verify_path", run.VerifyPath ?? (object)DBNull.Value);
+        cmd.Parameters.AddWithValue("@ship_path", run.ShipPath ?? (object)DBNull.Value);
+        cmd.Parameters.AddWithValue("@learn_path", run.LearnPath ?? (object)DBNull.Value);
+        cmd.Parameters.AddWithValue("@metadata", JsonSerializer.Serialize(run.Metadata, _jsonOptions));
+        await cmd.ExecuteNonQueryAsync(ct);
 
         return run;
     }
@@ -181,22 +181,24 @@ public class SqliteStateStore : IStateStore
                 artifacts TEXT,
                 PRIMARY KEY (run_id, phase)
             )";
-        await connection.ExecuteAsync(sql);
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = sql;
+        await cmd.ExecuteNonQueryAsync(ct);
 
         var insertSql = @"
             INSERT OR REPLACE INTO phase_results (run_id, phase, success, output_path, error_message, duration_ticks, artifacts)
             VALUES (@run_id, @phase, @success, @output_path, @error_message, @duration_ticks, @artifacts)";
 
-        await connection.ExecuteAsync(insertSql, new
-        {
-            run_id = runId,
-            phase = (int)phase,
-            success = result.Success ? 1 : 0,
-            result.OutputPath,
-            result.ErrorMessage,
-            duration_ticks = result.Duration.Ticks,
-            artifacts = JsonSerializer.Serialize(result.Artifacts, _jsonOptions)
-        });
+        using var insertCmd = connection.CreateCommand();
+        insertCmd.CommandText = insertSql;
+        insertCmd.Parameters.AddWithValue("@run_id", runId);
+        insertCmd.Parameters.AddWithValue("@phase", (int)phase);
+        insertCmd.Parameters.AddWithValue("@success", result.Success ? 1 : 0);
+        insertCmd.Parameters.AddWithValue("@output_path", result.OutputPath ?? (object)DBNull.Value);
+        insertCmd.Parameters.AddWithValue("@error_message", result.ErrorMessage ?? (object)DBNull.Value);
+        insertCmd.Parameters.AddWithValue("@duration_ticks", result.Duration.Ticks);
+        insertCmd.Parameters.AddWithValue("@artifacts", JsonSerializer.Serialize(result.Artifacts, _jsonOptions));
+        await insertCmd.ExecuteNonQueryAsync(ct);
 
         return result;
     }

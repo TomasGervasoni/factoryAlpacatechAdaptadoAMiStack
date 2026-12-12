@@ -1,5 +1,7 @@
 namespace Factory.Core.Abstractions;
 
+using System.Threading.Tasks;
+
 public interface IAgent
 {
     string Name { get; }
