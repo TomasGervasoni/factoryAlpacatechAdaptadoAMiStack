@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Factory.CLI</RootNamespace>
+    <AssemblyName>factory</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Factory.Core\Factory.Core.csproj" />
+    <ProjectReference Include="..\Factory.Orchestration\Factory.Orchestration.csproj" />
+    <ProjectReference Include="..\Factory.Agents\Factory.Agents.csproj" />
+    <ProjectReference Include="..\Factory.Review\Factory.Review.csproj" />
+    <ProjectReference Include="..\Factory.Verify\Factory.Verify.csproj" />
+    <ProjectReference Include="..\Factory.Ship\Factory.Ship.csproj" />
+    <ProjectReference Include="..\Factory.Learn\Factory.Learn.csproj" />
+    <ProjectReference Include="..\Factory.Git\Factory.Git.csproj" />
+    <ProjectReference Include="..\Factory.Integrations\Factory.Integrations.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
+    <PackageReference Include="Spectre.Console.Cli" Version="0.49.1" />
+  </ItemGroup>
+</Project>

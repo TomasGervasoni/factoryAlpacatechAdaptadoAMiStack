@@ -1,0 +1,241 @@
+namespace Factory.Core.Services;
+
+using Factory.Core.Abstractions;
+using Factory.Core.Models;
+using Microsoft.Data.Sqlite;
+using Dapper;
+using System.Text.Json;
+
+public class SqliteStateStore : IStateStore
+{
+    private readonly string _connectionString;
+    private readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
+
+    public SqliteStateStore(string databasePath)
+    {
+        _connectionString = $"Data Source={databasePath};Cache=Shared";
+        InitializeDatabase();
+    }
+
+    private void InitializeDatabase()
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        var cmd = connection.CreateCommand();
+        cmd.CommandText = @"
+            CREATE TABLE IF NOT EXISTS runs (
+                id TEXT PRIMARY KEY,
+                feature_id TEXT NOT NULL,
+                current_phase INTEGER NOT NULL,
+                status INTEGER NOT NULL,
+                started_at TEXT NOT NULL,
+                completed_at TEXT,
+                spec_path TEXT,
+                plan_path TEXT,
+                review_path TEXT,
+                verify_path TEXT,
+                ship_path TEXT,
+                learn_path TEXT,
+                metadata TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_runs_feature ON runs(feature_id);
+            CREATE INDEX IF NOT EXISTS idx_runs_status ON runs(status);";
+        cmd.ExecuteNonQuery();
+    }
+
+    public async Task<Run> CreateRunAsync(string featureId, CancellationToken ct = default)
+    {
+        var run = new Run(
+            Id: Guid.NewGuid().ToString("N")[..12],
+            FeatureId: featureId,
+            CurrentPhase: RunPhase.Spec,
+            Status: RunStatus.Pending,
+            StartedAt: DateTime.UtcNow,
+            CompletedAt: null,
+            SpecPath: null,
+            PlanPath: null,
+            ReviewPath: null,
+            VerifyPath: null,
+            ShipPath: null,
+            LearnPath: null,
+            Metadata: new Dictionary<string, object>()
+        );
+
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync(ct);
+
+        var sql = @"
+            INSERT INTO runs (id, feature_id, current_phase, status, started_at, completed_at, spec_path, plan_path, review_path, verify_path, ship_path, learn_path, metadata)
+            VALUES (@id, @feature_id, @current_phase, @status, @started_at, @completed_at, @spec_path, @plan_path, @review_path, @verify_path, @ship_path, @learn_path, @metadata)";
+
+        await connection.ExecuteAsync(sql, new
+        {
+            run.Id,
+            run.FeatureId,
+            current_phase = (int)run.CurrentPhase,
+            status = (int)run.Status,
+            started_at = run.StartedAt.ToString("o"),
+            completed_at = (string?)null,
+            spec_path = (string?)null,
+            plan_path = (string?)null,
+            review_path = (string?)null,
+            verify_path = (string?)null,
+            ship_path = (string?)null,
+            learn_path = (string?)null,
+            metadata = JsonSerializer.Serialize(run.Metadata, _jsonOptions)
+        });
+
+        return run;
+    }
+
+    public async Task<Run?> GetRunAsync(string runId, CancellationToken ct = default)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync(ct);
+
+        var sql = "SELECT * FROM runs WHERE id = @id";
+        var row = await connection.QueryFirstOrDefaultAsync<dynamic>(sql, new { id = runId });
+
+        if (row == null) return null;
+
+        return MapRowToRun(row);
+    }
+
+    public async Task<Run> UpdateRunAsync(Run run, CancellationToken ct = default)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync(ct);
+
+        var sql = @"
+            UPDATE runs SET
+                current_phase = @current_phase,
+                status = @status,
+                completed_at = @completed_at,
+                spec_path = @spec_path,
+                plan_path = @plan_path,
+                review_path = @review_path,
+                verify_path = @verify_path,
+                ship_path = @ship_path,
+                learn_path = @learn_path,
+                metadata = @metadata
+            WHERE id = @id";
+
+        await connection.ExecuteAsync(sql, new
+        {
+            run.Id,
+            current_phase = (int)run.CurrentPhase,
+            status = (int)run.Status,
+            completed_at = run.CompletedAt?.ToString("o"),
+            run.SpecPath,
+            run.PlanPath,
+            run.ReviewPath,
+            run.VerifyPath,
+            run.ShipPath,
+            run.LearnPath,
+            metadata = JsonSerializer.Serialize(run.Metadata, _jsonOptions)
+        });
+
+        return run;
+    }
+
+    public async Task<IReadOnlyList<Run>> GetRunsAsync(string? featureId = null, RunStatus? status = null, CancellationToken ct = default)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync(ct);
+
+        var sql = "SELECT * FROM runs WHERE 1=1";
+        var parameters = new DynamicParameters();
+
+        if (featureId != null)
+        {
+            sql += " AND feature_id = @featureId";
+            parameters.Add("featureId", featureId);
+        }
+
+        if (status.HasValue)
+        {
+            sql += " AND status = @status";
+            parameters.Add("status", (int)status.Value);
+        }
+
+        sql += " ORDER BY started_at DESC";
+
+        var rows = await connection.QueryAsync<dynamic>(sql, parameters);
+        return rows.Select(MapRowToRun).ToList();
+    }
+
+    public async Task<PhaseResult> SavePhaseResultAsync(string runId, RunPhase phase, PhaseResult result, CancellationToken ct = default)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync(ct);
+
+        var sql = @"
+            CREATE TABLE IF NOT EXISTS phase_results (
+                run_id TEXT NOT NULL,
+                phase INTEGER NOT NULL,
+                success INTEGER NOT NULL,
+                output_path TEXT,
+                error_message TEXT,
+                duration_ticks INTEGER NOT NULL,
+                artifacts TEXT,
+                PRIMARY KEY (run_id, phase)
+            )";
+        await connection.ExecuteAsync(sql);
+
+        var insertSql = @"
+            INSERT OR REPLACE INTO phase_results (run_id, phase, success, output_path, error_message, duration_ticks, artifacts)
+            VALUES (@run_id, @phase, @success, @output_path, @error_message, @duration_ticks, @artifacts)";
+
+        await connection.ExecuteAsync(insertSql, new
+        {
+            run_id = runId,
+            phase = (int)phase,
+            success = result.Success ? 1 : 0,
+            result.OutputPath,
+            result.ErrorMessage,
+            duration_ticks = result.Duration.Ticks,
+            artifacts = JsonSerializer.Serialize(result.Artifacts, _jsonOptions)
+        });
+
+        return result;
+    }
+
+    public async Task<PhaseResult?> GetPhaseResultAsync(string runId, RunPhase phase, CancellationToken ct = default)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync(ct);
+
+        var sql = "SELECT * FROM phase_results WHERE run_id = @runId AND phase = @phase";
+        var row = await connection.QueryFirstOrDefaultAsync<dynamic>(sql, new { runId, phase = (int)phase });
+
+        if (row == null) return null;
+
+        return new PhaseResult(
+            Success: row.success == 1,
+            OutputPath: row.output_path,
+            ErrorMessage: row.error_message,
+            Duration: TimeSpan.FromTicks((long)row.duration_ticks),
+            Artifacts: JsonSerializer.Deserialize<Dictionary<string, object>>(row.artifacts, _jsonOptions) ?? new Dictionary<string, object>()
+        );
+    }
+
+    private Run MapRowToRun(dynamic row)
+    {
+        return new Run(
+            Id: row.id,
+            FeatureId: row.feature_id,
+            CurrentPhase: (RunPhase)(int)row.current_phase,
+            Status: (RunStatus)(int)row.status,
+            StartedAt: DateTime.Parse(row.started_at),
+            CompletedAt: row.completed_at != null ? DateTime.Parse(row.completed_at) : null,
+            SpecPath: row.spec_path,
+            PlanPath: row.plan_path,
+            ReviewPath: row.review_path,
+            VerifyPath: row.verify_path,
+            ShipPath: row.ship_path,
+            LearnPath: row.learn_path,
+            Metadata: JsonSerializer.Deserialize<Dictionary<string, object>>(row.metadata, _jsonOptions) ?? new Dictionary<string, object>()
+        );
+    }
+}

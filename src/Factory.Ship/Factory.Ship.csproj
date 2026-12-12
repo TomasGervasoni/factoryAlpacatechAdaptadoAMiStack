@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Factory.Ship</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Factory.Core\Factory.Core.csproj" />
+    <ProjectReference Include="..\Factory.Orchestration\Factory.Orchestration.csproj" />
+    <ProjectReference Include="..\Factory.Git\Factory.Git.csproj" />
+    <ProjectReference Include="..\Factory.Integrations\Factory.Integrations.csproj" />
+  </ItemGroup>
+</Project>

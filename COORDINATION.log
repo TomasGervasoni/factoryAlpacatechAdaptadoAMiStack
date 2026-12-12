@@ -1,0 +1,9 @@
+# COORDINATION LOG — Seniority Factory
+# Formato: [YYYY-MM-DD HH:MM] <AGENTE> <ACCIÓN> <ARCHIVOS> <NOTAS>
+# Acciones: START | EDIT | COMMIT | BLOCKED | DONE | SYNC | ACK | ESCALATION | PROPOSE_COORD_CHANGE
+# Append-only. No borrar líneas.
+
+[2026-12-12 16:00] SYSTEM INIT COORDINATION.md COORDINATION.log Creado por coordinador para Nemotron + DeepSeek
+[2026-12-12 16:00] SYSTEM ASSIGN Workstream A (Pipeline Core + Review) -> NEMOTRON
+[2026-12-12 16:00] SYSTEM ASSIGN Workstream B (Verify + Ship + Learn + Integrations) -> DEEPSEEK
+[2026-12-12 16:00] SYSTEM NOTE Próximo sync obligatorio: cuando A1/A2/A3 y B1 estén DONE -> factory demo --reset (AC-10)[2026-12-12 09:51:41] CODEX START Directory.Build.props + csproj  fix build

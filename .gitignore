@@ -1,0 +1,12 @@
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+TestResults/
+docs/build/*.out
+.env
+.env.*
+*.db
+*.sqlite
+data/
