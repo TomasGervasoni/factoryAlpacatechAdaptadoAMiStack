@@ -65,8 +65,9 @@ Revisar con `tail -40 docs/build/<tarea>.out`. Buscar `429` / `Too Many Requests
 
 0. **Nemotron 2ª tanda corriendo**: la 1ª (`ac-impl-nemotron.out`) dio timeout 124 tras escribir comandos/agents/demo + tests que no compilaban (13 errores). 2ª → arreglar errores, Verify.Tests al sln, ShipLearnOfflineTests, build+test → log `docs/build/ac-impl-nemotron2.out`. Al retomar: tail, 429, `dotnet build` + `dotnet test`, commitear SOLO si está verde.
    Antes: Auditoría y build hechos. Repo git: `origin` = github.com/TomasGervasoni/factoryAlpacatechAdaptadoAMiStack (branch main, primer push c28c03c). Codex ya no necesita `--skip-git-repo-check`. Commitear después de cada tarea verificada.
-0b. **Codex SIN CUOTA hasta 2027-01-11 08:50** (límite del plan gratis; no tocar pagos). Dejó bootstrap, CI, Docker, README y prompts spec/plan/build/verify/ship (`infra-codex.out`). Falta `prompts/learn/system.md` → dárselo a Nemotron cuando termine la 2ª tanda.
-0c. Corriendo en paralelo (#high): `learn-prompt-nemotron.out`, `bootstrap-review-nemotron.out`, `ci-docker-review-nemotron.out`.
+0b. Codex: cuota restablecida por el usuario (2026-12-12). Usar solo como apoyo si Nemotron se traba seguido.
+0z. **Ola 4 corriendo** (logs `docs/build/w4-*.out`): docker, boot, integ, agents, readme. Commits hechos: 06e1757 (29/29 verde), f583b49. Sin push. Docker Desktop abierto por el usuario. Todo con Nemotron #high.
+0c. (hecho) Corriendo en paralelo (#high): `learn-prompt-nemotron.out`, `bootstrap-review-nemotron.out`, `ci-docker-review-nemotron.out`.
 0d. **Próxima ola (cuando termine nemotron2), 1 agente #high por fila, `--artifacts-path .artifacts/<n>`:** (a) reescribir InitCommandTests llamando a InitCommand real; (b) VerifyRunnerTests + Verify.Tests en sln; (c) ShipLearnOfflineTests verdes; (d) correr `demo --offline` y arreglar; (e) README final. Agregar `.artifacts/` a .gitignore.
 1. Nemotron: implementar AC MISSING/PARTIAL según `docs/build/AUDIT-AC.md`.
 2. Codex compila con `dotnet build Factory.sln --no-restore` (sin red en sandbox).

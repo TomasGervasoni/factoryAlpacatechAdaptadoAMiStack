@@ -1,7 +1,7 @@
 # PROGRESO — Seniority Factory
 
 > Tablero del orquestador. Se actualiza cada vez que el usuario pide estado.
-> Última actualización: **2026-12-12 10:53**
+> Última actualización: **2026-12-12 11:25**
 
 ✅ terminado · 🔄 en curso · ⏳ pendiente · ⚠️ terminado con algo para revisar · ❌ falló
 
@@ -12,25 +12,25 @@
 | 3 | 🧠 Prompts review (6 + 3 skeptics) | ✅ | — | |
 | 4 | 🧠 Prompts spec/plan/build/verify/ship/learn | ✅ | Codex + Nemotron | 6/6; learn con misma estructura que ship |
 | 5 | 🧱 Factory.Core | ✅ | — | |
-| 6 | 🧱 Build + tests | 🔄 | 4× Nemotron #high | build ✅ 0 errores; tests 27/29 (fallan Spec y Learn offline) |
-| 7 | 🧱 CLI: 11 comandos + init | ⚠️ | Nemotron | 12 comandos escritos; falta que pasen los tests |
-| 8 | 🧱 Agents (`IAgent`) | ⚠️ | Nemotron | Offline + ModelRouter + Factory escritos |
-| 9 | 🧱 Orchestration: Spec + Plan | ⚠️ | Nemotron | tests escritos, no compilan aún |
+| 6 | 🧱 Build + tests | ✅ | Nemotron | 0 errores · 67/67 tests |
+| 7 | 🧱 CLI: 12 comandos + init | ✅ | Nemotron | Init testeado contra el comando real |
+| 8 | 🧱 Agents (`IAgent`) | ✅ | Nemotron | 35 tests verdes |
+| 9 | 🧱 Orchestration: Spec + Plan | ✅ | Nemotron | tests verdes |
 | 10 | 🧱 Review adversarial | ✅ | — | AC-06, con tests |
 | 11 | 🧱 Verify runner | ✅ | Nemotron | 4/4 tests verdes (AC-07) |
-| 12 | 🧱 Ship + Learn offline | 🔄 | Nemotron #high | Ship ✅, Learn 1 test rojo |
+| 12 | 🧱 Ship + Learn offline | ✅ | Nemotron | tests verdes |
 | 13 | 🧱 Git + Integrations | ✅ | — | |
-| 14 | 🎬 `factory demo --offline` | ⚠️ | Nemotron | escrito, sin correr |
-| 15 | 🧪 Tests de integración | ⏳ | — | carpeta vacía |
-| 16 | 🚀 bootstrap.sh / .ps1 | ⚠️ | Nemotron #high | sintaxis OK, 1 fix; falta correrlo de punta a punta |
+| 14 | 🎬 `factory demo --offline` | ✅ | Nemotron | 7 fases OK, exit 0 |
+| 15 | 🧪 Tests de integración | ✅ | Nemotron | 3 tests verdes |
+| 16 | 🚀 bootstrap.sh / .ps1 | ✅ | Nemotron #high | corrido punta a punta: exit 0 en ambos |
 | 17 | 🚀 CI GitHub Actions | ⚠️ | Nemotron #high | YAML y versiones OK; falta correr en GitHub |
-| 18 | 🚀 Dockerfile + compose | ⚠️ | Nemotron #high | revisado, 1 fix; falta `docker build` |
-| 19 | 📘 README | ⚠️ | Codex | actualizado, revisar |
+| 18 | 🚀 Dockerfile + compose | ✅ | Nemotron | docker build + compose --help OK |
+| 19 | 📘 README | ✅ | Nemotron | --help con 12 comandos verificado |
 
-**Agentes:** Nemotron 2ª tanda (1ª cortada por timeout; log `ac-impl-nemotron2.out`) · Codex ❌ sin cuota hasta 11/01/2027.
+**Agentes:** Nemotron 2ª tanda (1ª cortada por timeout; log `ac-impl-nemotron2.out`) · Codex ✅ disponible (solo apoyo).
 
 ```
-Progreso  [████████████████░░░░]  16/19  84%
+Progreso  [█████████████████░░░]  17/19  89% (1 ⚠️ → ✅)
 ```
 
 ## Historial

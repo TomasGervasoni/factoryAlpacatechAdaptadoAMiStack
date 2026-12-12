@@ -51,20 +51,24 @@ modelos reciben sus credenciales exclusivamente mediante variables de entorno.
 ## Comandos principales
 
 ```text
-factory init [--force]
-factory spec <ticket> --title "<título>" [--id <feature-id>] [--offline]
-factory plan <feature-id> [--offline]
-factory build <feature-id> [--execute] [--max-parallel N]
-factory review <feature-id> [--diff <archivo.patch>] [--offline]
-factory verify <feature-id> [--dry-run]
-factory ship <feature-id> [--offline]
-factory learn <feature-id> [--offline]
-factory status [feature-id]
-factory demo [--reset]
+factory init [--force] [--offline] [--data-path <dir>]
+factory spec <TICKET> --title "<título>" [--id <feature-id>] [--offline] [--data-path <dir>]
+factory plan <FEATURE_ID> [--offline] [--data-path <dir>]
+factory build <FEATURE_ID> [--execute] [--max-parallel N] [--offline] [--data-path <dir>]
+factory review <FEATURE_ID> [--diff <archivo.patch>] [--input <review-input.json>] [--offline] [--data-path <dir>]
+factory verify <FEATURE_ID> [--dry-run] [--offline] [--data-path <dir>]
+factory ship <FEATURE_ID> [--offline] [--data-path <dir>]
+factory learn <FEATURE_ID> [--offline] [--data-path <dir>]
+factory status [FEATURE_ID] [--offline] [--data-path <dir>]
+factory demo [--reset] [--offline] [--data-path <dir>] [--ticket <id>] [--title <título>]
+factory resume <RUN_ID> [--offline] [--data-path <dir>]
+factory run <FEATURE_ID> [--start-phase <fase>] [--end-phase <fase>] [--offline] [--data-path <dir>]
 ```
 
-El build sin `--execute` genera el plan de ejecución. Antes de ship, verify
-debe producir evidencia sin gaps o contar con un waiver humano explícito.
+El build sin `--execute` genera el plan de ejecución (dry-run). Antes de ship,
+verify debe producir evidencia sin gaps o contar con un waiver humano explícito.
+Todos los comandos aceptan `--offline` para ejecutar sin llamadas a APIs y
+`--data-path` para sobrescribir la ruta de datos.
 
 ## Arquitectura en breve
 
