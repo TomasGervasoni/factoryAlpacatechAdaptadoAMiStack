@@ -16,6 +16,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Spectre.Console.Cli;
+using System.Runtime.InteropServices;
 
 // Parse --repo before Spectre.Console.Cli sees it
 var argsArray = args;
@@ -34,6 +35,9 @@ var builder = Host.CreateApplicationBuilder(argsArray);
 
 var dataPath = builder.Configuration["Factory:DataPath"] ?? Path.Combine(AppContext.BaseDirectory, "data");
 Directory.CreateDirectory(Path.Combine(dataPath, "runs"));
+
+var promptsPath = builder.Configuration["Factory:PromptsPath"] ?? PromptLibrary.FindRoot(AppContext.BaseDirectory);
+builder.Services.AddSingleton(new PromptLibrary(promptsPath));
 
 builder.Services.AddSingleton(repo);
 builder.Services.AddSingleton<IStateStore>(_ => new SqliteStateStore(Path.Combine(dataPath, "factory.db")));

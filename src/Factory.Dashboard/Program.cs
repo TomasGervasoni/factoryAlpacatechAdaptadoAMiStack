@@ -7,6 +7,7 @@ using Factory.Integrations;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using System.Runtime.InteropServices;
 
 const string dashboardUrl = "http://127.0.0.1:5080";
 
@@ -113,6 +114,9 @@ internal static class DashboardServiceRegistrar
 {
     public static void AddFactoryServices(IServiceCollection services, DashboardPaths paths, RepoContext repo, IConfiguration config)
     {
+        var promptsPath = config["Factory:PromptsPath"] ?? PromptLibrary.FindRoot(AppContext.BaseDirectory);
+        services.AddSingleton(new PromptLibrary(promptsPath));
+
         services.AddSingleton(repo);
         services.AddSingleton<IStateStore>(_ => new SqliteStateStore(paths.DatabasePath));
 

@@ -39,6 +39,14 @@ public sealed class ModelRouterAgent : IAgent
     {
         var featureId = context.GetValueOrDefault("feature_id", "unknown")?.ToString() ?? "unknown";
         var runId = context.GetValueOrDefault("run_id", "unknown")?.ToString() ?? "unknown";
-        return $"You are an expert {_agentName} working on feature {featureId} (run: {runId}). Be thorough, precise, and evidence-based.";
+        var basePrompt = $"You are an expert {_agentName} working on feature {featureId} (run: {runId}). Be thorough, precise, and evidence-based.";
+
+        var systemPrompt = context.GetValueOrDefault("system_prompt")?.ToString();
+        if (!string.IsNullOrWhiteSpace(systemPrompt))
+        {
+            return $"{systemPrompt}\n\n{basePrompt}";
+        }
+
+        return basePrompt;
     }
 }
