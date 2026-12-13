@@ -40,9 +40,10 @@ public class VerifyRunnerTests
         var run = await stateStore.CreateRunAsync(featureId);
         
         // Create criteria with a passing script (echo command)
+        var passCommand = OperatingSystem.IsWindows() ? "cmd /c echo hello" : "echo hello";
         var criteria = new CriteriaJson(featureId, new[]
         {
-            new AcceptanceCriterionJson("AC-01", "Echo test", "cmd /c echo hello", "Unit", 10)
+            new AcceptanceCriterionJson("AC-01", "Echo test", passCommand, "Unit", 10)
         });
         var criteriaJson = JsonSerializer.Serialize(criteria, new JsonSerializerOptions { WriteIndented = true });
         await artifactStore.SaveAsync(run.Id, "spec", "criteria.json", criteriaJson, CancellationToken.None);
@@ -80,9 +81,10 @@ public class VerifyRunnerTests
         var run = await stateStore.CreateRunAsync(featureId);
         
         // Create criteria with a failing script (exit code 1)
+        var failCommand = OperatingSystem.IsWindows() ? "cmd /c exit /b 1" : "exit 1";
         var criteria = new CriteriaJson(featureId, new[]
         {
-            new AcceptanceCriterionJson("AC-01", "Failing test", "cmd /c exit /b 1", "Unit", 10)
+            new AcceptanceCriterionJson("AC-01", "Failing test", failCommand, "Unit", 10)
         });
         var criteriaJson = JsonSerializer.Serialize(criteria, new JsonSerializerOptions { WriteIndented = true });
         await artifactStore.SaveAsync(run.Id, "spec", "criteria.json", criteriaJson, CancellationToken.None);
@@ -173,10 +175,12 @@ public class VerifyRunnerTests
         var run = await stateStore.CreateRunAsync(featureId);
         
         // Create criteria: one pass, one fail
+        var passCommand = OperatingSystem.IsWindows() ? "cmd /c echo pass" : "echo pass";
+        var failCommand = OperatingSystem.IsWindows() ? "cmd /c exit /b 1" : "exit 1";
         var criteria = new CriteriaJson(featureId, new[]
         {
-            new AcceptanceCriterionJson("AC-01", "Passing test", "cmd /c echo pass", "Unit", 10),
-            new AcceptanceCriterionJson("AC-02", "Failing test", "cmd /c exit /b 1", "Unit", 10)
+            new AcceptanceCriterionJson("AC-01", "Passing test", passCommand, "Unit", 10),
+            new AcceptanceCriterionJson("AC-02", "Failing test", failCommand, "Unit", 10)
         });
         var criteriaJson = JsonSerializer.Serialize(criteria, new JsonSerializerOptions { WriteIndented = true });
         await artifactStore.SaveAsync(run.Id, "spec", "criteria.json", criteriaJson, CancellationToken.None);
