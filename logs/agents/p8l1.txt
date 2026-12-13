@@ -1,0 +1,10 @@
+Fase 8, tarea l1 — opción global --repo (parte 1 de 3). Repo seniority-factory (.NET). Tarea CHICA y directa: NO explores el repo, andá directo a estos archivos y escribí los cambios ya.
+
+1) Crear src/Factory.Core/RepoContext.cs: `public sealed record RepoContext(string RepoPath)` con un método estático `RepoContext FromArgs(ref string[] args)` que busque `--repo <ruta>` en args, lo saque del array (para que Spectre.Console.Cli no lo vea), use Directory.GetCurrentDirectory() si no está, normalice con Path.GetFullPath y tire ArgumentException si la carpeta no existe.
+2) src/Factory.CLI/Program.cs: al principio, `var repo = RepoContext.FromArgs(ref args);` (si args no es asignable, copialo a una variable local y usá esa en Host.CreateApplicationBuilder y en commandApp.Run). Registrar `builder.Services.AddSingleton(repo);`. Cambiar `new GitService()` por `new GitService(repo.RepoPath)`. Cambiar el FileArtifactStore para que use `Path.Combine(repo.RepoPath, "docs", "factory")` (los artefactos quedan en docs/factory/<runId>/ dentro del proyecto). La base SQLite NO cambia.
+3) src/Factory.Verify/VerifyPhaseRunner.cs: agregar un parámetro opcional `RepoContext? repo = null` al constructor y en la línea ~130 usar `WorkingDirectory = _repo?.RepoPath ?? Directory.GetCurrentDirectory()`. Los dos `new VerifyPhaseRunner(...)` en src/Factory.CLI/Commands/DemoCommand.cs:340 y VerifyCommand.cs:76 siguen compilando sin cambios (parámetro opcional).
+4) Si Factory.Verify no referencia Factory.Core, agregá la ProjectReference.
+
+NO toques src/Factory.Dashboard, ni Run.cs, ni SqliteStateStore, ni tests (otras tareas).
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p8l1 (0 errores). NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

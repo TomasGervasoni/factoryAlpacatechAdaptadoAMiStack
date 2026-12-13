@@ -71,3 +71,8 @@ p8i — reintento de p8g: --repo carpeta externa. nemotron bajo guards. 🔄
 ❌ timeout 2400 sin cambios (control OK).
 # Fase 8l
 p8l — reintento de p8i: carpeta externa. gemini bajo guards. ⏳
+
+# Fase 8l
+❌ Gemini sin cuota (429, límite diario free tier 20). Guard arreglado: agente fallido => FALLA exit 2.
+# Fase 8l1
+p8l1 — --repo parte 1 (RepoContext, Program, Verify). nemotron bajo guards. 🔄
