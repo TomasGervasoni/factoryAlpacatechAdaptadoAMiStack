@@ -66,7 +66,7 @@ Revisar con `tail -40 docs/build/<tarea>.out`. Buscar `429` / `Too Many Requests
 0. **Nemotron 2ª tanda corriendo**: la 1ª (`ac-impl-nemotron.out`) dio timeout 124 tras escribir comandos/agents/demo + tests que no compilaban (13 errores). 2ª → arreglar errores, Verify.Tests al sln, ShipLearnOfflineTests, build+test → log `docs/build/ac-impl-nemotron2.out`. Al retomar: tail, 429, `dotnet build` + `dotnet test`, commitear SOLO si está verde.
    Antes: Auditoría y build hechos. Repo git: `origin` = github.com/TomasGervasoni/factoryAlpacatechAdaptadoAMiStack (branch main, primer push c28c03c). Codex ya no necesita `--skip-git-repo-check`. Commitear después de cada tarea verificada.
 0b. Codex: cuota restablecida por el usuario (2026-12-12). Usar solo como apoyo si Nemotron se traba seguido.
-0z. ✅ TODO VERDE: commit 7221b29 pusheado, CI de GitHub verde, 67/67 en Windows y Linux. Opcional: actualizar actions (Node 20 deprecado) y revisar por qué la demo offline marca exit 1 en CI (job non-blocking).
+0z. ✅ CI verde (7221b29). 🔄 Nemotron w7: actions Node 24 + exit 1 de la demo offline en CI → `docs/build/w7-ci-polish.out` (prompt `w7-ci-polish.prompt.txt`; sin VEREDICTO = cortado, relanzar). Al terminar: build+test (y en Linux: docker sdk:11.0), commit, push, gh run watch, confirmar que no quede la anotación exit 1.
 0c. (hecho) Corriendo en paralelo (#high): `learn-prompt-nemotron.out`, `bootstrap-review-nemotron.out`, `ci-docker-review-nemotron.out`.
 0d. **Próxima ola (cuando termine nemotron2), 1 agente #high por fila, `--artifacts-path .artifacts/<n>`:** (a) reescribir InitCommandTests llamando a InitCommand real; (b) VerifyRunnerTests + Verify.Tests en sln; (c) ShipLearnOfflineTests verdes; (d) correr `demo --offline` y arreglar; (e) README final. Agregar `.artifacts/` a .gitignore.
 1. Nemotron: implementar AC MISSING/PARTIAL según `docs/build/AUDIT-AC.md`.
@@ -75,3 +75,7 @@ Revisar con `tail -40 docs/build/<tarea>.out`. Buscar `429` / `Too Many Requests
 4. Nemotron: bootstrap.sh / bootstrap.ps1.
 5. Resto de ⏳ de la tabla.
 6. No pisar archivos que deepseek esté editando (mirar mtime / COORDINATION.log antes).
+
+## Convención de tareas (desde 2026-12-12)
+Tareas `p<fase><letra>` con descripción al lado; prompt/salida en `logs/agents/`, resumen en `docs/build/LOG.md`; tablero de estado al final de cada reporte; máx 3 agentes a la vez. Fase 7 = pulido de CI. p7a = ex-w7.
+Limpieza: cuando un software termina su paso por la factory (verificado + commit + push + CI verde), borrar sus `logs/agents/*.txt|*.out` y `docs/build/*.out`; en LOG.md queda solo el resumen de 1–2 líneas por tarea.

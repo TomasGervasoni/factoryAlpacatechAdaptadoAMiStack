@@ -137,9 +137,9 @@ Source: offline";
               "Criteria": {
                 "FeatureId": "{{featureId}}",
                 "Criteria": [
-                  { "Id": "AC-01", "Description": "The system shall {{featureId.ToLower()}} successfully", "Script": "cmd /c echo pass", "Type": "Unit", "TimeoutSeconds": 10 },
-                  { "Id": "AC-02", "Description": "The operation completes within 5 seconds", "Script": "cmd /c echo pass", "Type": "Performance", "TimeoutSeconds": 10 },
-                  { "Id": "AC-03", "Description": "Errors are handled gracefully", "Script": "cmd /c echo pass", "Type": "Unit", "TimeoutSeconds": 10 }
+                  { "Id": "AC-01", "Description": "The system shall {{featureId.ToLower()}} successfully", "Script": "echo pass", "Type": "Unit", "TimeoutSeconds": 10 },
+                  { "Id": "AC-02", "Description": "The operation completes within 5 seconds", "Script": "echo pass", "Type": "Performance", "TimeoutSeconds": 10 },
+                  { "Id": "AC-03", "Description": "Errors are handled gracefully", "Script": "echo pass", "Type": "Unit", "TimeoutSeconds": 10 }
                 ]
               },
               "Context": {
