@@ -1142,6 +1142,11 @@
             <input type="checkbox" id="inputOffline" checked>
             <span class="checkbox-text">Offline (sin IA)</span>
           </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="inputAllowWrites">
+            <span class="checkbox-text">Permitir modificar archivos</span>
+          </label>
+          <span class="form-hint">Apagado: la factory solo lee tu proyecto y deja las propuestas en el panel.</span>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-secondary" id="cancelModalBtn">Cancelar</button>
@@ -1330,7 +1335,7 @@
       const modeEl = document.getElementById("headerMode");
       modeEl.textContent = t.offline ? "Offline (sin IA)" : "Con IA";
       modeEl.className = "mode-badge " + (t.offline ? "is-offline" : "is-ai");
-      document.getElementById("headerRepo").textContent = t.repo ? "📁 " + t.repo : "";
+      document.getElementById("headerRepo").textContent = (t.allowWrites ? "✏️ Puede modificar" : "🔒 Solo lectura") + (t.repo ? " · 📁 " + t.repo : "");
 
       const headerCode = document.getElementById("headerCode");
       if (t.status === "failed") headerCode.classList.add("is-err");
@@ -1511,6 +1516,7 @@
       const code = document.getElementById("inputCode").value.trim();
       const title = document.getElementById("inputTitle").value.trim();
       const offline = document.getElementById("inputOffline").checked;
+      const allowWrites = document.getElementById("inputAllowWrites").checked;
       const repo = document.getElementById("inputRepo").value.trim();
       const errorEl = document.getElementById("modalError");
       errorEl.hidden = true;
@@ -1518,7 +1524,7 @@
       if (!code || !title) return;
 
       try {
-        const res = await apiPost("/api/tickets", { ticket: code, title, offline, repo });
+        const res = await apiPost("/api/tickets", { ticket: code, title, offline, repo, allowWrites });
         if (repo) localStorage.setItem("factory.lastRepo", repo);
         modal.hidden = true;
         document.getElementById("inputCode").value = "";
