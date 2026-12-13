@@ -101,3 +101,6 @@ p8h2 — panel pantalla: campo Carpeta del proyecto. nemotron bajo guards. 🔄
 ✅ campo Carpeta del proyecto en el panel (recuerda la última, error 400 en el modal, 📁 en encabezado y lista). Nemotron timeout 1800 sin cambios → hecho por Claude; JS OK (node --check), build OK.
 # Fase 8c
 p8c — ícono: lanzador + acceso directo. nemotron bajo guards. 🔄
+
+# Fase 8c
+✅ ícono: scripts/panel.ps1, panel-cerrar.ps1, crear-acceso-directo.ps1; accesos en el escritorio abren/cierran el panel (probado por Claude). Bugs de Nemotron arreglados por Claude ($root, $pid).

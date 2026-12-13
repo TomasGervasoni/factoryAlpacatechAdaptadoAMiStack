@@ -92,7 +92,7 @@ PRIORIDAD ALTA (usuario): controles guards/ en Python para agentes — p9a en cu
 - Hecho y commiteado: p8l1–p8l3 (`--repo`, RepoPath en SQLite, builder solo escribe dentro del proyecto), p8h1 (panel: carpeta por ticket, smoke 7/7 fases OK), p8h2 (campo Carpeta en pantalla; Nemotron se cortó a 1800 s sin escribir en el HTML grande → lo hizo Claude, JS verificado con node --check).
 - Smoke del panel: `dotnet run --project src/Factory.Dashboard --artifacts-path .artifacts/claude --no-build` (bg) → POST http://127.0.0.1:5080/api/tickets {ticket,title,offline:true,repo}. Parar por task id. Borrar docs/factory (ignorado) no hace falta.
 - **Siguiente, en serie (prompts ya en logs/agents/):**
-  1. **p8c — CORRIENDO al hacer /clear** (ver `tail -5 logs/agents/p8c.out`; buscar 429 → avisar "rotá la clave de NVIDIA"). Ícono: scripts/panel.ps1, panel-cerrar.ps1, crear-acceso-directo.ps1 (allow 'scripts/**'). Al terminar: revisar scripts, correr YO crear-acceso-directo.ps1, probar panel.ps1 (abre http://127.0.0.1:5080) y **avisar al usuario que el ícono está listo**.
+  1. ✅ p8c — ícono listo: "Factory - Panel" y "Factory - Cerrar panel" en el escritorio (probados por Claude). Nemotron dejó 2 bugs ($root dos niveles arriba, $pid reservado) → arreglados por Claude.
   2. p8j1 — solo lectura núcleo+CLI (allow 'src/**' 'tests/**').
   3. p8j2 — solo lectura en el panel (allow 'src/Factory.Dashboard/**').
   4. p8m — escapar markup Spectre en src/Factory.CLI/Commands (allow 'src/Factory.CLI/**').
