@@ -1,0 +1,15 @@
+Fase 8, tarea c — Lanzador del panel + acceso directo (sin exe). Repo seniority-factory (.NET, Windows). SOLO crear archivos en scripts/. NO ejecutes crear-acceso-directo.ps1 (lo corre el orquestador). Tarea directa: NO explores, escribí los archivos ya.
+
+El panel es src/Factory.Dashboard y escucha en http://127.0.0.1:5080.
+
+1) scripts/panel.ps1 (PowerShell 5.1 compatible: sin &&, ?:, ??):
+   - $root = carpeta padre de $PSScriptRoot.
+   - Si http://127.0.0.1:5080/api/tickets ya responde (Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 en try/catch): solo abrir el navegador (Start-Process "http://127.0.0.1:5080") y salir.
+   - Si no: compilar `dotnet build "$root\src\Factory.Dashboard" -c Release --artifacts-path "$root\.artifacts\panel" -v q` (si falla, mostrar un MessageBox con el error y salir con 1), arrancar el panel oculto con Start-Process dotnet -ArgumentList run,--project,"$root\src\Factory.Dashboard",-c,Release,--artifacts-path,"$root\.artifacts\panel",--no-build -WorkingDirectory $root -WindowStyle Hidden, guardar el PID en "$root\.artifacts\panel\panel.pid", esperar hasta 60 s a que /api/tickets responda y abrir el navegador. Si no responde en 60 s, MessageBox "El panel no arrancó" y salir con 1.
+2) scripts/panel-cerrar.ps1: si existe panel.pid, Stop-Process de ese PID (y sus hijos dotnet si hace falta, solo ese árbol), borrar el pid. Si no hay, avisar "El panel no estaba abierto".
+3) scripts/crear-acceso-directo.ps1: con WScript.Shell crear en [Environment]::GetFolderPath("Desktop") el acceso "Factory - Panel.lnk": TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe", Arguments = -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "<ruta absoluta de scripts\panel.ps1>", WorkingDirectory = raíz del repo, IconLocation = "$env:SystemRoot\System32\shell32.dll,13", Description = "Abre el panel de Seniority Factory". Y un segundo acceso "Factory - Cerrar panel.lnk" a panel-cerrar.ps1 (ícono shell32.dll,27). Imprimir las rutas creadas.
+
+Verificá: que los 3 scripts parsean sin errores con
+powershell -NoProfile -Command "foreach($f in 'scripts/panel.ps1','scripts/panel-cerrar.ps1','scripts/crear-acceso-directo.ps1'){ $e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f),[ref]$null,[ref]$e); \"$f errores: $($e.Count)\" }"
+NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

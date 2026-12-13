@@ -1,0 +1,10 @@
+Fase 8, tarea j2 — Modo "solo lectura" en el panel (parte 2 de 2). Repo seniority-factory (.NET). SOLO src/Factory.Dashboard/ (cs y wwwroot/index.html). Ya existen: RepoContext(string RepoPath, bool ReadOnly = false) y ReadOnlyGitService (envuelve un IGitService y no commitea/pushea/crea ramas). Tarea directa: NO explores de más, escribí los cambios ya.
+
+1) DashboardState.cs: CreateTicketRequest suma `bool AllowWrites` (por defecto false = solo lectura). TicketJob guarda AllowWrites y lo incluye en TicketListItem y TicketDetail.
+2) Program.cs, AddFactoryServices: si repo.ReadOnly => IGitService = `new ReadOnlyGitService(new GitService(repo.RepoPath))` y FileArtifactStore en `paths.RunsDirectory` (dentro de seniority-factory, NO en la carpeta del proyecto). Si no, como está.
+3) TicketPipeline.RunAsync: crear `new RepoContext(ticket.Repo, ReadOnly: !ticket.AllowWrites)`. ArtifactPublisher debe leer de paths.RunsDirectory cuando es solo lectura y de <repo>/docs/factory cuando no.
+4) index.html, modal "Nuevo ticket" (form #newTicketForm): interruptor (checkbox con estilo switch, mismo estilo del modal) id="inputAllowWrites", texto "Permitir modificar archivos", APAGADO por defecto, ayuda corta: "Apagado: la factory solo lee tu proyecto y deja las propuestas en el panel." Mandarlo como `allowWrites` en el apiPost de /api/tickets.
+5) index.html, encabezado del detalle del ticket (donde se muestra el modo y la carpeta 📁): etiqueta "🔒 Solo lectura" o "✏️ Puede modificar" según allowWrites.
+
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p8j2 (0 errores) y dotnet test Factory.sln --artifacts-path .artifacts/p8j2. NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

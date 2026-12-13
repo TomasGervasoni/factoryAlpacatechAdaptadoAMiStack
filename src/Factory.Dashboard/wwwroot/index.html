@@ -881,6 +881,10 @@
       gap: 6px;
     }
 
+    .form-hint { display: block; margin-top: 4px; font-size: 12px; opacity: .7; }
+    .form-error { margin-top: 8px; padding: 8px 10px; border-radius: 6px; font-size: 13px; color: #b42318; background: #fef3f2; }
+    .ticket-header-repo { margin-top: 4px; font-size: 12px; opacity: .7; font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+    .ticket-repo { display: block; font-size: 11px; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .form-label {
       font-size: 12px;
       font-weight: 600;
@@ -1025,6 +1029,7 @@
               <span class="header-time" id="headerTime">—</span>
             </div>
             <h1 class="ticket-header-title" id="headerTitle">Selecciona un ticket</h1>
+            <div class="ticket-header-repo" id="headerRepo"></div>
           </div>
           <span class="mode-badge" id="headerMode">—</span>
         </section>
@@ -1127,6 +1132,12 @@
             <label class="form-label" for="inputTitle">Título</label>
             <input class="form-input" id="inputTitle" type="text" placeholder="Ej. Exportación de métricas locales" required>
           </div>
+          <div class="form-field">
+            <label class="form-label" for="inputRepo">Carpeta del proyecto</label>
+            <input class="form-input is-mono" id="inputRepo" type="text" placeholder="C:\Users\...\mi-proyecto">
+            <span class="form-hint">La factory va a trabajar sobre los archivos de esta carpeta.</span>
+          </div>
+          <div class="form-error" id="modalError" hidden></div>
           <label class="checkbox-row">
             <input type="checkbox" id="inputOffline" checked>
             <span class="checkbox-text">Offline (sin IA)</span>
@@ -1214,7 +1225,11 @@
         credentials: "same-origin",
         body: JSON.stringify(body)
       });
-      if (!res.ok) throw new Error(`POST ${path} → ${res.status}`);
+      if (!res.ok) {
+        let msg = `POST ${path} → ${res.status}`;
+        try { const data = await res.json(); if (data && data.error) msg = data.error; } catch { }
+        throw new Error(msg);
+      }
       return res.json();
     }
 
@@ -1257,6 +1272,13 @@
           <span class="ticket-title">${t.title}</span>
           <span class="ticket-status-icon">${statusIconSvg(t.status)}</span>
         `;
+        if (t.repo) {
+          const repoEl = document.createElement("span");
+          repoEl.className = "ticket-repo";
+          repoEl.textContent = "📁 " + (t.repo.split(/[\\/]/).filter(Boolean).pop() || t.repo);
+          repoEl.title = t.repo;
+          btn.querySelector(".ticket-title").after(repoEl);
+        }
         btn.addEventListener("click", async () => {
           activeTicketId = t.id;
           activeStepName = t.currentPhase;
@@ -1308,6 +1330,7 @@
       const modeEl = document.getElementById("headerMode");
       modeEl.textContent = t.offline ? "Offline (sin IA)" : "Con IA";
       modeEl.className = "mode-badge " + (t.offline ? "is-offline" : "is-ai");
+      document.getElementById("headerRepo").textContent = t.repo ? "📁 " + t.repo : "";
 
       const headerCode = document.getElementById("headerCode");
       if (t.status === "failed") headerCode.classList.add("is-err");
@@ -1471,6 +1494,9 @@
     const modal = document.getElementById("newTicketModal");
     document.getElementById("openModalBtn").addEventListener("click", () => {
       modal.hidden = false;
+      document.getElementById("modalError").hidden = true;
+      const repoInput = document.getElementById("inputRepo");
+      if (!repoInput.value) repoInput.value = localStorage.getItem("factory.lastRepo") || "";
       document.getElementById("inputTitle").focus();
     });
     document.getElementById("cancelModalBtn").addEventListener("click", () => {
@@ -1485,11 +1511,15 @@
       const code = document.getElementById("inputCode").value.trim();
       const title = document.getElementById("inputTitle").value.trim();
       const offline = document.getElementById("inputOffline").checked;
+      const repo = document.getElementById("inputRepo").value.trim();
+      const errorEl = document.getElementById("modalError");
+      errorEl.hidden = true;
 
       if (!code || !title) return;
 
       try {
-        const res = await apiPost("/api/tickets", { ticket: code, title, offline });
+        const res = await apiPost("/api/tickets", { ticket: code, title, offline, repo });
+        if (repo) localStorage.setItem("factory.lastRepo", repo);
         modal.hidden = true;
         document.getElementById("inputCode").value = "";
         document.getElementById("inputTitle").value = "";
@@ -1498,7 +1528,8 @@
         selectedFileName = null;
         await renderAll();
       } catch (err) {
-        alert("Error creando ticket: " + err.message);
+        errorEl.textContent = "No se pudo crear el ticket: " + err.message;
+        errorEl.hidden = false;
       }
     });
 

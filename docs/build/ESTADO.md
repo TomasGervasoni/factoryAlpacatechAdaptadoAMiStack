@@ -1,7 +1,7 @@
 # ESTADO — Orquestación de Seniority Factory
 
 > Archivo de estado del orquestador (Claude Code). **Después de un /clear, leer esto primero.**
-> Última actualización: 2026-12-12. Sin claves ni tokens en este archivo.
+> Última actualización: 2026-12-13 04:35. Sin claves ni tokens en este archivo.
 
 ## Rol
 
@@ -86,17 +86,17 @@ PRIORIDAD ALTA (usuario): controles guards/ en Python para agentes — p9a en cu
 - REGLA: Codex suspendido hasta nuevo aviso del usuario (2026-12-13). Apoyo = Gemini CLI.
 - REGLA (2026-12-13): el seguimiento de los agentes se reporta como recap corto de 1 párrafo con íconos (✅ 🔄 ⏳ ❌ 🪫 🛡️). Tabla completa solo si el usuario la pide o en el reporte final.
 
-## ▶️ RETOMAR AQUÍ (2026-12-13, antes de /clear)
-- Convenciones: tareas p<fase><letra> (memoria tareas-pfase-tablero); prompts en logs/agents/*.txt; resumen en docs/build/LOG.md; reportes = recap corto con íconos.
-- TODO agente corre bajo control: `AGENT_TIMEOUT=2400 bash guards/run_agent.sh --task <id> --allow 'src/**' --allow 'tests/**' --allow 'Factory.sln' --base $(git rev-parse HEAD) -- <comando>`. Antes: árbol limpio (commitear prompts/LOG). NO editar archivos del repo mientras corre un agente (el control los marca).
-- Ya hecho: guards/ (30 tests ✅, envoltorio arreglado), panel src/Factory.Dashboard (compila, SIN verificar), diseño Stitch en design/stitch/.
-- Problema: Nemotron se corta por tiempo SIN escribir nada en tareas .NET multi-archivo (p7a, p8a, p9a, p8g, p8i). Regla: consultar/usar Gemini.
-- Siguiente, en serie (de a uno, la PC se quedó sin memoria con 2 en paralelo):
-  1. p8l (reintento de p8i): carpeta externa --repo → **Gemini** `timeout 2400 gemini --approval-mode auto_edit -p "$(cat logs/agents/p8l.txt)"` bajo guards; Gemini no compila: verificar con dotnet build/test (vía Nemotron verificador o yo con tail corto).
-  2. p8h: campo "Carpeta del proyecto" en el panel (logs/agents/p8h.txt).
-  3. p8j: interruptor "Permitir modificar archivos" (logs/agents/p8j.txt).
-  4. p8b: verificar panel completo (logs/agents/p8b.txt; agregar carpeta externa + solo lectura/escritura).
-  5. p8c: lanzador + acceso directo "Factory – Panel" en el escritorio (sin exe).
-  6. p8k: guía de pruebas clic por clic (docs/PRUEBAS.md) para el usuario.
-  7. Después: cambiar skeptic 3 de la factory (Codex → Gemini) en el código.
-- Al terminar todo: avisar al usuario que pruebe con el ícono; luego limpiar logs (*.out) y commit/push.
+## ▶️ RETOMAR AQUÍ (2026-12-13 ~04:30, antes de /clear)
+- **Solo Nemotron** (usuario: "si Gemini se acabó ya está"). Gemini sin cuota (free tier 20/día). Codex suspendido. Claude acompaña: prompts chicos con archivos/líneas exactos + "NO explores", partir tareas, verificar yo con build+test (tail corto) y smoke real cuando toque el panel.
+- Lanzar: `AGENT_TIMEOUT=1800 bash guards/run_agent.sh --task <id> --allow '<globs>' --base $(git rev-parse HEAD) -- opencode run -m nvidia/nvidia/nemotron-3-ultra-550b-a55b "$(cat logs/agents/<id>.txt)" > logs/agents/<id>.out 2>&1` (background). Árbol limpio antes; NO editar el repo mientras corre. Guard ahora da FALLA (exit 2) si el agente falla/se corta.
+- Hecho y commiteado: p8l1–p8l3 (`--repo`, RepoPath en SQLite, builder solo escribe dentro del proyecto), p8h1 (panel: carpeta por ticket, smoke 7/7 fases OK), p8h2 (campo Carpeta en pantalla; Nemotron se cortó a 1800 s sin escribir en el HTML grande → lo hizo Claude, JS verificado con node --check).
+- Smoke del panel: `dotnet run --project src/Factory.Dashboard --artifacts-path .artifacts/claude --no-build` (bg) → POST http://127.0.0.1:5080/api/tickets {ticket,title,offline:true,repo}. Parar por task id. Borrar docs/factory (ignorado) no hace falta.
+- **Siguiente, en serie (prompts ya en logs/agents/):**
+  1. **p8c — CORRIENDO al hacer /clear** (ver `tail -5 logs/agents/p8c.out`; buscar 429 → avisar "rotá la clave de NVIDIA"). Ícono: scripts/panel.ps1, panel-cerrar.ps1, crear-acceso-directo.ps1 (allow 'scripts/**'). Al terminar: revisar scripts, correr YO crear-acceso-directo.ps1, probar panel.ps1 (abre http://127.0.0.1:5080) y **avisar al usuario que el ícono está listo**.
+  2. p8j1 — solo lectura núcleo+CLI (allow 'src/**' 'tests/**').
+  3. p8j2 — solo lectura en el panel (allow 'src/Factory.Dashboard/**').
+  4. p8m — escapar markup Spectre en src/Factory.CLI/Commands (allow 'src/Factory.CLI/**').
+  5. p8b — verificar panel completo (logs/agents/p8b.txt; agregar carpeta externa + solo lectura).
+  6. p8k — guía de pruebas clic por clic docs/PRUEBAS.md.
+  7. Después: skeptic 3 de la factory Codex → Gemini/Nemotron en el código.
+- Al terminar todo: limpiar logs (*.out) y commit/push.

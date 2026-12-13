@@ -96,3 +96,8 @@ p8h1 — panel backend: carpeta por ticket (provider por ticket, de a uno). nemo
 ✅ panel: carpeta por ticket (400 si no existe), artefactos en <proyecto>/docs/factory, ticket offline 7/7 fases OK (smoke por Claude). Arreglo Claude: BuildCommand escapaba mal el texto (Spectre markup) => Build fallaba.
 # Fase 8h2
 p8h2 — panel pantalla: campo Carpeta del proyecto. nemotron bajo guards. 🔄
+
+# Fase 8h2
+✅ campo Carpeta del proyecto en el panel (recuerda la última, error 400 en el modal, 📁 en encabezado y lista). Nemotron timeout 1800 sin cambios → hecho por Claude; JS OK (node --check), build OK.
+# Fase 8c
+p8c — ícono: lanzador + acceso directo. nemotron bajo guards. 🔄

@@ -1,0 +1,9 @@
+Fase 8, tarea m — Arreglo: textos con corchetes rompen la consola. Repo seniority-factory (.NET). SOLO src/Factory.CLI/Commands/*.cs (y Program.cs si aplica). Tarea mecánica y directa: NO explores, no cambies lógica.
+
+Problema: AnsiConsole.MarkupLine/Markup interpreta "[...]" como estilo. Si un valor interpolado trae corchetes (JSON, rutas, mensajes de error) tira "Could not find color or style" y el comando falla. Ya está arreglado en BuildCommand.cs (ejemplo: `{Markup.Escape(ex.Message)}`).
+
+Hacé: en cada `AnsiConsole.MarkupLine($"...")` / `AnsiConsole.Markup($"...")` de esos archivos, envolvé con `Markup.Escape(...)` cada valor interpolado que sea texto variable (mensajes, rutas, ids, JSON, títulos, nombres; para string? usá `?? ""`, para no-string `.ToString()`). NO toques las etiquetas de estilo literales como [red]...[/]. Números y bool pueden quedar igual.
+Listado rápido: grep -rn 'Markup\(Line\)\?(\$' src/Factory.CLI | grep -v Escape
+
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p8m (0 errores) y dotnet test Factory.sln --artifacts-path .artifacts/p8m. NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.
