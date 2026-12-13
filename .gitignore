@@ -11,3 +11,4 @@ docs/build/*.out
 *.sqlite
 data/
 .artifacts/
+__pycache__/
