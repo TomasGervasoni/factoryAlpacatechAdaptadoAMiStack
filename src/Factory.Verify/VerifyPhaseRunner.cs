@@ -1,5 +1,6 @@
 namespace Factory.Verify;
 
+using Factory.Core;
 using Factory.Core.Abstractions;
 using Factory.Core.Models;
 using Factory.Core.Services;
@@ -13,13 +14,15 @@ public class VerifyPhaseRunner : IPhaseRunner
 {
     private readonly IArtifactStore _artifactStore;
     private readonly ILogger<VerifyPhaseRunner> _logger;
+    private readonly RepoContext? _repo;
 
     public RunPhase Phase => RunPhase.Verify;
 
-    public VerifyPhaseRunner(IArtifactStore artifactStore, ILogger<VerifyPhaseRunner> logger)
+    public VerifyPhaseRunner(IArtifactStore artifactStore, ILogger<VerifyPhaseRunner> logger, RepoContext? repo = null)
     {
         _artifactStore = artifactStore;
         _logger = logger;
+        _repo = repo;
     }
 
     public async Task<PhaseResult> ExecuteAsync(Run run, CancellationToken ct)
@@ -127,7 +130,7 @@ public class VerifyPhaseRunner : IPhaseRunner
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
-            WorkingDirectory = Directory.GetCurrentDirectory()
+            WorkingDirectory = _repo?.RepoPath ?? Directory.GetCurrentDirectory()
         };
 
         if (OperatingSystem.IsWindows())

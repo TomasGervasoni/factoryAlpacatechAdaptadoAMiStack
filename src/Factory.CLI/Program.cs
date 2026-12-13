@@ -1,5 +1,6 @@
 using Factory.Agents;
 using Factory.CLI.Commands;
+using Factory.Core;
 using Factory.Core.Abstractions;
 using Factory.Core.Services;
 using Factory.Git;
@@ -16,15 +17,20 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Spectre.Console.Cli;
 
-var builder = Host.CreateApplicationBuilder(args);
+// Parse --repo before Spectre.Console.Cli sees it
+var argsArray = args;
+var repo = RepoContext.FromArgs(ref argsArray);
+
+var builder = Host.CreateApplicationBuilder(argsArray);
 
 var dataPath = builder.Configuration["Factory:DataPath"] ?? Path.Combine(AppContext.BaseDirectory, "data");
 Directory.CreateDirectory(Path.Combine(dataPath, "runs"));
 
+builder.Services.AddSingleton(repo);
 builder.Services.AddSingleton<IStateStore>(_ => new SqliteStateStore(Path.Combine(dataPath, "factory.db")));
-builder.Services.AddSingleton<IArtifactStore>(_ => new FileArtifactStore(Path.Combine(dataPath, "runs")));
+builder.Services.AddSingleton<IArtifactStore>(_ => new FileArtifactStore(Path.Combine(repo.RepoPath, "docs", "factory")));
 builder.Services.AddSingleton<IPolicyEngine, NullPolicyEngine>();
-builder.Services.AddSingleton<IGitService>(_ => new GitService());
+builder.Services.AddSingleton<IGitService>(_ => new GitService(repo.RepoPath));
 builder.Services.AddSingleton<IModelRouter>(sp => new ModelRouter(builder.Configuration));
 builder.Services.AddHttpClient<IGitHubClient, GitHubClient>();
 builder.Services.AddHttpClient<ILinearClient, LinearClient>();
@@ -103,7 +109,7 @@ commandApp.Configure(config =>
         .WithDescription("Run end-to-end demo pipeline in offline mode");
 });
 
-return commandApp.Run(args);
+return commandApp.Run(argsArray);
 
 public sealed class NullPolicyEngine : IPolicyEngine
 {
