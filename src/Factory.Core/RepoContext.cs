@@ -45,4 +45,23 @@ public sealed record RepoContext(string RepoPath)
 
         return new RepoContext(repoPath);
     }
+
+    /// <summary>
+    /// Checks if the given path is within the repository folder.
+    /// Resolves the path relative to RepoPath and returns true only if it's RepoPath itself
+    /// or starts with RepoPath + Path.DirectorySeparatorChar (case-insensitive comparison).
+    /// </summary>
+    /// <param name="path">Relative or absolute path to check.</param>
+    /// <returns>True if the path is within the repository folder, false otherwise.</returns>
+    public bool Contains(string path)
+    {
+        var fullPath = Path.GetFullPath(Path.Combine(RepoPath, path));
+        var repoFull = Path.GetFullPath(RepoPath);
+        
+        if (string.Equals(fullPath, repoFull, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var prefix = repoFull + Path.DirectorySeparatorChar;
+        return fullPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+    }
 }

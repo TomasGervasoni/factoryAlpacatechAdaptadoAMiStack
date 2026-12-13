@@ -86,3 +86,8 @@ p8l2 — RepoPath en Run/SQLite, resume/status, Verify/Demo, error amable. nemot
 ✅ RepoPath en Run/SQLite (+migración), resume avisa si la carpeta difiere, status la muestra, error amable. build 0 err, 67 tests OK (verificado por Claude).
 # Fase 8l3
 p8l3 — builder solo escribe dentro de la carpeta del proyecto + tests. nemotron bajo guards. 🔄
+
+# Fase 8l3
+✅ builder rechaza archivos fuera de la carpeta del proyecto (RepoContext.Contains) + 4 tests. build 0 err, 71 tests OK (verificado por Claude).
+# Fase 8h1
+p8h1 — panel backend: carpeta por ticket (provider por ticket, de a uno). nemotron bajo guards. 🔄

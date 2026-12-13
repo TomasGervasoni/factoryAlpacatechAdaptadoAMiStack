@@ -1,5 +1,6 @@
 namespace Factory.Orchestration.PhaseRunners;
 
+using Factory.Core;
 using Factory.Core.Abstractions;
 using Factory.Core.Models;
 using Factory.Orchestration;
@@ -13,16 +14,18 @@ public class BuildPhaseRunner : IPhaseRunner
     private readonly IPolicyEngine _policyEngine;
     private readonly ILogger<BuildPhaseRunner> _logger;
     private readonly int _maxParallelism;
+    private readonly RepoContext _repo;
 
     public RunPhase Phase => RunPhase.Build;
 
-    public BuildPhaseRunner(IAgent buildAgent, IArtifactStore artifactStore, IPolicyEngine policyEngine, ILogger<BuildPhaseRunner> logger, int maxParallelism = 4)
+    public BuildPhaseRunner(IAgent buildAgent, IArtifactStore artifactStore, IPolicyEngine policyEngine, ILogger<BuildPhaseRunner> logger, int maxParallelism = 4, RepoContext? repo = null)
     {
         _buildAgent = buildAgent;
         _artifactStore = artifactStore;
         _policyEngine = policyEngine;
         _logger = logger;
         _maxParallelism = maxParallelism;
+        _repo = repo ?? new RepoContext(Directory.GetCurrentDirectory());
     }
 
     public async Task<PhaseResult> ExecuteAsync(Run run, CancellationToken ct)
@@ -62,6 +65,14 @@ public class BuildPhaseRunner : IPhaseRunner
                     await semaphore.WaitAsync(ct);
                     try
                     {
+                        foreach (var f in task.Files)
+                        {
+                            if (!_repo.Contains(f))
+                            {
+                                return new TaskResult(task.Id, false, $"Archivo fuera de la carpeta del proyecto: {f}", Array.Empty<string>());
+                            }
+                        }
+
                         if (!await _policyEngine.IsAllowedAsync("builder", "write_files", new { task.Id, task.Files }, ct))
                         {
                             return new TaskResult(task.Id, false, "Policy denied file writes", Array.Empty<string>());

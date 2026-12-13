@@ -1,0 +1,8 @@
+Fase 8, tarea h2 — Panel (pantalla): campo "Carpeta del proyecto". Repo seniority-factory. SOLO src/Factory.Dashboard/wwwroot/index.html. El backend ya acepta "repo" en POST /api/tickets y devuelve "repo" en la lista y el detalle (400 con {error} si la carpeta no existe). Tarea directa: NO explores, andá a estas líneas y escribí los cambios ya.
+
+1) Modal "Nuevo ticket" (form #newTicketForm, ~línea 1120): agregar campo de texto id="inputRepo", etiqueta "Carpeta del proyecto", placeholder "C:\Users\...\mi-proyecto", y ayuda corta debajo: "La factory va a trabajar sobre los archivos de esta carpeta." Mismo estilo que los otros campos del modal.
+2) Al abrir el modal, precargar inputRepo con localStorage "factory.lastRepo". Al crear el ticket (~línea 1487-1492): leer inputRepo, mandarlo como `repo` en el apiPost, y si salió bien guardarlo en localStorage "factory.lastRepo". Si la respuesta es 400, mostrar el mensaje `error` del backend en el modal (no cerrar el modal).
+3) Mostrar la carpeta: en el encabezado del detalle del ticket (cerca de ~línea 1309, donde se muestra el modo) una línea "📁 <repo>", y en cada fila de la lista de tickets el nombre de la última carpeta (texto chico, con la ruta completa en title=).
+
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p8h2 (0 errores) y que index.html no tenga errores de sintaxis JS (revisá que las llaves y los backticks cierren). NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

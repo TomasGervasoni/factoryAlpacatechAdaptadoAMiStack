@@ -1,0 +1,12 @@
+Fase 8, tarea h1 — Panel (backend): cada ticket trabaja sobre su "carpeta del proyecto". Repo seniority-factory (.NET). SOLO src/Factory.Dashboard/*.cs (no toques wwwroot, es otra tarea). Tarea directa: NO explores de más, andá a estos archivos y escribí los cambios ya.
+
+Contexto: ya existe Factory.Core.RepoContext(string RepoPath). La CLI usa ServiceProviderHolder.Provider (global estático) para resolver servicios en los comandos (BaseCommand). FileArtifactStore guarda en <base>/<runId>/<fase>/. En la CLI los artefactos van a Path.Combine(repo, "docs", "factory").
+
+1) DashboardState.cs: `CreateTicketRequest` suma `string? Repo`. `TicketJob` suma propiedad `string Repo` (constructor) y la incluye en TicketListItem y TicketDetail.
+2) Program.cs, CreateTicket: si Repo viene vacío usar paths.RepositoryRoot; normalizar con Path.GetFullPath; si la carpeta no existe devolver `Results.BadRequest(new { error = "La carpeta del proyecto no existe: <ruta>" })`.
+3) Program.cs: mover los registros de servicios de la factory (IStateStore, IArtifactStore, IPolicyEngine, IGitService, IModelRouter, HttpClients) a un método estático `AddFactoryServices(IServiceCollection services, DashboardPaths paths, RepoContext repo, IConfiguration config)` que además registre `services.AddSingleton(repo)`, use `new GitService(repo.RepoPath)` y `new FileArtifactStore(Path.Combine(repo.RepoPath, "docs", "factory"))`. El host lo llama con `new RepoContext(paths.RepositoryRoot)`.
+4) TicketPipeline.RunAsync: un `static readonly SemaphoreSlim _gate = new(1, 1)` para correr de a un ticket. Dentro: armar `var services = new ServiceCollection(); services.AddLogging(); Program.AddFactoryServices(services, paths, new RepoContext(ticket.Repo), config); using var sp = services.BuildServiceProvider();` guardar el ServiceProviderHolder.Provider anterior, poner `sp`, correr las fases, y en finally restaurar el anterior y liberar el semáforo. Inyectá DashboardPaths e IConfiguration en TicketPipeline si hace falta. Las fases deben usar el IStateStore/IArtifactStore de `sp` (no los del constructor).
+5) ArtifactPublisher.PublishAsync: recibir la carpeta del proyecto y leer de `Path.Combine(repo, "docs", "factory", runId, fase)` en vez de _paths.RunsDirectory.
+
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p8h1 (0 errores) y dotnet test Factory.sln --artifacts-path .artifacts/p8h1. NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.
