@@ -2,25 +2,26 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Ancho fijo de PC: en el celular se ve igual que en la PC y se usa con zoom (pedido de Tomás). -->
+  <meta name="viewport" content="width=1280">
   <title>Factory – Panel</title>
   <style>
     :root {
-      --bg-canvas: #0d1016;
-      --bg-surface: #131720;
-      --bg-elevated: #191e29;
-      --bg-hover: #202634;
-      --bg-active: #242c3d;
-      --border-subtle: #252c3b;
-      --border-strong: #323c50;
+      --bg-canvas: #1a1b1e;
+      --bg-surface: #222326;
+      --bg-elevated: #2a2b2f;
+      --bg-hover: #2e3034;
+      --bg-active: #33353a;
+      --border-subtle: #303236;
+      --border-strong: #404247;
 
-      --text-primary: #eef2f8;
-      --text-secondary: #a8b3c6;
-      --text-muted: #8e9ab0;
+      --text-primary: #ececee;
+      --text-secondary: #b4b6bc;
+      --text-muted: #9a9ca3;
 
-      --accent-blue: #3b82f6;
-      --accent-blue-soft: rgba(59, 130, 246, 0.14);
-      --accent-blue-border: rgba(59, 130, 246, 0.42);
+      --accent-blue: #55575e;
+      --accent-blue-soft: rgba(180, 182, 188, 0.14);
+      --accent-blue-border: rgba(180, 182, 188, 0.42);
 
       --state-ok: #22c55e;
       --state-ok-soft: rgba(34, 197, 94, 0.13);
@@ -137,7 +138,7 @@
       gap: 8px;
       border: 1px solid var(--accent-blue-border);
       border-radius: 8px;
-      background: #2563eb;
+      background: var(--accent-blue);
       color: #ffffff;
       font-family: var(--font-sans);
       font-size: 14px;
@@ -147,7 +148,7 @@
     }
 
     .btn-new-ticket:hover {
-      background: #1d4ed8;
+      background: var(--accent-blue);
     }
 
     .btn-new-ticket:active {
@@ -290,7 +291,7 @@
       font-family: var(--font-mono);
       font-size: 13px;
       font-weight: 600;
-      color: #93c5fd;
+      color: var(--accent-blue);
       background: var(--accent-blue-soft);
       border: 1px solid var(--accent-blue-border);
       padding: 2px 8px;
@@ -333,7 +334,7 @@
     .mode-badge.is-ai {
       background: var(--accent-blue-soft);
       border: 1px solid var(--accent-blue-border);
-      color: #93c5fd;
+      color: var(--accent-blue);
     }
 
     .mode-badge.is-offline {
@@ -546,7 +547,7 @@
     }
 
     .step-node.is-ok .step-state-text { color: var(--state-ok); }
-    .step-node.is-running .step-state-text { color: #60a5fa; }
+    .step-node.is-running .step-state-text { color: var(--accent-blue); }
     .step-node.is-failed .step-state-text { color: #f87171; }
 
     /* Step Detail Card */
@@ -604,7 +605,7 @@
     .state-pill.is-running {
       background: var(--accent-blue-soft);
       border: 1px solid var(--accent-blue-border);
-      color: #60a5fa;
+      color: var(--accent-blue);
     }
 
     .state-pill.is-failed {
@@ -700,7 +701,7 @@
       border-radius: 7px;
       background: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
-      color: #93c5fd;
+      color: var(--accent-blue);
       text-decoration: none;
       font-family: var(--font-mono);
       font-size: 12px;
@@ -817,13 +818,13 @@
     }
 
     .btn-decision.is-yes {
-      background: #2563eb;
-      border-color: #2563eb;
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
       color: #ffffff;
     }
 
     .btn-decision.is-yes:hover {
-      background: #1d4ed8;
+      background: var(--accent-blue);
     }
 
     .decision-resolved {
@@ -973,7 +974,7 @@
     }
 
     .btn-primary:hover {
-      background: #2563eb;
+      background: var(--accent-blue);
     }
 
     /* Loading overlay */
@@ -1193,7 +1194,7 @@
         return `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-label="OK"><circle cx="8" cy="8" r="6.5" stroke="#22c55e" stroke-width="1.5"/><path d="M5.2 8.2L7.1 10.1L10.9 6.1" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       }
       if (status === "running") {
-        return `<svg class="icon-spin" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-label="Corriendo"><circle cx="8" cy="8" r="6.5" stroke="rgba(59,130,246,0.28)" stroke-width="1.6"/><path d="M8 1.5A6.5 6.5 0 0 1 14.5 8" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+        return `<svg class="icon-spin" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-label="Corriendo"><circle cx="8" cy="8" r="6.5" stroke="var(--accent-blue-soft)" stroke-width="1.6"/><path d="M8 1.5A6.5 6.5 0 0 1 14.5 8" stroke="var(--accent-blue)" stroke-width="1.8" stroke-linecap="round"/></svg>`;
       }
       if (status === "failed") {
         return `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-label="Falló"><circle cx="8" cy="8" r="6.5" stroke="#ef4444" stroke-width="1.5"/><path d="M5.7 5.7L10.3 10.3M10.3 5.7L5.7 10.3" stroke="#ef4444" stroke-width="1.6" stroke-linecap="round"/></svg>`;
