@@ -97,7 +97,13 @@ GUARD_EXIT=0
 # Final verdict
 echo ""
 echo "============================================"
-if [[ $GUARD_EXIT -eq 0 ]]; then
+if [[ $GUARD_EXIT -eq 0 && $AGENT_RESULT != "ok" ]]; then
+    echo "  VEREDICTO: FALLA (el agente no terminó bien)"
+    echo "  Evidencia: agent=$AGENT_RESULT, guard=passed"
+    echo "============================================"
+    echo "VEREDICTO: FALLA, evidencia: (agent=$AGENT_RESULT, guard=passed), EXIT 2"
+    exit 2
+elif [[ $GUARD_EXIT -eq 0 ]]; then
     echo "  VEREDICTO: OK"
     echo "  Evidencia: agent=$AGENT_RESULT, guard=passed"
     echo "============================================"
