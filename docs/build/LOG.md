@@ -61,3 +61,8 @@ p9f — reintento de p9c (cortada por memoria): tests de los controles. nemotron
 ✅ 30 tests de controles OK (verificado por Claude), commit.
 # Fase 8g
 p8g — carpeta externa (--repo). nemotron bajo guards. 🔄
+
+# Fase 8g
+❌ cortada a los 300 s por bug del envoltorio (arreglado y probado).
+# Fase 8i
+p8i — reintento de p8g: --repo carpeta externa. nemotron bajo guards. 🔄
