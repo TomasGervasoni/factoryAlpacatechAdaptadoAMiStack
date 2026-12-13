@@ -100,3 +100,13 @@ PRIORIDAD ALTA (usuario): controles guards/ en Python para agentes — p9a en cu
   6. p8k — guía de pruebas clic por clic docs/PRUEBAS.md.
   7. Después: skeptic 3 de la factory Codex → Gemini/Nemotron en el código.
 - Al terminar todo: limpiar logs (*.out) y commit/push.
+- ✅ p8j1 verificado por Claude (build 0 errores, 79 tests verdes) y commiteado (415447d).
+- p8j2 partido en p8j2a (C#, allow 'src/Factory.Dashboard/**') y p8j2b (solo index.html, líneas exactas), en serie.
+- Maqueta del panel p9-p12 (4 pantallas, aprobada por el usuario con los agregados "Aprobar diseño" y "PDF para el cliente"): https://claude.ai/artifact/Lte7CrKSKC5ZdEvRdJoiHk
+
+## 💡 Próximo bloque (p9+, en charla de diseño con el usuario, 2026-12-13)
+- Meta del usuario: usar la factory para sacar en serie software para locales (venta al público + tienda online), stack **.NET + HTML/CSS/JS**, código legible porque lo repasa con su "jefe de aprendizaje", desplegado gratis.
+- p9 Diseño — **elegido camino A (automático)**: fase nueva "Diseño" entre Plan y Build → Stitch CLI (`@google/stitch`, clave propia) genera pantallas en `design/`; skills impeccable + taste-skill (+ Emil Kowalski, falta link) resumidas en `prompts/skills/`; Claude (API) decide diseño y hace revisión visual final; Tailwind de Stitch → CSS propio; reglas de pagos seguros MercadoPago (precio en servidor, webhook con firma, claves en env, idempotencia, cuentas de prueba).
+- Ideas nuevas a diseñar después, una por vez: biblioteca de referencias (imágenes/videos → Codex lee imágenes, video = sacar cuadros), producto base POS + tienda, despliegue gratis.
+- Respuestas del usuario: todo usable desde el panel y avisarle al terminar cada parte. Referencias por **link de Instagram** (reels de diseño web). Dos modos de ticket: **A medida** (preferido, con Diseño) y **Base común** (rápido). Despliegues gratis pero **monitoreados**: consumo vs límite gratis + tabla de costos de planes pagos para mostrarle al cliente.
+- Orden propuesto (falta OK del usuario): resto p8 → p9 Diseño (+Descripción +Modo) → p10 Referencias → p11 Base común → p12 Despliegues.

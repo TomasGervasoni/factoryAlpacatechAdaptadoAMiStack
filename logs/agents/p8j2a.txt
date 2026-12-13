@@ -1,0 +1,8 @@
+Fase 8, tarea j2a — Modo "solo lectura" en el panel, parte C# (sin HTML). Repo seniority-factory (.NET). SOLO archivos .cs de src/Factory.Dashboard/. NO toques wwwroot/index.html (lo hace otra tarea). Ya existen: RepoContext(string RepoPath, bool ReadOnly = false) en src/Factory.Core/RepoContext.cs y ReadOnlyGitService en src/Factory.Git/ReadOnlyGitService.cs (envuelve un IGitService; no commitea/pushea/crea ramas). Tarea directa: NO explores de más, abrí estos archivos y escribí los cambios ya.
+
+1) src/Factory.Dashboard/DashboardState.cs: el record CreateTicketRequest (línea ~265) suma `bool AllowWrites` (si no viene en el JSON queda false = solo lectura). TicketJob recibe y guarda AllowWrites (propiedad pública), y lo agrega a TicketListItem y TicketDetail (records al final del archivo). Actualizá Create(...) y sus llamadas.
+2) src/Factory.Dashboard/Program.cs: pasar request.AllowWrites a tickets.Create(...). En AddFactoryServices: si repo.ReadOnly => IGitService = `new ReadOnlyGitService(new GitService(repo.RepoPath))` y FileArtifactStore en `paths.RunsDirectory` (dentro de seniority-factory, NO en la carpeta del proyecto). Si no es ReadOnly, queda como está.
+3) src/Factory.Dashboard/TicketPipeline.cs, RunAsync: crear el contexto con `new RepoContext(ticket.Repo, ReadOnly: !ticket.AllowWrites)`. Donde se lean artefactos (ArtifactPublisher o similar): de paths.RunsDirectory cuando es solo lectura y de <repo>/docs/factory cuando no.
+
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p8j2a (0 errores) y dotnet test Factory.sln --artifacts-path .artifacts/p8j2a (todo verde). NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

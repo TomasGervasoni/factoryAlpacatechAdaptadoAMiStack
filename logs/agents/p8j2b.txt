@@ -1,0 +1,14 @@
+Fase 8, tarea j2b — Modo "solo lectura" en el panel, parte HTML. Repo seniority-factory. SOLO el archivo src/Factory.Dashboard/wwwroot/index.html (es grande: NO lo leas entero, andá directo a las líneas indicadas y usá ediciones chicas). El backend ya acepta `allowWrites` (bool) en POST /api/tickets y lo devuelve como `allowWrites` en el detalle del ticket. Tarea directa: NO explores, escribí los 3 cambios ya.
+
+1) Modal "Nuevo ticket", cerca de la línea 1141-1144: justo DESPUÉS del `</label>` que cierra el checkbox "Offline (sin IA)" (label class="checkbox-row"), agregar otro label igual:
+   <label class="checkbox-row"><input type="checkbox" id="inputAllowWrites"><span class="checkbox-text">Permitir modificar archivos</span></label>
+   y debajo: <span class="form-hint">Apagado: la factory solo lee tu proyecto y deja las propuestas en el panel.</span>
+   El checkbox va APAGADO por defecto (sin atributo checked).
+2) Handler submit de #newTicketForm (línea ~1508-1521): agregar `const allowWrites = document.getElementById("inputAllowWrites").checked;` junto a `const offline = ...`, y mandar `allowWrites` en el objeto de apiPost("/api/tickets", { ticket: code, title, offline, repo, allowWrites }).
+3) Línea ~1333, reemplazar la línea de headerRepo por:
+   document.getElementById("headerRepo").textContent = (t.allowWrites ? "✏️ Puede modificar" : "🔒 Solo lectura") + (t.repo ? " · 📁 " + t.repo : "");
+
+Verificá la sintaxis JS así (desde la raíz del repo):
+mkdir -p .artifacts/p8j2b && node -e "const s=require('fs').readFileSync('src/Factory.Dashboard/wwwroot/index.html','utf8');const js=[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');require('fs').writeFileSync('.artifacts/p8j2b/panel.js',js)" && node --check .artifacts/p8j2b/panel.js && echo JS OK
+y que `grep -c inputAllowWrites src/Factory.Dashboard/wwwroot/index.html` dé 2. NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.
