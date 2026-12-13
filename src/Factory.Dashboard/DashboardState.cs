@@ -1,0 +1,266 @@
+namespace Factory.Dashboard;
+
+using System.Collections.Concurrent;
+
+internal sealed class DashboardPaths
+{
+    private DashboardPaths(string repositoryRoot)
+    {
+        RepositoryRoot = repositoryRoot;
+        DataDirectory = Path.Combine(repositoryRoot, "data");
+        RunsDirectory = Path.Combine(DataDirectory, "runs");
+        DatabasePath = Path.Combine(DataDirectory, "factory.db");
+        DocsRoot = Path.Combine(repositoryRoot, "docs", "factory");
+    }
+
+    public string RepositoryRoot { get; }
+    public string DataDirectory { get; }
+    public string RunsDirectory { get; }
+    public string DatabasePath { get; }
+    public string DocsRoot { get; }
+
+    public static DashboardPaths Create(string contentRoot)
+    {
+        foreach (var start in new[] { Directory.GetCurrentDirectory(), contentRoot, AppContext.BaseDirectory })
+        {
+            var root = FindRepositoryRoot(start);
+            if (root is not null)
+            {
+                return new DashboardPaths(root);
+            }
+        }
+
+        return new DashboardPaths(Path.GetFullPath(Directory.GetCurrentDirectory()));
+    }
+
+    public string GetTicketDirectory(string id) => Path.Combine(DocsRoot, id);
+
+    public bool TryResolveTicketFile(string id, string? name, out string filePath)
+    {
+        filePath = string.Empty;
+        if (string.IsNullOrWhiteSpace(name) || Path.IsPathRooted(name) || name.Contains(':', StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var segments = name.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length == 0 || segments.Any(segment => segment is "." or ".."))
+        {
+            return false;
+        }
+
+        var ticketDirectory = Path.GetFullPath(GetTicketDirectory(id));
+        var candidate = Path.GetFullPath(Path.Combine(ticketDirectory, Path.Combine(segments)));
+        var prefix = ticketDirectory.EndsWith(Path.DirectorySeparatorChar)
+            ? ticketDirectory
+            : ticketDirectory + Path.DirectorySeparatorChar;
+
+        if (!candidate.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        filePath = candidate;
+        return true;
+    }
+
+    private static string? FindRepositoryRoot(string start)
+    {
+        for (var current = new DirectoryInfo(Path.GetFullPath(start)); current is not null; current = current.Parent)
+        {
+            if (File.Exists(Path.Combine(current.FullName, "Factory.sln")))
+            {
+                return current.FullName;
+            }
+        }
+
+        return null;
+    }
+}
+
+internal sealed class TicketStore
+{
+    private readonly ConcurrentDictionary<string, TicketJob> _tickets = new(StringComparer.OrdinalIgnoreCase);
+    private readonly DashboardPaths _paths;
+
+    public TicketStore(DashboardPaths paths)
+    {
+        _paths = paths;
+    }
+
+    public TicketJob Create(string ticket, string title, bool offline)
+    {
+        var baseId = NormalizeId(ticket);
+
+        for (var suffix = 1; ; suffix++)
+        {
+            var id = suffix == 1 ? baseId : $"{baseId}-{suffix}";
+            if (_tickets.ContainsKey(id) || Directory.Exists(_paths.GetTicketDirectory(id)))
+            {
+                continue;
+            }
+
+            var job = new TicketJob(id, ticket, title, offline);
+            if (_tickets.TryAdd(id, job))
+            {
+                return job;
+            }
+        }
+    }
+
+    public bool TryGet(string id, out TicketJob ticket) => _tickets.TryGetValue(id, out ticket!);
+
+    public IReadOnlyList<TicketListItem> List() => _tickets.Values
+        .OrderByDescending(ticket => ticket.StartedAt)
+        .Select(ticket => ticket.Summary())
+        .ToArray();
+
+    private static string NormalizeId(string ticket)
+    {
+        var normalized = new string(ticket
+            .Where(char.IsLetterOrDigit)
+            .Select(char.ToLowerInvariant)
+            .ToArray());
+
+        return string.IsNullOrEmpty(normalized) ? "ticket" : normalized;
+    }
+}
+
+internal sealed class TicketJob
+{
+    private static readonly string[] PhaseNames = ["Spec", "Plan", "Build", "Review", "Verify", "Ship", "Learn"];
+    private readonly object _gate = new();
+    private readonly Dictionary<string, TicketPhase> _phases = PhaseNames.ToDictionary(
+        phase => phase,
+        _ => new TicketPhase("waiting", "En espera", null, null, []),
+        StringComparer.Ordinal);
+    private string? _runId;
+    private string _status = "running";
+    private string _currentPhase = "Spec";
+    private string _currentPart = "En cola";
+
+    public TicketJob(string id, string ticket, string title, bool offline)
+    {
+        Id = id;
+        Ticket = ticket;
+        Title = title;
+        Offline = offline;
+        StartedAt = DateTime.UtcNow;
+    }
+
+    public string Id { get; }
+    public string Ticket { get; }
+    public string Title { get; }
+    public bool Offline { get; }
+    public DateTime StartedAt { get; }
+
+    public string? RunId
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _runId;
+            }
+        }
+    }
+
+    public void SetRunId(string runId)
+    {
+        lock (_gate)
+        {
+            _runId = runId;
+        }
+    }
+
+    public void BeginPhase(string phase)
+    {
+        lock (_gate)
+        {
+            _status = "running";
+            _currentPhase = phase;
+            _currentPart = RunningPart(phase);
+            _phases[phase] = new TicketPhase("running", _currentPart, null, null, []);
+        }
+    }
+
+    public void CompletePhase(string phase, long durationMs, IReadOnlyList<string> files)
+    {
+        lock (_gate)
+        {
+            _currentPhase = phase;
+            _currentPart = "Completado";
+            _phases[phase] = new TicketPhase("ok", "Completado", durationMs, null, files);
+        }
+    }
+
+    public void FailPhase(string phase, string error)
+    {
+        lock (_gate)
+        {
+            _status = "failed";
+            _currentPhase = phase;
+            _currentPart = "Falló";
+            _phases[phase] = new TicketPhase("failed", "Falló", null, error, []);
+        }
+    }
+
+    public void Complete()
+    {
+        lock (_gate)
+        {
+            _status = "ok";
+            _currentPhase = "Learn";
+            _currentPart = "Completado";
+        }
+    }
+
+    public TicketListItem Summary()
+    {
+        lock (_gate)
+        {
+            return new TicketListItem(Id, Ticket, Title, Offline, _currentPhase, _status, StartedAt);
+        }
+    }
+
+    public TicketDetail Detail()
+    {
+        lock (_gate)
+        {
+            var phases = PhaseNames
+                .Select(name => _phases[name].Snapshot(name))
+                .ToArray();
+            return new TicketDetail(
+                Id,
+                Ticket,
+                Title,
+                Offline,
+                StartedAt,
+                new TicketCurrent(_currentPhase, _currentPart),
+                phases);
+        }
+    }
+
+    private static string RunningPart(string phase) => phase switch
+    {
+        "Spec" => "Generando especificación",
+        "Plan" => "Armando plan",
+        "Build" => "Ejecutando tareas",
+        "Review" => "Revisando cambios",
+        "Verify" => "Verificando criterios",
+        "Ship" => "Preparando entrega",
+        "Learn" => "Extrayendo aprendizajes",
+        _ => "Ejecutando"
+    };
+
+    private sealed record TicketPhase(string Status, string Part, long? DurationMs, string? Error, IReadOnlyList<string> Files)
+    {
+        public TicketPhaseDetail Snapshot(string name) => new(name, Status, Part, DurationMs, Error, Files);
+    }
+}
+
+internal sealed record CreateTicketRequest(string? Ticket, string? Title, bool Offline);
+internal sealed record TicketListItem(string Id, string Ticket, string Title, bool Offline, string CurrentPhase, string Status, DateTime StartedAt);
+internal sealed record TicketDetail(string Id, string Ticket, string Title, bool Offline, DateTime StartedAt, TicketCurrent Current, IReadOnlyList<TicketPhaseDetail> Phases);
+internal sealed record TicketCurrent(string Phase, string Part);
+internal sealed record TicketPhaseDetail(string Name, string Status, string Part, long? DurationMs, string? Error, IReadOnlyList<string> Files);

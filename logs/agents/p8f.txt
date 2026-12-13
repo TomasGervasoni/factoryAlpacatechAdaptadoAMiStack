@@ -1,0 +1,6 @@
+Fase 8, tarea f (reintento de p8a, parte visual). Repo seniority-factory. SOLO creá src/Factory.Dashboard/wwwroot/index.html (un solo archivo con CSS y JS adentro, sin CDN ni recursos externos). No toques nada más.
+Base visual: copiá el diseño de design/stitch/stitch_factory_panel_dark_ui/stitch_factory_panel_dark_ui/factory_panel_en_progreso/code.html y los estados de error de .../factory_panel_fallo_en_verify/code.html. Si usan Tailwind por CDN, reemplazalo por CSS propio equivalente.
+Conectalo con JS (fetch) a esta API: Contrato API (fijo): POST /api/tickets {ticket,title,offline} -> {id}; GET /api/tickets -> [{id,ticket,title,offline,currentPhase,status,startedAt}]; GET /api/tickets/{id} -> {id,ticket,title,offline,startedAt,current:{phase,part},phases:[{name,status(waiting|running|ok|failed),part,durationMs,error,files:[nombre]}]}; GET /api/tickets/{id}/files/{name} -> texto. Fases: Spec,Plan,Build,Review,Verify,Ship,Learn.
+- Botón Nuevo ticket abre modal (Código, Título, casilla Offline marcada) -> POST.
+- Lista de tickets a la izquierda, pasos en línea con colores por estado, tarjeta del paso elegido con archivos como links (abren files/{name} en pestaña nueva), franja Estado "Va en: <fase> → <parte>". Refresco cada 2 s.
+NO hagas commit. Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

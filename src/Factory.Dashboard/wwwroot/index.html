@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Factory – Panel</title>
+  <style>
+    :root {
+      --bg-canvas: #0d1016;
+      --bg-surface: #131720;
+      --bg-elevated: #191e29;
+      --bg-hover: #202634;
+      --bg-active: #242c3d;
+      --border-subtle: #252c3b;
+      --border-strong: #323c50;
+
+      --text-primary: #eef2f8;
+      --text-secondary: #a8b3c6;
+      --text-muted: #8e9ab0;
+
+      --accent-blue: #3b82f6;
+      --accent-blue-soft: rgba(59, 130, 246, 0.14);
+      --accent-blue-border: rgba(59, 130, 246, 0.42);
+
+      --state-ok: #22c55e;
+      --state-ok-soft: rgba(34, 197, 94, 0.13);
+      --state-ok-border: rgba(34, 197, 94, 0.36);
+
+      --state-err: #ef4444;
+      --state-err-soft: rgba(239, 68, 68, 0.13);
+      --state-err-border: rgba(239, 68, 68, 0.38);
+
+      --state-fixer: #f59e0b;
+      --state-fixer-soft: rgba(245, 158, 11, 0.14);
+      --state-fixer-border: rgba(245, 158, 11, 0.42);
+
+      --state-wait: #64748b;
+      --state-wait-soft: rgba(100, 116, 139, 0.14);
+
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html, body {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      height: 100%;
+    }
+
+    .app-shell {
+      min-height: 100%;
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: 52px 1fr;
+      background: var(--bg-canvas);
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .topbar-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .topbar-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .local-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--state-ok);
+      flex-shrink: 0;
+    }
+
+    /* Workspace Grid: 300px Sidebar + Main */
+    .workspace {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      min-height: 0;
+    }
+
+    /* Left Column */
+    .sidebar {
+      width: 300px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 16px;
+    }
+
+    .btn-new-ticket {
+      width: 100%;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--accent-blue-border);
+      border-radius: 8px;
+      background: #2563eb;
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease, transform 100ms ease;
+    }
+
+    .btn-new-ticket:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-new-ticket:active {
+      transform: scale(0.99);
+    }
+
+    .sidebar-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    .ticket-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      list-style: none;
+      overflow-y: auto;
+    }
+
+    .ticket-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 11px 12px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px 10px;
+      align-items: center;
+      cursor: pointer;
+      color: inherit;
+      font-family: inherit;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .ticket-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .ticket-item.is-selected {
+      background: var(--bg-active);
+      border-color: var(--border-strong);
+    }
+
+    .ticket-item-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .ticket-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .ticket-phase-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .ticket-phase-pill.is-err {
+      background: var(--state-err-soft);
+      border-color: var(--state-err-border);
+      color: #fca5a5;
+    }
+
+    .ticket-title {
+      grid-column: 1 / 2;
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ticket-item.is-selected .ticket-title {
+      color: var(--text-primary);
+    }
+
+    .ticket-status-icon {
+      grid-column: 2 / 3;
+      grid-row: 1 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+    }
+
+    /* Main Panel */
+    .main-panel {
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      padding: 24px 28px 20px;
+      gap: 22px;
+      min-width: 0;
+    }
+
+    /* Ticket Header */
+    .ticket-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .ticket-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .ticket-header-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .header-code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: #93c5fd;
+      background: var(--accent-blue-soft);
+      border: 1px solid var(--accent-blue-border);
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .header-code.is-err {
+      color: #fca5a5;
+      background: var(--state-err-soft);
+      border-color: var(--state-err-border);
+    }
+
+    .header-time {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ticket-header-title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .mode-badge.is-ai {
+      background: var(--accent-blue-soft);
+      border: 1px solid var(--accent-blue-border);
+      color: #93c5fd;
+    }
+
+    .mode-badge.is-offline {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    /* 7-Step Horizontal Pipeline */
+    .pipeline-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 20px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pipeline-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pipeline-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .pipeline-track-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Fixer return arrow (only visible when used) */
+    .fixer-loop {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      align-items: end;
+      height: 32px;
+      margin-bottom: -4px;
+    }
+
+    .fixer-loop-svg-wrap {
+      grid-column: 3 / 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      height: 32px;
+    }
+
+    .fixer-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--state-fixer-soft);
+      border: 1px solid var(--state-fixer-border);
+      color: #fbbf24;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.4;
+      z-index: 2;
+    }
+
+    .fixer-svg {
+      width: 100%;
+      height: 20px;
+      overflow: visible;
+    }
+
+    .pipeline-steps {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      position: relative;
+    }
+
+    .step-node {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 6px;
+      border-radius: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      color: inherit;
+      font-family: inherit;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .step-node:hover {
+      background: var(--bg-hover);
+    }
+
+    .step-node.is-active-step {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .step-node.is-active-step.is-failed {
+      border-color: var(--state-err-border);
+    }
+
+    /* Connector line between step circles */
+    .step-node:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 25px;
+      left: calc(50% + 18px);
+      width: calc(100% - 28px);
+      height: 2px;
+      background: var(--border-subtle);
+      z-index: 0;
+    }
+
+    .step-node.is-ok:not(:last-child)::after {
+      background: var(--state-ok-border);
+    }
+
+    .step-node.is-running:not(:last-child)::after {
+      background: var(--border-subtle);
+    }
+
+    .step-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--state-wait);
+    }
+
+    .step-node.is-ok .step-circle {
+      background: var(--state-ok-soft);
+      border-color: var(--state-ok);
+      color: var(--state-ok);
+    }
+
+    .step-node.is-running .step-circle {
+      background: var(--accent-blue-soft);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+
+    .step-node.is-running .step-circle::before {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      border: 1.5px solid var(--accent-blue);
+      opacity: 0.45;
+      animation: pulse-ring 1.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    .step-node.is-failed .step-circle {
+      background: var(--state-err-soft);
+      border-color: var(--state-err);
+      color: var(--state-err);
+    }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.92); opacity: 0.65; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .icon-spin {
+      animation: spin 1.2s linear infinite;
+      transform-origin: center;
+    }
+
+    .step-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .step-node.is-wait .step-name {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .step-state-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .step-node.is-ok .step-state-text { color: var(--state-ok); }
+    .step-node.is-running .step-state-text { color: #60a5fa; }
+    .step-node.is-failed .step-state-text { color: #f87171; }
+
+    /* Step Detail Card */
+    .step-detail-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .detail-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .detail-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .detail-step-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .state-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .state-pill.is-ok {
+      background: var(--state-ok-soft);
+      border: 1px solid var(--state-ok-border);
+      color: #4ade80;
+    }
+
+    .state-pill.is-running {
+      background: var(--accent-blue-soft);
+      border: 1px solid var(--accent-blue-border);
+      color: #60a5fa;
+    }
+
+    .state-pill.is-failed {
+      background: var(--state-err-soft);
+      border: 1px solid var(--state-err-border);
+      color: #f87171;
+    }
+
+    .state-pill.is-wait {
+      background: var(--state-wait-soft);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .detail-one-liner {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .detail-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .error-banner {
+      background: var(--state-err-soft);
+      border: 1px solid var(--state-err-border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: #fca5a5;
+      font-size: 13px;
+    }
+
+    .error-banner-code {
+      font-family: var(--font-mono);
+      line-height: 1.5;
+    }
+
+    .files-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .files-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .files-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .file-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: #93c5fd;
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .file-link:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent-blue-border);
+      color: #bfdbfe;
+    }
+
+    .file-link.is-selected-file {
+      border-color: var(--accent-blue);
+      background: var(--accent-blue-soft);
+    }
+
+    .file-preview-box {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    /* Bottom Status Strip */
+    .status-strip {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 13px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .status-strip.is-err {
+      border-color: var(--state-err-border);
+    }
+
+    .status-strip-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .status-strip-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .status-strip.is-err .status-strip-tag {
+      color: #fca5a5;
+      background: var(--state-err-soft);
+      border-color: var(--state-err-border);
+    }
+
+    .status-strip-text {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .decision-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .decision-question {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .decision-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-decision {
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .btn-decision:hover {
+      background: var(--bg-hover);
+    }
+
+    .btn-decision.is-yes {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-decision.is-yes:hover {
+      background: #1d4ed8;
+    }
+
+    .decision-resolved {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--state-ok);
+    }
+
+    /* Modal "Nuevo ticket" */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 13, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 50;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-input {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-input.is-mono {
+      font-family: var(--font-mono);
+    }
+
+    .form-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+      padding: 6px 0;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+    }
+
+    .checkbox-text {
+      font-size: 13px;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .modal-footer {
+      padding: 14px 20px 18px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-hover);
+    }
+
+    .btn-primary {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 7px;
+      border: 1px solid var(--accent-blue);
+      background: var(--accent-blue);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: #2563eb;
+    }
+
+    /* Loading overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 13, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border-strong);
+      border-top-color: var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-title">Factory – Panel</div>
+      <div class="topbar-indicator" aria-label="Estado de conexión local">
+        <span class="local-dot" aria-hidden="true"></span>
+        <span>Local · 127.0.0.1</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Tickets locales">
+        <button type="button" class="btn-new-ticket" id="openModalBtn">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 3.25V12.75M3.25 8H12.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>+ Nuevo ticket</span>
+        </button>
+
+        <div class="sidebar-section-label">Tickets recientes</div>
+
+        <ul class="ticket-list" id="ticketList"></ul>
+      </aside>
+
+      <main class="main-panel">
+        <section class="ticket-header">
+          <div class="ticket-header-left">
+            <div class="ticket-header-meta">
+              <span class="header-code" id="headerCode">—</span>
+              <span class="header-time" id="headerTime">—</span>
+            </div>
+            <h1 class="ticket-header-title" id="headerTitle">Selecciona un ticket</h1>
+          </div>
+          <span class="mode-badge" id="headerMode">—</span>
+        </section>
+
+        <section class="pipeline-section" aria-label="Progreso del ticket">
+          <div class="pipeline-top-row">
+            <span class="pipeline-label">Flujo de ejecución</span>
+          </div>
+
+          <div class="pipeline-track-wrap">
+            <div class="fixer-loop" id="fixerLoop" hidden>
+              <div class="fixer-loop-svg-wrap">
+                <span class="fixer-badge">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M3 7H10.5C12.433 7 14 8.567 14 10.5C14 12.433 12.433 14 10.5 14H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    <path d="M5.5 4.5L3 7L5.5 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  Fixer
+                </span>
+                <svg class="fixer-svg" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M 255 18 C 255 4, 45 4, 45 18" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>
+                  <path d="M 41 13 L 45 19 L 50 13" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="pipeline-steps" id="pipelineSteps"></div>
+          </div>
+        </section>
+
+        <section class="step-detail-card" aria-label="Detalle del paso seleccionado">
+          <div class="detail-header">
+            <div class="detail-title-group">
+              <div class="detail-title-row">
+                <h2 class="detail-step-title" id="detailStepTitle">—</h2>
+                <span class="state-pill is-wait" id="detailStatePill">En espera</span>
+              </div>
+              <p class="detail-one-liner" id="detailOneLiner">Selecciona un paso para ver detalles.</p>
+            </div>
+          </div>
+
+          <div class="detail-metrics">
+            <div class="metric-box">
+              <span class="metric-label">Parte actual</span>
+              <span class="metric-value" id="detailCurrentPart">—</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Duración</span>
+              <span class="metric-value" id="detailDuration">—</span>
+            </div>
+          </div>
+
+          <div class="error-banner" id="detailErrorBanner" hidden>
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true" style="flex-shrink:0; margin-top:1px;">
+              <circle cx="10" cy="10" r="8" stroke="#ef4444" stroke-width="1.6"/>
+              <path d="M10 6.2V10.6M10 13.4H10.01" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <div class="error-banner-code" id="detailErrorText"></div>
+          </div>
+
+          <div class="files-block">
+            <span class="files-label">Archivos generados</span>
+            <div class="files-list" id="filesList"></div>
+            <div class="file-preview-box" id="filePreviewBox" hidden></div>
+          </div>
+        </section>
+
+        <footer class="status-strip" id="statusStrip" aria-label="Estado actual">
+          <div class="status-strip-left">
+            <span class="status-strip-tag">Estado</span>
+            <span class="status-strip-text" id="statusStripText">—</span>
+          </div>
+
+          <div class="decision-box" id="decisionBox" hidden>
+            <span class="decision-question" id="decisionQuestion"></span>
+            <div class="decision-actions" id="decisionActions">
+              <button type="button" class="btn-decision is-yes" data-choice="Sí">Sí</button>
+              <button type="button" class="btn-decision" data-choice="No">No</button>
+            </div>
+            <span class="decision-resolved" id="decisionResolved" hidden></span>
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Nuevo ticket -->
+  <div class="modal-backdrop" id="newTicketModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Nuevo ticket</h2>
+      </div>
+      <form id="newTicketForm">
+        <div class="modal-body">
+          <div class="form-field">
+            <label class="form-label" for="inputCode">Código</label>
+            <input class="form-input is-mono" id="inputCode" type="text" placeholder="PROY-15" required>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="inputTitle">Título</label>
+            <input class="form-input" id="inputTitle" type="text" placeholder="Ej. Exportación de métricas locales" required>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="inputOffline" checked>
+            <span class="checkbox-text">Offline (sin IA)</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="cancelModalBtn">Cancelar</button>
+          <button type="submit" class="btn-primary">Iniciar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ===== CONFIG =====
+    const STEP_ORDER = ["Spec", "Plan", "Build", "Review", "Verify", "Ship", "Learn"];
+    const API_BASE = ""; // Same origin
+
+    // ===== STATE =====
+    let tickets = [];
+    let activeTicketId = null;
+    let activeStepName = null;
+    let selectedFileName = null;
+    let refreshTimer = null;
+    let currentTicketDetail = null;
+
+    // ===== HELPERS =====
+    function formatDuration(ms) {
+      if (!ms || ms < 0) return "—";
+      const totalSec = Math.floor(ms / 1000);
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${m}m ${String(s).padStart(2, "0")}s`;
+    }
+
+    function formatTime(iso) {
+      if (!iso) return "—";
+      try {
+        const d = new Date(iso);
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      } catch {
+        return "—";
+      }
+    }
+
+    function statusIconSvg(status) {
+      if (status === "ok") {
+        return `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-label="OK"><circle cx="8" cy="8" r="6.5" stroke="#22c55e" stroke-width="1.5"/><path d="M5.2 8.2L7.1 10.1L10.9 6.1" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      }
+      if (status === "running") {
+        return `<svg class="icon-spin" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-label="Corriendo"><circle cx="8" cy="8" r="6.5" stroke="rgba(59,130,246,0.28)" stroke-width="1.6"/><path d="M8 1.5A6.5 6.5 0 0 1 14.5 8" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+      }
+      if (status === "failed") {
+        return `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-label="Falló"><circle cx="8" cy="8" r="6.5" stroke="#ef4444" stroke-width="1.5"/><path d="M5.7 5.7L10.3 10.3M10.3 5.7L5.7 10.3" stroke="#ef4444" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+      }
+      return `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-label="En espera"><circle cx="8" cy="8" r="6.5" stroke="#64748b" stroke-width="1.5"/><circle cx="8" cy="8" r="1.5" fill="#64748b"/></svg>`;
+    }
+
+    function stepStateLabel(state) {
+      if (state === "ok") return "OK";
+      if (state === "running") return "Corriendo";
+      if (state === "failed") return "Falló";
+      return "En espera";
+    }
+
+    function stepStateClass(apiStatus) {
+      // API status: waiting | running | ok | failed
+      if (apiStatus === "ok") return "is-ok";
+      if (apiStatus === "running") return "is-running";
+      if (apiStatus === "failed") return "is-failed";
+      return "is-wait";
+    }
+
+    // ===== API =====
+    async function apiGet(path) {
+      const res = await fetch(API_BASE + path, { credentials: "same-origin" });
+      if (!res.ok) throw new Error(`GET ${path} → ${res.status}`);
+      return res.json();
+    }
+
+    async function apiPost(path, body) {
+      const res = await fetch(API_BASE + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error(`POST ${path} → ${res.status}`);
+      return res.json();
+    }
+
+    // ===== DATA FETCHING =====
+    async function loadTickets() {
+      tickets = await apiGet("/api/tickets");
+      renderTicketList();
+    }
+
+    async function loadTicketDetail(id) {
+      const detail = await apiGet(`/api/tickets/${id}`);
+      currentTicketDetail = detail;
+      return detail;
+    }
+
+    async function fetchFileContent(ticketId, fileName) {
+      const res = await fetch(`${API_BASE}/api/tickets/${ticketId}/files/${encodeURIComponent(fileName)}`, {
+        credentials: "same-origin"
+      });
+      if (!res.ok) throw new Error(`File fetch → ${res.status}`);
+      return res.text();
+    }
+
+    // ===== RENDER =====
+    function renderTicketList() {
+      const list = document.getElementById("ticketList");
+      list.innerHTML = "";
+      tickets.forEach((t) => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isSelected = t.id === activeTicketId;
+        btn.className = "ticket-item" + (isSelected ? " is-selected" : "");
+        const phasePillClass = t.status === "failed" ? " is-err" : "";
+        btn.innerHTML = `
+          <div class="ticket-item-top">
+            <span class="ticket-code">${t.ticket}</span>
+            <span class="ticket-phase-pill${phasePillClass}">${t.currentPhase}</span>
+          </div>
+          <span class="ticket-title">${t.title}</span>
+          <span class="ticket-status-icon">${statusIconSvg(t.status)}</span>
+        `;
+        btn.addEventListener("click", async () => {
+          activeTicketId = t.id;
+          activeStepName = t.currentPhase;
+          selectedFileName = null;
+          await loadTicketDetail(t.id);
+          renderMainPanel();
+        });
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+    }
+
+    function renderMainPanel() {
+      if (!currentTicketDetail) {
+        // No ticket selected
+        document.getElementById("headerCode").textContent = "—";
+        document.getElementById("headerTime").textContent = "—";
+        document.getElementById("headerTitle").textContent = "Selecciona un ticket";
+        document.getElementById("headerMode").textContent = "—";
+        document.getElementById("headerMode").className = "mode-badge";
+        document.getElementById("fixerLoop").hidden = true;
+        document.getElementById("pipelineSteps").innerHTML = "";
+        document.getElementById("detailStepTitle").textContent = "—";
+        document.getElementById("detailStatePill").textContent = "En espera";
+        document.getElementById("detailStatePill").className = "state-pill is-wait";
+        document.getElementById("detailOneLiner").textContent = "Selecciona un paso para ver detalles.";
+        document.getElementById("detailCurrentPart").textContent = "—";
+        document.getElementById("detailDuration").textContent = "—";
+        document.getElementById("detailErrorBanner").hidden = true;
+        document.getElementById("filesList").innerHTML = "";
+        document.getElementById("filePreviewBox").hidden = true;
+        document.getElementById("statusStripText").textContent = "—";
+        document.getElementById("decisionBox").hidden = true;
+        document.getElementById("statusStrip").classList.remove("is-err");
+        return;
+      }
+
+      const t = currentTicketDetail;
+      const phasesByName = {};
+      t.phases.forEach(p => phasesByName[p.name] = p);
+
+      const activePhase = phasesByName[activeStepName] || t.phases[0];
+
+      // Header
+      document.getElementById("headerCode").textContent = t.ticket;
+      document.getElementById("headerTime").textContent = "Inicio: " + formatTime(t.startedAt);
+      document.getElementById("headerTitle").textContent = t.title;
+
+      const modeEl = document.getElementById("headerMode");
+      modeEl.textContent = t.offline ? "Offline (sin IA)" : "Con IA";
+      modeEl.className = "mode-badge " + (t.offline ? "is-offline" : "is-ai");
+
+      const headerCode = document.getElementById("headerCode");
+      if (t.status === "failed") headerCode.classList.add("is-err");
+      else headerCode.classList.remove("is-err");
+
+      // Fixer loop
+      const fixerLoop = document.getElementById("fixerLoop");
+      const usedFixer = t.phases.some(p => p.name === "Build" && p.part?.includes("Fixer"));
+      fixerLoop.hidden = !usedFixer;
+
+      // Pipeline steps
+      const stepsWrap = document.getElementById("pipelineSteps");
+      stepsWrap.innerHTML = "";
+      STEP_ORDER.forEach((name) => {
+        const p = phasesByName[name];
+        const state = p ? p.status : "waiting";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const cls = `step-node ${stepStateClass(state)}` + (name === activeStepName ? " is-active-step" : "");
+        btn.className = cls;
+        btn.innerHTML = `
+          <span class="step-circle">${statusIconSvg(state)}</span>
+          <span class="step-name">${name}</span>
+          <span class="step-state-text">${stepStateLabel(state)}</span>
+        `;
+        btn.addEventListener("click", () => {
+          activeStepName = name;
+          selectedFileName = null;
+          renderMainPanel();
+        });
+        stepsWrap.appendChild(btn);
+      });
+
+      // Detail card
+      document.getElementById("detailStepTitle").textContent = activeStepName;
+      const pill = document.getElementById("detailStatePill");
+      pill.textContent = stepStateLabel(activePhase.status);
+      pill.className = `state-pill ${stepStateClass(activePhase.status).replace("is-", "is-")}`;
+
+      const descriptions = {
+        Spec: "Define el alcance técnico, restricciones y criterios de aceptación del ticket.",
+        Plan: "Descompone los cambios en tareas ordenadas y archivos objetivo.",
+        Build: "Implementa los cambios en el repositorio local y compila el artefacto.",
+        Review: "Evalúa calidad, seguridad y cobertura mediante agentes revisores.",
+        Verify: "Ejecuta pruebas de aceptación y criterios de verificación contra la compilación local.",
+        Ship: "Prepara el paquete de entrega y el resumen de cambios para integración.",
+        Learn: "Registra aprendizajes y métricas de ejecución en la base local."
+      };
+      document.getElementById("detailOneLiner").textContent = descriptions[activeStepName] || "";
+
+      document.getElementById("detailCurrentPart").textContent = activePhase.part || "—";
+      document.getElementById("detailDuration").textContent = formatDuration(activePhase.durationMs);
+
+      // Error banner
+      const errBanner = document.getElementById("detailErrorBanner");
+      if (activePhase.error) {
+        errBanner.hidden = false;
+        document.getElementById("detailErrorText").textContent = activePhase.error;
+      } else {
+        errBanner.hidden = true;
+      }
+
+      // Files
+      const filesList = document.getElementById("filesList");
+      const filePreview = document.getElementById("filePreviewBox");
+      filesList.innerHTML = "";
+      const filesToShow = activePhase.files?.length ? activePhase.files : [];
+      filesToShow.forEach((fname) => {
+        const a = document.createElement("a");
+        a.href = "#";
+        a.className = "file-link" + (selectedFileName === fname ? " is-selected-file" : "");
+        a.innerHTML = `
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 2.5H9.5L12.5 5.5V13.5H4V2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M9.5 2.5V5.5H12.5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+          </svg>
+          <span>${fname}</span>
+        `;
+        a.addEventListener("click", async (e) => {
+          e.preventDefault();
+          if (selectedFileName === fname) {
+            selectedFileName = null;
+            filePreview.hidden = true;
+            renderMainPanel();
+            return;
+          }
+          selectedFileName = fname;
+          try {
+            const content = await fetchFileContent(t.id, fname);
+            filePreview.hidden = false;
+            filePreview.textContent = content;
+          } catch (err) {
+            filePreview.hidden = false;
+            filePreview.textContent = `Error al cargar: ${err.message}`;
+          }
+          renderMainPanel();
+        });
+        // Also allow opening in new tab via middle-click or Ctrl+click
+        a.addEventListener("auxclick", (e) => {
+          if (e.button === 1) { // middle click
+            e.preventDefault();
+            window.open(`${API_BASE}/api/tickets/${t.id}/files/${encodeURIComponent(fname)}`, "_blank");
+          }
+        });
+        filesList.appendChild(a);
+      });
+
+      // Status strip
+      const statusStrip = document.getElementById("statusStrip");
+      const statusText = document.getElementById("statusStripText");
+      if (t.status === "failed") {
+        statusStrip.classList.add("is-err");
+        statusText.textContent = `Va en: ${t.current.phase} → ${t.current.part} (detenido por fallo)`;
+      } else {
+        statusStrip.classList.remove("is-err");
+        statusText.textContent = `Va en: ${t.current.phase} → ${t.current.part}`;
+      }
+
+      // Decision box
+      const decisionBox = document.getElementById("decisionBox");
+      const decisionQuestion = document.getElementById("decisionQuestion");
+      const decisionActions = document.getElementById("decisionActions");
+      const decisionResolved = document.getElementById("decisionResolved");
+
+      // Show decision if there's a failed phase with error
+      const failedPhase = t.phases.find(p => p.status === "failed" && p.error);
+      if (failedPhase) {
+        decisionBox.hidden = false;
+        decisionQuestion.textContent = `¿Reintentar ${failedPhase.name} con Fixer automático?`;
+        if (failedPhase.fixerRetryRequested) {
+          decisionActions.hidden = true;
+          decisionResolved.hidden = false;
+          decisionResolved.textContent = `Reintento solicitado`;
+        } else {
+          decisionActions.hidden = false;
+          decisionResolved.hidden = true;
+        }
+      } else {
+        decisionBox.hidden = true;
+      }
+    }
+
+    async function renderAll() {
+      await loadTickets();
+      if (activeTicketId) {
+        // Check if still exists
+        const exists = tickets.some(t => t.id === activeTicketId);
+        if (!exists) {
+          activeTicketId = null;
+          activeStepName = null;
+        }
+      }
+      if (activeTicketId) {
+        await loadTicketDetail(activeTicketId);
+      }
+      renderTicketList();
+      renderMainPanel();
+    }
+
+    // ===== MODAL =====
+    const modal = document.getElementById("newTicketModal");
+    document.getElementById("openModalBtn").addEventListener("click", () => {
+      modal.hidden = false;
+      document.getElementById("inputTitle").focus();
+    });
+    document.getElementById("cancelModalBtn").addEventListener("click", () => {
+      modal.hidden = true;
+    });
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.hidden = true;
+    });
+
+    document.getElementById("newTicketForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = document.getElementById("inputCode").value.trim();
+      const title = document.getElementById("inputTitle").value.trim();
+      const offline = document.getElementById("inputOffline").checked;
+
+      if (!code || !title) return;
+
+      try {
+        const res = await apiPost("/api/tickets", { ticket: code, title, offline });
+        modal.hidden = true;
+        document.getElementById("inputCode").value = "";
+        document.getElementById("inputTitle").value = "";
+        activeTicketId = res.id;
+        activeStepName = "Spec";
+        selectedFileName = null;
+        await renderAll();
+      } catch (err) {
+        alert("Error creando ticket: " + err.message);
+      }
+    });
+
+    // ===== DECISION BUTTONS =====
+    document.getElementById("decisionActions").addEventListener("click", async (e) => {
+      const btn = e.target.closest(".btn-decision");
+      if (!btn) return;
+      const choice = btn.dataset.choice;
+      if (!currentTicketDetail) return;
+      try {
+        // For now just update locally - in real app would call API
+        const failedPhase = currentTicketDetail.phases.find(p => p.status === "failed" && p.error);
+        if (failedPhase) {
+          failedPhase.fixerRetryRequested = true;
+          renderMainPanel();
+        }
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    });
+
+    // ===== AUTO REFRESH =====
+    function startRefresh() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = setInterval(async () => {
+        if (!activeTicketId) return;
+        try {
+          await loadTicketDetail(activeTicketId);
+          renderMainPanel();
+        } catch (err) {
+          console.error("Refresh error:", err);
+        }
+      }, 2000);
+    }
+
+    function stopRefresh() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
+
+    // ===== INIT =====
+    async function init() {
+      try {
+        await renderAll();
+        startRefresh();
+      } catch (err) {
+        console.error("Init error:", err);
+        document.getElementById("headerTitle").textContent = "Error de conexión";
+        document.getElementById("detailOneLiner").textContent = `No se pudo conectar a la API: ${err.message}`;
+      }
+    }
+
+    init();
+
+    // Cleanup on unload
+    window.addEventListener("beforeunload", stopRefresh);
+  </script>
+</body>
+</html>

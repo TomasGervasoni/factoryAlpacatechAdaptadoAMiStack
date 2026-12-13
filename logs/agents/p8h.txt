@@ -1,0 +1,6 @@
+Fase 8, tarea h — Panel: carpeta del proyecto. Repo seniority-factory. SOLO src/Factory.Dashboard/.
+- En el modal "Nuevo ticket" (wwwroot/index.html) agregá el campo "Carpeta del proyecto" (texto, ruta de Windows, ej. C:\Users\...\mi-proyecto) con ayuda corta "La factory va a trabajar sobre los archivos de esta carpeta". Recordar la última usada (localStorage).
+- POST /api/tickets acepta "repo"; el backend valida que exista (400 con mensaje claro si no) y lo pasa al pipeline usando la opción repo que ya existe en la CLI/servicios (mirá cómo lo implementó la tarea anterior: --repo).
+- Mostrar la carpeta en el encabezado del ticket y en la lista.
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p8h. NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

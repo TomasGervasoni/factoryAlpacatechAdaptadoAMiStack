@@ -81,3 +81,4 @@ Tareas `p<fase><letra>` con descripción al lado; prompt/salida en `logs/agents/
 Limpieza: cuando un software termina su paso por la factory (verificado + commit + push + CI verde), borrar sus `logs/agents/*.txt|*.out` y `docs/build/*.out`; en LOG.md queda solo el resumen de 1–2 líneas por tarea.
 Tablero: columna "Fase factory → parte" (1 Spec…7 Learn, ↺ Fixer) + fila final "8 Estado (feedback)" con fase/parte actual y pregunta al usuario si hace falta. Guía del usuario: docs/FASES.md.
 Modelos/esfuerzo por fase: tabla en docs/FASES.md (decidida por el orquestador 2026-12-13). Logs p7 limpiados.
+PRIORIDAD ALTA (usuario): controles guards/ en Python para agentes — p9a en curso; p9b permisos opencode tras p8a; p9c verificación.

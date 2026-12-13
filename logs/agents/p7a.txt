@@ -1,0 +1,5 @@
+Tareas en .github/workflows/factory.yml (y lo mínimo necesario en src/ si hace falta), repo seniority-factory:
+1) Actualizá las actions que corren en Node 20 (actions/checkout@v4, actions/setup-dotnet@v4 y cualquier otra) a la última versión mayor que use Node 24. Verificá las versiones con: gh api repos/actions/checkout/releases/latest -q .tag_name (y lo mismo para setup-dotnet y las demás).
+2) En el último run de CI (gh run list -L 1; gh run view <id> --log) el job "Offline demo (non-blocking)" deja una anotación "Process completed with exit code 1" aunque el run termina verde. Encontrá la causa con el log (gh run view <id> --log | grep -n -B20 "exit code 1") y arreglala en serio: que la demo offline termine con exit 0 en Linux. Podés reproducirla con docker: docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet run --project src/Factory.CLI -- demo --offline
+Verificá: dotnet build Factory.sln y dotnet test Factory.sln en verde (--artifacts-path .artifacts/w7). NO hagas commit ni push.
+Al final imprimí exactamente: VEREDICTO: OK|FALLA, una línea evidencia:, y EXIT <código>.

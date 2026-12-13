@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Factory – Panel (Fallo en Verify)</title>
+  <style>
+    :root {
+      --bg-canvas: #0d1016;
+      --bg-surface: #131720;
+      --bg-elevated: #191e29;
+      --bg-hover: #202634;
+      --bg-active: #242c3d;
+      --border-subtle: #252c3b;
+      --border-strong: #323c50;
+
+      --text-primary: #eef2f8;
+      --text-secondary: #a8b3c6;
+      --text-muted: #8e9ab0;
+
+      --accent-blue: #3b82f6;
+      --accent-blue-soft: rgba(59, 130, 246, 0.14);
+      --accent-blue-border: rgba(59, 130, 246, 0.42);
+
+      --state-ok: #22c55e;
+      --state-ok-soft: rgba(34, 197, 94, 0.13);
+      --state-ok-border: rgba(34, 197, 94, 0.36);
+
+      --state-err: #ef4444;
+      --state-err-soft: rgba(239, 68, 68, 0.13);
+      --state-err-border: rgba(239, 68, 68, 0.38);
+
+      --state-fixer: #f59e0b;
+      --state-fixer-soft: rgba(245, 158, 11, 0.14);
+      --state-fixer-border: rgba(245, 158, 11, 0.42);
+
+      --state-wait: #64748b;
+      --state-wait-soft: rgba(100, 116, 139, 0.14);
+
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html, body {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      min-height: 900px;
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: 52px 1fr;
+      background: var(--bg-canvas);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .topbar-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .topbar-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .local-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--state-ok);
+      flex-shrink: 0;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      min-height: 0;
+    }
+
+    .sidebar {
+      width: 300px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 16px;
+    }
+
+    .btn-new-ticket {
+      width: 100%;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--accent-blue-border);
+      border-radius: 8px;
+      background: #2563eb;
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-new-ticket:hover {
+      background: #1d4ed8;
+    }
+
+    .sidebar-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    .ticket-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      list-style: none;
+    }
+
+    .ticket-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 11px 12px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px 10px;
+      align-items: center;
+      cursor: pointer;
+      color: inherit;
+      font-family: inherit;
+    }
+
+    .ticket-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .ticket-item.is-selected {
+      background: var(--bg-active);
+      border-color: var(--border-strong);
+    }
+
+    .ticket-item-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .ticket-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .ticket-phase-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .ticket-phase-pill.is-err {
+      background: var(--state-err-soft);
+      border-color: var(--state-err-border);
+      color: #fca5a5;
+    }
+
+    .ticket-title {
+      grid-column: 1 / 2;
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ticket-item.is-selected .ticket-title {
+      color: var(--text-primary);
+    }
+
+    .ticket-status-icon {
+      grid-column: 2 / 3;
+      grid-row: 1 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+    }
+
+    .main-panel {
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      padding: 24px 28px 20px;
+      gap: 22px;
+      min-width: 0;
+    }
+
+    .ticket-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .ticket-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .ticket-header-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .header-code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: #fca5a5;
+      background: var(--state-err-soft);
+      border: 1px solid var(--state-err-border);
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .header-time {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ticket-header-title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .pipeline-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 18px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pipeline-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pipeline-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .pipeline-track-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .fixer-loop {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      align-items: end;
+      height: 36px;
+      margin-bottom: -4px;
+    }
+
+    .fixer-loop-svg-wrap {
+      grid-column: 3 / 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      height: 36px;
+    }
+
+    .fixer-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 1px 9px;
+      border-radius: 999px;
+      background: var(--state-fixer-soft);
+      border: 1px solid var(--state-fixer-border);
+      color: #fbbf24;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.45;
+      z-index: 2;
+    }
+
+    .fixer-svg {
+      width: 100%;
+      height: 20px;
+      overflow: visible;
+    }
+
+    .pipeline-steps {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      position: relative;
+    }
+
+    .step-node {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 6px;
+      border-radius: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      color: inherit;
+      font-family: inherit;
+    }
+
+    .step-node:hover {
+      background: var(--bg-hover);
+    }
+
+    .step-node.is-active-step {
+      background: var(--bg-elevated);
+      border-color: var(--state-err-border);
+    }
+
+    .step-node:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 25px;
+      left: calc(50% + 18px);
+      width: calc(100% - 28px);
+      height: 2px;
+      background: var(--border-subtle);
+      z-index: 0;
+    }
+
+    .step-node.is-ok:not(:last-child)::after {
+      background: var(--state-ok-border);
+    }
+
+    .step-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--state-wait);
+    }
+
+    .step-node.is-ok .step-circle {
+      background: var(--state-ok-soft);
+      border-color: var(--state-ok);
+      color: var(--state-ok);
+    }
+
+    .step-node.is-failed .step-circle {
+      background: var(--state-err-soft);
+      border-color: var(--state-err);
+      color: var(--state-err);
+    }
+
+    .step-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .step-node.is-wait .step-name {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .step-state-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .step-node.is-ok .step-state-text { color: var(--state-ok); }
+    .step-node.is-failed .step-state-text { color: #f87171; }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .icon-spin {
+      animation: spin 1.2s linear infinite;
+      transform-origin: center;
+    }
+
+    .step-detail-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .detail-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .detail-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .detail-step-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .state-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .state-pill.is-failed {
+      background: var(--state-err-soft);
+      border: 1px solid var(--state-err-border);
+      color: #f87171;
+    }
+
+    .detail-one-liner {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .detail-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .error-banner {
+      background: var(--state-err-soft);
+      border: 1px solid var(--state-err-border);
+      border-radius: 8px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: #fca5a5;
+      font-size: 13px;
+    }
+
+    .error-banner-code {
+      font-family: var(--font-mono);
+      line-height: 1.5;
+    }
+
+    .files-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .files-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .files-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .file-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: #93c5fd;
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .file-link:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent-blue-border);
+      color: #bfdbfe;
+    }
+
+    .status-strip {
+      background: var(--bg-surface);
+      border: 1px solid var(--state-err-border);
+      border-radius: 10px;
+      padding: 13px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .status-strip-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .status-strip-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #fca5a5;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--state-err-soft);
+      border: 1px solid var(--state-err-border);
+      flex-shrink: 0;
+    }
+
+    .status-strip-text {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .decision-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .decision-question {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .decision-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-decision {
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .btn-decision.is-yes {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-title">Factory – Panel</div>
+      <div class="topbar-indicator">
+        <span class="local-dot" aria-hidden="true"></span>
+        <span>Local · 127.0.0.1</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Tickets locales">
+        <button type="button" class="btn-new-ticket">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 3.25V12.75M3.25 8H12.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>+ Nuevo ticket</span>
+        </button>
+
+        <div class="sidebar-section-label">Tickets recientes</div>
+
+        <ul class="ticket-list">
+          <li>
+            <button type="button" class="ticket-item">
+              <div class="ticket-item-top">
+                <span class="ticket-code">PROY-12</span>
+                <span class="ticket-phase-pill">Verify</span>
+              </div>
+              <span class="ticket-title">Sincronización incremental de caché local</span>
+              <span class="ticket-status-icon">
+                <svg class="icon-spin" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-label="Corriendo">
+                  <circle cx="8" cy="8" r="6.5" stroke="rgba(59,130,246,0.28)" stroke-width="1.6"/>
+                  <path d="M8 1.5A6.5 6.5 0 0 1 14.5 8" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ticket-item">
+              <div class="ticket-item-top">
+                <span class="ticket-code">PROY-14</span>
+                <span class="ticket-phase-pill">Review</span>
+              </div>
+              <span class="ticket-title">Normalización de logs de auditoría</span>
+              <span class="ticket-status-icon">
+                <svg class="icon-spin" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-label="Corriendo">
+                  <circle cx="8" cy="8" r="6.5" stroke="rgba(59,130,246,0.28)" stroke-width="1.6"/>
+                  <path d="M8 1.5A6.5 6.5 0 0 1 14.5 8" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ticket-item is-selected">
+              <div class="ticket-item-top">
+                <span class="ticket-code">PROY-11</span>
+                <span class="ticket-phase-pill is-err">Verify</span>
+              </div>
+              <span class="ticket-title">Validación estricta de esquemas JSON</span>
+              <span class="ticket-status-icon">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-label="Falló">
+                  <circle cx="8" cy="8" r="6.5" stroke="#ef4444" stroke-width="1.5"/>
+                  <path d="M5.7 5.7L10.3 10.3M10.3 5.7L5.7 10.3" stroke="#ef4444" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ticket-item">
+              <div class="ticket-item-top">
+                <span class="ticket-code">PROY-10</span>
+                <span class="ticket-phase-pill">Learn</span>
+              </div>
+              <span class="ticket-title">Rotación de claves de sesión local</span>
+              <span class="ticket-status-icon">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-label="OK">
+                  <circle cx="8" cy="8" r="6.5" stroke="#22c55e" stroke-width="1.5"/>
+                  <path d="M5.2 8.2L7.1 10.1L10.9 6.1" stroke="#22c55e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </aside>
+
+      <main class="main-panel">
+        <section class="ticket-header">
+          <div class="ticket-header-left">
+            <div class="ticket-header-meta">
+              <span class="header-code">PROY-11</span>
+              <span class="header-time">Inicio: 18:15</span>
+            </div>
+            <h1 class="ticket-header-title">Validación estricta de esquemas JSON</h1>
+          </div>
+          <span class="mode-badge">Offline (sin IA)</span>
+        </section>
+
+        <section class="pipeline-section" aria-label="Progreso del ticket">
+          <div class="pipeline-top-row">
+            <span class="pipeline-label">Flujo de ejecución</span>
+          </div>
+
+          <div class="pipeline-track-wrap">
+            <!-- Flecha de vuelta "Fixer" visible porque se usó -->
+            <div class="fixer-loop">
+              <div class="fixer-loop-svg-wrap">
+                <span class="fixer-badge">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M3 7H10.5C12.433 7 14 8.567 14 10.5C14 12.433 12.433 14 10.5 14H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    <path d="M5.5 4.5L3 7L5.5 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  Fixer
+                </span>
+                <svg class="fixer-svg" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M 255 18 C 255 4, 45 4, 45 18" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>
+                  <path d="M 41 13 L 45 19 L 50 13" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="pipeline-steps">
+              <div class="step-node is-ok">
+                <span class="step-circle">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4.5 8.3L6.9 10.7L11.5 5.6" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="step-name">Spec</span>
+                <span class="step-state-text">OK</span>
+              </div>
+
+              <div class="step-node is-ok">
+                <span class="step-circle">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4.5 8.3L6.9 10.7L11.5 5.6" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="step-name">Plan</span>
+                <span class="step-state-text">OK</span>
+              </div>
+
+              <div class="step-node is-ok">
+                <span class="step-circle">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4.5 8.3L6.9 10.7L11.5 5.6" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="step-name">Build</span>
+                <span class="step-state-text">OK</span>
+              </div>
+
+              <div class="step-node is-ok">
+                <span class="step-circle">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4.5 8.3L6.9 10.7L11.5 5.6" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="step-name">Review</span>
+                <span class="step-state-text">OK</span>
+              </div>
+
+              <div class="step-node is-failed is-active-step">
+                <span class="step-circle">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M5.2 5.2L10.8 10.8M10.8 5.2L5.2 10.8" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </span>
+                <span class="step-name">Verify</span>
+                <span class="step-state-text">Falló</span>
+              </div>
+
+              <div class="step-node is-wait">
+                <span class="step-circle">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2" fill="#64748b"/></svg>
+                </span>
+                <span class="step-name">Ship</span>
+                <span class="step-state-text">En espera</span>
+              </div>
+
+              <div class="step-node is-wait">
+                <span class="step-circle">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2" fill="#64748b"/></svg>
+                </span>
+                <span class="step-name">Learn</span>
+                <span class="step-state-text">En espera</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="step-detail-card" aria-label="Detalle del paso seleccionado">
+          <div class="detail-header">
+            <div class="detail-title-group">
+              <div class="detail-title-row">
+                <h2 class="detail-step-title">Verify</h2>
+                <span class="state-pill is-failed">Falló</span>
+              </div>
+              <p class="detail-one-liner">
+                Ejecuta pruebas de aceptación y criterios de verificación contra la compilación local.
+              </p>
+            </div>
+          </div>
+
+          <div class="detail-metrics">
+            <div class="metric-box">
+              <span class="metric-label">Parte actual</span>
+              <span class="metric-value">Verify → criterio 4 de 5</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Duración</span>
+              <span class="metric-value">1m 42s</span>
+            </div>
+          </div>
+
+          <div class="error-banner" role="alert">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true" style="flex-shrink:0; margin-top:1px;">
+              <circle cx="10" cy="10" r="8" stroke="#ef4444" stroke-width="1.6"/>
+              <path d="M10 6.2V10.6M10 13.4H10.01" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <div class="error-banner-code">
+              Error: Criterio 4 falló — El validador rechazó cargas útiles con campos opcionales nulos (esperado: 200 OK, recibido: 422 Unprocessable).
+            </div>
+          </div>
+
+          <div class="files-block">
+            <span class="files-label">Archivos generados</span>
+            <div class="files-list">
+              <a href="#" class="file-link">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5H9.5L12.5 5.5V13.5H4V2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 2.5V5.5H12.5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span>spec.md</span>
+              </a>
+              <a href="#" class="file-link">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5H9.5L12.5 5.5V13.5H4V2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 2.5V5.5H12.5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span>plan.md</span>
+              </a>
+              <a href="#" class="file-link">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5H9.5L12.5 5.5V13.5H4V2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 2.5V5.5H12.5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span>review.md</span>
+              </a>
+              <a href="#" class="file-link">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5H9.5L12.5 5.5V13.5H4V2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 2.5V5.5H12.5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span>pr.md</span>
+              </a>
+              <a href="#" class="file-link">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5H9.5L12.5 5.5V13.5H4V2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 2.5V5.5H12.5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span>qa-notes.md</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <footer class="status-strip" aria-label="Estado actual">
+          <div class="status-strip-left">
+            <span class="status-strip-tag">Estado</span>
+            <span class="status-strip-text">Va en: Verify → criterio 4 de 5 (detenido por fallo)</span>
+          </div>
+
+          <div class="decision-box">
+            <span class="decision-question">¿Reintentar ciclo con Fixer automático?</span>
+            <div class="decision-actions">
+              <button type="button" class="btn-decision is-yes">Sí</button>
+              <button type="button" class="btn-decision">No</button>
+            </div>
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+Fase 8, tarea a — Panel local. Repo seniority-factory (.NET). Creá un proyecto nuevo src/Factory.Dashboard (ASP.NET Core minimal API) y agregalo a Factory.sln. NO modifiques otros proyectos salvo referenciarlos.
+Requisitos:
+- Escucha SOLO en http://127.0.0.1:5080 (nada de 0.0.0.0, nada publicado). Arranca con: dotnet run --project src/Factory.Dashboard
+- Una sola página HTML (wwwroot/index.html, sin frameworks ni CDN externos, en español, simple):
+  * formulario: código de ticket, título, casilla "offline (sin IA)" marcada por defecto, botón "Iniciar".
+  * Al iniciar, el servidor ejecuta en segundo plano el pipeline usando los mismos runners/servicios que usa Factory.CLI (spec y luego run de todas las fases) — reutilizá el código existente, no dupliques lógica.
+  * Lista de tickets procesados; al elegir uno muestra las 7 fases (Spec, Plan, Build, Review, Verify, Ship, Learn) con estado ⏳ en espera / 🔄 corriendo / ✅ ok / ❌ falló + mensaje de error, y links para ver los archivos que generó cada fase (docs/factory/<id>/). Se refresca solo cada 2 s.
+- Endpoints JSON: POST /api/tickets, GET /api/tickets, GET /api/tickets/{id}, GET /api/tickets/{id}/files/{name} (solo archivos dentro de la carpeta del ticket; bloquear path traversal).
+- Agregá tests en tests/ (proyecto nuevo Factory.Dashboard.Tests, en el sln) con WebApplicationFactory: crear ticket offline y que llegue a Ship ✅; path traversal devuelve 400/404.
+- Sección corta "Panel local" en README.md.
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p8a y dotnet test Factory.sln --artifacts-path .artifacts/p8a en verde. NO hagas commit ni push.
+Al final imprimí exactamente: VEREDICTO: OK|FALLA, una línea evidencia:, y EXIT <código>.

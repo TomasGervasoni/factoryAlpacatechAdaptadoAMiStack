@@ -15,3 +15,49 @@ p7b (fase 7, tarea b) — reintento de p7a: actions a la última mayor (solo fac
 
 # Fase 7c
 p7c (fase 7, tarea c) — reintento de p7a: demo offline exit 0 en Linux (solo src/tests). nemotron ⚡. 🔄
+
+# Fase 8a
+p8a (fase 8, tarea a) — Panel local en 127.0.0.1:5080 para meter tickets y ver el avance de cada fase. nemotron. 🔄
+
+# Fase 9a
+p9a (fase 9, tarea a) — Controles en Python (guards/) que frenan agentes fuera de su tarea. nemotron ⚡ paralelo con p8a (carpetas distintas). 🔄
+
+# Fase 8a
+❌ timeout 124 sin cambios.
+# Fase 8e
+p8e — reintento de p8a, backend del panel. codex ⚡. 🔄
+# Fase 8f
+p8f — reintento de p8a, página con diseño Stitch. nemotron ⚡. 🔄
+
+# Fase 8e
+☑️ backend escrito por codex (compila) — codex quedó sin cuota hasta 2027-01-11.
+# Fase 8f
+☑️ index.html con diseño Stitch.
+# Fase 8b
+p8b — verify del panel (puede arreglar src/Factory.Dashboard). nemotron. 🔄
+
+# Fase 9a
+❌ timeout 124 sin archivos.
+# Fase 9d
+p9d — reintento de p9a: script de controles (sin tests). gemini (solo edición). 🔄
+
+# Fase 9d
+❌ gemini no corre: carpeta no confiable (trust).
+# Fase 9e
+p9e — reintento de p9d: script de controles. nemotron. 🔄
+
+# Fase 9e
+☑️ guards/check_agent_changes.py + run_agent.sh.
+# Fase 9c
+p9c — tests de los controles. nemotron. 🔄
+
+# Fase 8b / 9c
+⏸️ cortadas por falta de memoria de la PC (2026-12-13), sin veredicto.
+
+# Fase 9f
+p9f — reintento de p9c (cortada por memoria): tests de los controles. nemotron. 🔄
+
+# Fase 9f
+✅ 30 tests de controles OK (verificado por Claude), commit.
+# Fase 8g
+p8g — carpeta externa (--repo). nemotron bajo guards. 🔄

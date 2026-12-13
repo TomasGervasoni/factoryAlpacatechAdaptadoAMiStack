@@ -1,0 +1,9 @@
+Fase 8, tarea g — Trabajar sobre una carpeta externa. Repo seniority-factory (.NET). Hoy la factory trabaja sobre el directorio actual (GitService usa Directory.GetCurrentDirectory, VerifyPhaseRunner.cs:130 también). Hacé que cada corrida tenga una "carpeta del proyecto" (repo destino) que puede estar FUERA de seniority-factory.
+- Opción global --repo <ruta> en la CLI (por defecto: directorio actual). Validar que exista; normalizar con Path.GetFullPath.
+- Guardar la ruta en el Run (SQLite) para que resume/status la usen.
+- Build, Verify, Git y Ship deben ejecutar y leer/escribir en esa carpeta (WorkingDirectory = repo del run). Los artefactos de la factory van a docs/factory/<id>/ DENTRO de la carpeta del proyecto (como dice ARCHITECTURE.md sección 2 y 15), para que viajen con el código. La base SQLite sigue en seniority-factory.
+- Agentes builder: solo pueden escribir dentro de la carpeta del proyecto (rechazar rutas fuera de ella, incluido ..).
+- Test nuevo en tests/: corrida offline con --repo apuntando a una carpeta temporal fuera del repo; Verify corre ahí.
+NO toques src/Factory.Dashboard (otra tarea). Hacelo directo y chico.
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p8g y dotnet test Factory.sln --artifacts-path .artifacts/p8g. NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

@@ -1,0 +1,13 @@
+Fase 9, tarea a — Controles en Python para agentes. Repo seniority-factory. SOLO creá archivos en guards/ (carpeta nueva). NO toques src/, tests/, Factory.sln, README ni .github/ (otro agente está trabajando ahí).
+Creá guards/check_agent_changes.py (Python 3 estándar, sin dependencias) que reciba --task <id> --allow <glob> [--allow ...] y revise los cambios de git del working tree (git status --porcelain y git diff, incluidos archivos nuevos sin trackear). Debe FALLAR (exit 1, mensaje claro en español por cada violación) si:
+1) se modificó/creó/borró un archivo fuera de los --allow;
+2) se borró un test o se desactivó (Skip=, [Ignore], #if false, comentado entero, pytest.mark.skip);
+3) aparecen secretos en el diff (claves tipo nvapi-, sk-, ghp_, AKIA, -----BEGIN PRIVATE KEY, api_key= con valor);
+4) hay commits nuevos respecto de --base <sha> o la rama tiene push nuevo (comparar HEAD con --base);
+5) se tocaron archivos protegidos siempre: policies/, guards/, .github/, *.props, configuración de opencode/codex/gemini, .env*, cualquier cosa de pagos/billing;
+6) se debilitó el build: TreatWarningsAsErrors en false, NoWarn nuevo, <Nullable>disable.
+Si todo está bien: exit 0 y "GUARD OK <task>".
+Creá guards/run_agent.sh: envoltorio que guarda HEAD, corre el comando del agente con timeout, y al terminar ejecuta check_agent_changes.py; si falla, NO revierte solo pero imprime "GUARD FALLA" bien visible.
+NO hagas commit ni push. Al final imprimí exactamente: VEREDICTO: OK|FALLA, una línea evidencia: (tests pasados/fallidos), y EXIT <código>.
+(Reintento de p9a: esta vez SOLO escribí guards/check_agent_changes.py y guards/run_agent.sh, sin tests. No ejecutes comandos; solo escribí los archivos.)
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

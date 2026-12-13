@@ -1,0 +1,5 @@
+Paso 5 QA-code de la fase 7. Repo seniority-factory. NO edites código. Verificá y reportá corto:
+1) dotnet build Factory.sln --artifacts-path .artifacts/p7d  2) dotnet test Factory.sln --artifacts-path .artifacts/p7d
+3) docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 sh -c "dotnet test Factory.sln --artifacts-path /tmp/a && dotnet run --project src/Factory.CLI -- demo --offline; echo DEMO_EXIT=\$?"
+4) git diff --stat .github/workflows/factory.yml: que no queden actions en versiones de Node 20.
+Imprimí SOLO: VEREDICTO: OK|FALLA, evidencia: (tests pasados/fallidos Win y Linux, DEMO_EXIT), y EXIT <código>.

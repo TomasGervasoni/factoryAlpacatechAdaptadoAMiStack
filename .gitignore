@@ -12,3 +12,6 @@ docs/build/*.out
 data/
 .artifacts/
 __pycache__/
+logs/agents/*.out
+.artifacts/
+design/stitch/*.zip

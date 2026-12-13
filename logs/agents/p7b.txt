@@ -1,0 +1,4 @@
+Reintento de p7a, parte 1. Repo seniority-factory. SOLO editá .github/workflows/factory.yml (no toques src/ ni tests/).
+Actualizá todas las actions que corren en Node 20 (actions/checkout, actions/setup-dotnet, upload-artifact, etc.) a la última versión mayor. Verificá con: gh api repos/actions/<nombre>/releases/latest -q .tag_name
+No corras dotnet. NO hagas commit ni push.
+Al final imprimí exactamente: VEREDICTO: OK|FALLA, una línea evidencia: con las versiones nuevas, y EXIT <código>.

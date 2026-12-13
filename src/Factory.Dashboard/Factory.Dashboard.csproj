@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Factory.Dashboard</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Factory.CLI\Factory.CLI.csproj" />
+    <ProjectReference Include="..\Factory.Core\Factory.Core.csproj" />
+    <ProjectReference Include="..\Factory.Git\Factory.Git.csproj" />
+    <ProjectReference Include="..\Factory.Integrations\Factory.Integrations.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,5 @@
+Reintento de p7a, parte 2. Repo seniority-factory. NO edites .github/ (otro agente lo está editando). Podés tocar src/ y tests/.
+En el último CI (gh run list -L 1 ; gh run view <id> --log | grep -n -B30 "exit code 1") el job "Offline demo" termina con exit 1. Encontrá la causa y arreglala para que `demo --offline` termine con exit 0 en Linux.
+Reproducí: docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:11.0 dotnet run --project src/Factory.CLI -- demo --offline ; echo EXIT=$?
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p7c y dotnet test Factory.sln --artifacts-path .artifacts/p7c en verde. NO hagas commit ni push.
+Al final imprimí exactamente: VEREDICTO: OK|FALLA, una línea evidencia:, y EXIT <código>.

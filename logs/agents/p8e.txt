@@ -1,0 +1,7 @@
+Fase 8, tarea e (reintento de p8a, parte backend). Repo seniority-factory (.NET). Creá src/Factory.Dashboard (ASP.NET Core minimal API, mismo TargetFramework que Factory.CLI) y agregalo a Factory.sln. NO toques src/Factory.Dashboard/wwwroot (otro agente lo hace) ni otros proyectos salvo referenciarlos.
+- Escucha SOLO en http://127.0.0.1:5080. Sirve archivos estáticos de wwwroot (index.html por defecto).
+- Contrato API (fijo): POST /api/tickets {ticket,title,offline} -> {id}; GET /api/tickets -> [{id,ticket,title,offline,currentPhase,status,startedAt}]; GET /api/tickets/{id} -> {id,ticket,title,offline,startedAt,current:{phase,part},phases:[{name,status(waiting|running|ok|failed),part,durationMs,error,files:[nombre]}]}; GET /api/tickets/{id}/files/{name} -> texto. Fases: Spec,Plan,Build,Review,Verify,Ship,Learn.
+- POST lanza en segundo plano spec + todas las fases reutilizando los servicios/runners que usa src/Factory.CLI (mirá Commands/RunCommand y SpecCommand; no dupliques lógica). Estado en memoria + lo que dé status.
+- files/{name}: solo archivos dentro de docs/factory/<id>/; bloquear path traversal (400).
+Compilá con: dotnet build Factory.sln --artifacts-path .artifacts/p8e. Hacelo chico y directo; no escribas tests. NO hagas commit ni push.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia: (salida del build), EXIT <código>.

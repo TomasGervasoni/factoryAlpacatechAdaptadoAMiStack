@@ -1,0 +1,5 @@
+Fase 9, tarea c — Verify de los controles. Repo seniority-factory. SOLO podés crear/editar archivos en guards/.
+Escribí guards/test_check_agent_changes.py (unittest, sin dependencias) que cree repos git temporales (tempfile) y pruebe guards/check_agent_changes.py con subprocess, un caso que FALLA y uno que PASA por regla:
+1) archivo fuera de --allow; 2) test borrado o desactivado (Skip=, [Ignore], pytest.mark.skip); 3) secreto en el diff (ej. "nvapi-" + 20 letras, "ghp_" + 36); 4) commit nuevo respecto de --base; 5) archivo protegido (policies/, .github/, .env, guards/); 6) TreatWarningsAsErrors en false.
+Si una regla no funciona, arreglá check_agent_changes.py. Corré: python -m unittest discover -s guards -v
+NO hagas commit. Al final imprimí: VEREDICTO: OK|FALLA, evidencia: (N tests pasados/fallidos), EXIT <código>.

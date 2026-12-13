@@ -1,0 +1,8 @@
+Fase 8, tarea b — Verify del panel. Repo seniority-factory. Podés editar SOLO src/Factory.Dashboard/ para arreglar fallas (backend y wwwroot/index.html deben usar el mismo contrato JSON; alinealos si difieren).
+1) dotnet build Factory.sln --artifacts-path .artifacts/p8b y dotnet test Factory.sln --artifacts-path .artifacts/p8b en verde.
+2) Arrancá el panel en segundo plano: dotnet run --project src/Factory.Dashboard (debe escuchar en 127.0.0.1:5080).
+3) curl GET / devuelve el HTML. curl POST /api/tickets {"ticket":"TEST-1","title":"Prueba","offline":true}; poll GET /api/tickets/{id} cada 3 s hasta 3 min: las fases Spec, Plan, Review, Verify, Ship deben llegar a ok (Build offline puede quedar ok o saltado, nunca colgado en running). Al menos un archivo descargable vía /files/{name}.
+4) GET /api/tickets/{id}/files/..%2F..%2FFactory.sln devuelve 400 o 404.
+5) Revisá que cada campo que usa el JS de index.html exista en las respuestas reales.
+6) Pará el proceso del panel al terminar.
+NO hagas commit. Al final imprimí: VEREDICTO: OK|FALLA, evidencia: (estados finales de las fases, códigos HTTP), EXIT <código>.
