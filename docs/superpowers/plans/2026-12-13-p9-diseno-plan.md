@@ -28,6 +28,7 @@
 3. Ticket offline o modo `"base"` → Diseño se saltea sin llamar a Stitch (test en Task 9).
 4. Ticket en solo lectura → las pantallas van a la carpeta de runs, nunca a la carpeta del proyecto (test en Task 9).
 5. "Aprobar"/"Pedir cambios" cuando el ticket no está esperando → 409, sin romper el pipeline (test en Task 10).
+6. NVIDIA devuelve 429 con varios auditores a la vez → reintenta con espera, respeta máximo 3 en paralelo, y un auditor caído no tira la auditoría (tests en Task 13).
 
 ---
 
@@ -84,12 +85,13 @@
 
 **Files:** Create `prompts/skills/impeccable/`, `prompts/skills/taste-skill/`, `prompts/skills/emil-kowalski/` (si se encuentra), `prompts/skills/LICENCIAS.md`, `prompts/skills/reglas-diseno.md`, `prompts/reglas/pagos-mercadopago.md`, `prompts/design/system.md`.
 
-- [ ] Step 1: bajar con `git clone --depth 1` a una carpeta temporal fuera del repo: `https://github.com/pbakaus/impeccable` y `https://github.com/Leonxlnx/taste-skill`; buscar la skill de Emil Kowalski en GitHub (usuario `emilkowalski`); si no aparece, anotarlo en LICENCIAS.md y seguir.
+- [ ] Step 1: bajar con `git clone --depth 1` a una carpeta temporal fuera del repo: `https://github.com/pbakaus/impeccable`, `https://github.com/Leonxlnx/taste-skill` y `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill` (MIT; copiar también sus datos y su script de búsqueda, y anotar en `docs/build/ui-ux-pro-max.md` el comando exacto para buscar estilo, paleta y tipografía por rubro); buscar la skill de Emil Kowalski en GitHub (usuario `emilkowalski`); si no aparece, anotarlo en LICENCIAS.md y seguir.
+- [ ] Step 1b: por cada skill, escribir `prompts/skills/<nombre>/auditor.md` (≤ 8.000 caracteres): rol de auditor de esa skill, qué mirar, y salida obligatoria = lista JSON de `{ "gravedad": "grave|media|leve", "regla", "evidencia", "arreglo" }`. Más `prompts/skills/referencias/auditor.md`, `prompts/reglas/pagos-auditor.md`, `prompts/design/director.md` (escribe `brief.md` a partir de spec + fichas + resultados de UI UX Pro Max) y `prompts/design/juez.md` (junta, deduplica, ordena).
 - [ ] Step 2: copiar a `prompts/skills/<nombre>/` solo los `SKILL.md` y referencias de texto, **si la licencia lo permite**; en `LICENCIAS.md` anotar repo, licencia y commit. Si no lo permite, no copiar.
 - [ ] Step 3: escribir `reglas-diseno.md` (≤ 10.000 caracteres) con secciones fijas: `## Antes de diseñar`, `## Tipografía`, `## Color y contraste`, `## Espaciado y layout`, `## Movimiento`, `## Celular`, `## Anti-patrones de IA (prohibido)`, `## Lista de auditoría` (ítems verificables, uno por línea, empezando con `- [ ]`), `## Stack` (HTML/CSS/JS plano, CSS propio con variables, sin Tailwind por CDN, archivos chicos, comentarios del por qué).
 - [ ] Step 4: escribir `pagos-mercadopago.md` con las 5 reglas de Global Constraints y cómo se verifica cada una en Review.
 - [ ] Step 5: escribir `prompts/design/system.md`: rol de diseñador senior, entrada (spec + fichas + reglas), salida = pedido para Stitch en inglés con pantallas numeradas.
-- [ ] Step 6: verificación: `wc -c prompts/skills/reglas-diseno.md` ≤ 10000; `grep -c "^- \[ \]" reglas-diseno.md` ≥ 15.
+- [ ] Step 6: verificación: `wc -c prompts/skills/reglas-diseno.md` ≤ 10000; `grep -c "^- \[ \]" reglas-diseno.md` ≥ 15; cada `auditor.md` ≤ 8000 caracteres y contiene `"gravedad"`.
 
 ### Task 7 (p9g): Build y Review usan las reglas
 
@@ -113,12 +115,28 @@
 - [ ] Step 2: tests con `run` falso: `NotConfigured_WhenNoKey`; `Generate_NonZeroExit_ReturnsOkFalseWithError`; `Generate_KeyGoesInEnvironment_NotInArgs`.
 - [ ] Step 3-4: implementar → verdes (`.artifacts/p9h`).
 
+### Task 13 (p9m): Motor de auditores (sub-agentes en paralelo + juez) — va ANTES de Task 9
+
+**Files:** Create `src/Factory.Review/Audit/AuditPanel.cs`, `src/Factory.Review/Audit/AuditModels.cs`; Test `tests/Factory.Review.Tests/AuditPanelTests.cs`.
+
+**Interfaces — Produces:**
+- `public sealed record AuditFinding(string Gravedad, string Regla, string Evidencia, string Arreglo, string Auditor);`
+- `public sealed record AuditorSpec(string Name, string PromptPath);` (ruta relativa a `PromptLibrary`)
+- `public sealed record AuditReport(IReadOnlyList<AuditFinding> Findings, IReadOnlyList<string> CaidosAuditors, int Graves, int Medias, int Leves);`
+- `public sealed class AuditPanel(IAgentFactory agents, PromptLibrary prompts, int maxParallel = 3)` con `Task<AuditReport> RunAsync(IReadOnlyList<AuditorSpec> auditors, string material, CancellationToken ct)`: un agente por auditor, `system_prompt` = su `auditor.md`, prompt = `material`; `SemaphoreSlim(maxParallel)`; ante error con "429" reintenta 3 veces esperando 2/4/8 s (la espera es inyectable para tests); si sigue fallando, el auditor va a `CaidosAuditors`; al final el juez (`design/juez.md`) deduplica por `Regla`+`Evidencia`.
+- Usar la fábrica de agentes que ya existe en `src/Factory.Agents/AgentFactory.cs` (ver su firma) en vez de `IAgentFactory` si el nombre difiere.
+
+- [ ] Step 1: tests con agentes falsos: `RunsAllAuditors_ReturnsMergedFindings`; `RespectsMaxParallel` (contador de concurrencia nunca > 3 con 6 auditores); `Retries429_ThenSucceeds`; `AuditorFails_MarkedCaido_OthersKept`; `Dedupes_SameRuleAndEvidence`; `Counts_GravesMediasLeves`.
+- [ ] Step 2-4: fallan → implementar → verdes (`.artifacts/p9m`).
+
 ### Task 9 (p9i): Fase Diseño
 
 **Files:** Modify `src/Factory.Core/Models/Run.cs` (agregar `Design` al final del enum); Create `src/Factory.Orchestration/PhaseRunners/DesignPhaseRunner.cs`, `src/Factory.CLI/Commands/DesignCommand.cs`; Modify `src/Factory.CLI/Program.cs` (registrar `design` y `IStitchClient`); Test `tests/Factory.Core.Tests/DesignPhaseRunnerTests.cs`.
 
 **Interfaces:**
-- Consumes: `IStitchClient` (Task 8), `PromptLibrary` (Task 2), `RepoContext.ReadOnly`, `run.Metadata["mode"]` (Task 3).
+- Consumes: `IStitchClient` (Task 8), `PromptLibrary` (Task 2), `AuditPanel` (Task 13), `RepoContext.ReadOnly`, `run.Metadata["mode"]` (Task 3).
+- Flujo: director (`design/director.md`, con resultados de UI UX Pro Max) → `brief.md` → Stitch → `AuditPanel` con auditores impeccable, taste, ui-ux-pro-max, movimiento (si existe), referencias → si `Graves > 0` y vuelta < 2: rehacer Stitch con los hallazgos graves agregados al brief → guardar `audit.json` (AuditReport) en la fase `design`.
+- Test extra: `GraveFindings_ReworkMaxTwoRounds` (auditor falso siempre grave → Stitch se llama 3 veces en total, no más).
 - Produces: `DesignSettings { FeatureId, Offline }`; artefactos de fase `design`: `stitch-prompt.md` siempre, `manifest.json` = `{ "status": "generated"|"manual"|"skipped", "screens": [...], "images": [...], "error": string|null }`. Pantallas en `<repo>/design/` o, en solo lectura, en `<runs>/<runId>/design/`.
 
 - [ ] Step 1: tests con fakes: `Offline_Skips` (status `skipped`, Stitch no se llama); `ModeBase_Skips`; `NoKey_ManualWithPrompt` (status `manual`, existe `stitch-prompt.md`); `StitchError_ManualNotFailure` (PhaseResult.Success true, status `manual`, error guardado); `ReadOnly_WritesToRunsDir_NotRepo` (hash de la carpeta del proyecto igual antes y después).
@@ -143,6 +161,7 @@
 **Files:** Modify `src/Factory.Dashboard/wwwroot/index.html`.
 
 - [ ] Step 1: en el detalle, fase "Diseño" en la fila de fases (ámbar mientras espera).
+- [ ] Step 1b: en la tarjeta, línea "Auditoría: N auditores · V vueltas · G graves / M medias / L leves" y lista desplegable de hallazgos (`audit.json`), con los auditores caídos marcados.
 - [ ] Step 2: tarjeta "Fase Diseño" como en la maqueta: miniaturas (`<img>` de `/design/files/...`), nombre de cada pantalla, botones **Pedir cambios** (abre textarea + enviar) y **Aprobar diseño**; en modo `manual` muestra el prompt con botón **Copiar prompt para Stitch**.
 - [ ] Step 3: `node --check` (`.artifacts/p9k`); Claude prueba con un ticket offline=false sin clave (modo manual) y manda captura.
 
@@ -150,15 +169,19 @@
 
 **Files:** Modify `src/Factory.Review/AdversarialReviewEngine.cs`; Test `tests/Factory.Review.Tests/DesignAuditTests.cs`.
 
-**Interfaces — Produces:** si hay `design/manifest.json` con status `generated` o aprobado, Review agrega una pasada "auditoría visual": manda al agente la lista de auditoría de `reglas-diseno.md` + HTML/CSS construido + HTML de las pantallas aprobadas; modelo `claude` si existe `ANTHROPIC_API_KEY`, si no el de siempre. Cada ítem fallado es un hallazgo con severidad `medium` en el formato de hallazgos actual.
+**Interfaces — Produces:** si hay `design/manifest.json` con status `generated` o aprobado, Review corre `AuditPanel` (Task 13) sobre el HTML/CSS construido + las pantallas aprobadas, con los mismos auditores de diseño más `reglas/pagos-auditor.md` cuando `RuleSelector.MentionsPayments(spec)`; el juez usa modelo `claude` si existe `ANTHROPIC_API_KEY`. Gravedad `grave` → severidad `high`, `media` → `medium`, `leve` → `low` en el formato de hallazgos actual.
 
 - [ ] Step 1: tests con fake agent: `NoDesign_NoAudit`; `WithDesign_AddsAuditFindings`; `UsesClaude_WhenKeyPresent` (fake router registra el modelo pedido).
 - [ ] Step 2-4: fallan → implementar → verdes (`.artifacts/p9l`).
 
 ---
 
+### Task 14 (p9n): Panel en el celular — HECHO con el commit de p9a
+
+Tomás prefiere ver en el celular lo mismo que en la PC y usar zoom: se cambió el viewport a `width=1280`. **No** se hace versión adaptada a pantallas chicas salvo que haga falta de verdad.
+
 ## Orden de ejecución
 
-p8j2a → p8j2b → p9a → p9b → p9c → p9d → p9e → p9f → p9g → p9h → p9i → p9j → p9k → p9l → p8m → p8b → p8k. Cada tarea: árbol limpio, prompt en `logs/agents/`, guard, verificación de Claude, commit. Captura al celular en las tareas que cambian el panel.
+p9a (+p9n) → p9b → p9c → p9d → p9e → p9f → p9g → p9h → **p9m** → p9i → p9j → p9k → p9l → p8m → p8b → p8k. Cada tarea: árbol limpio, prompt en `logs/agents/`, guard, verificación de Claude, commit. Captura al celular en las tareas que cambian el panel.
 
 **Bloqueo conocido:** Stitch real necesita `STITCH_API_KEY` (la crea Tomás en la web de Stitch). Sin clave todo funciona en modo "manual".
