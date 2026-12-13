@@ -76,3 +76,8 @@ p8l — reintento de p8i: carpeta externa. gemini bajo guards. ⏳
 ❌ Gemini sin cuota (429, límite diario free tier 20). Guard arreglado: agente fallido => FALLA exit 2.
 # Fase 8l1
 p8l1 — --repo parte 1 (RepoContext, Program, Verify). nemotron bajo guards. 🔄
+
+# Fase 8l1
+✅ --repo global, Git/artefactos (docs/factory/<id>)/Verify en carpeta del proyecto. build 0 err, 67 tests OK (verificado por Claude). 8cdcbcf
+# Fase 8l2
+p8l2 — RepoPath en Run/SQLite, resume/status, Verify/Demo, error amable. nemotron bajo guards. 🔄

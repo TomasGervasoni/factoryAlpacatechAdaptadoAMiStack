@@ -1,0 +1,12 @@
+Fase 8, tarea l2 — --repo parte 2 de 3: guardar la carpeta del proyecto en el Run. Repo seniority-factory (.NET). Ya existe src/Factory.Core/RepoContext.cs (record RepoContext(string RepoPath), registrado como singleton en src/Factory.CLI/Program.cs). Tarea directa: NO explores de más; ubicá cada clase con grep y escribí los cambios ya.
+
+1) src/Factory.Core/Models/Run.cs: agregar propiedad `string? RepoPath`.
+2) src/Factory.Core/Services/SqliteStateStore.cs: columna `repo_path TEXT` en la tabla de runs; guardarla y leerla en insert/update/select. Migración para bases viejas: al iniciar, si la columna no existe (PRAGMA table_info), `ALTER TABLE ... ADD COLUMN repo_path TEXT`.
+3) Donde se crea un Run nuevo (grep "new Run" en src/Factory.CLI y src/Factory.Orchestration): asignar RepoPath desde el RepoContext inyectado.
+4) ResumeCommand: si run.RepoPath no es null y difiere (comparación de rutas sin distinguir mayúsculas) del RepoContext actual, NO reanudar: imprimir "Este run es de la carpeta <X>. Usá: factory --repo \"<X>\" resume <id>" y devolver 1. StatusCommand: mostrar la carpeta del proyecto del run.
+5) src/Factory.CLI/Commands/VerifyCommand.cs:76 y DemoCommand.cs:340: pasar el RepoContext (inyectado por constructor) al `new VerifyPhaseRunner(...)` (tiene parámetro opcional `RepoContext? repo`).
+6) src/Factory.CLI/Program.cs: envolver `RepoContext.FromArgs` en try/catch(ArgumentException): imprimir el mensaje en stderr (sin stack trace) y `return 1`.
+
+NO toques src/Factory.Dashboard ni tests (otras tareas).
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p8l2 (0 errores) y dotnet test Factory.sln --artifacts-path .artifacts/p8l2. NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.
