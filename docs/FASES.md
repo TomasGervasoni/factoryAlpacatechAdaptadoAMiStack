@@ -30,3 +30,16 @@ ticket → 1 SPEC → 2 PLAN → 3 BUILD → 4 REVIEW → 5 VERIFY → 6 SHIP �
 **Feedback de Estado (regla):** en cada reporte el orquestador muestra el tablero con *fase actual → parte de la fase* y, si hay una decisión tuya pendiente, te la pregunta en una línea al final.
 
 Todas tienen `--offline` (spec, plan, review, ship, learn) para probar sin llamar APIs.
+
+## Quién hace cada fase (al construir con agentes, sin gastar tokens de Claude)
+
+| Fase | Agente | Esfuerzo | Si se traba |
+|---|---|---|---|
+| 1 Spec · 2 Plan | Nemotron | alto (`#high`) | Codex |
+| 3 Build | Nemotron | alto | partir en tareas chicas; luego Codex (`ultra`) |
+| 4 Review | Nemotron + Codex (skeptic) | alto | — |
+| 5 Verify | Nemotron verificador | alto (necesita buen resultado) | relanzar con tarea más chica |
+| 6 Ship · 7 Learn | Nemotron | normal | — |
+| ↺ Fixer | Nemotron | alto | Codex |
+| Dudas con errores en ciclo | Gemini CLI | — | recién ahí al usuario |
+| 8 Estado | Claude (solo lee veredictos y arma el tablero) | — | — |
