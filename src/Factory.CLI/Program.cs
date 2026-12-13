@@ -37,9 +37,21 @@ Directory.CreateDirectory(Path.Combine(dataPath, "runs"));
 
 builder.Services.AddSingleton(repo);
 builder.Services.AddSingleton<IStateStore>(_ => new SqliteStateStore(Path.Combine(dataPath, "factory.db")));
-builder.Services.AddSingleton<IArtifactStore>(_ => new FileArtifactStore(Path.Combine(repo.RepoPath, "docs", "factory")));
+
+if (repo.ReadOnly)
+{
+    // Read-only mode: artifacts go to data/runs (inside seniority-factory), not the project's docs/factory
+    builder.Services.AddSingleton<IArtifactStore>(_ => new FileArtifactStore(Path.Combine(dataPath, "runs")));
+    builder.Services.AddSingleton<IGitService>(sp => new ReadOnlyGitService(new GitService(repo.RepoPath), sp.GetService<ILogger<ReadOnlyGitService>>()));
+}
+else
+{
+    // Normal mode: artifacts go to project's docs/factory
+    builder.Services.AddSingleton<IArtifactStore>(_ => new FileArtifactStore(Path.Combine(repo.RepoPath, "docs", "factory")));
+    builder.Services.AddSingleton<IGitService>(_ => new GitService(repo.RepoPath));
+}
+
 builder.Services.AddSingleton<IPolicyEngine, NullPolicyEngine>();
-builder.Services.AddSingleton<IGitService>(_ => new GitService(repo.RepoPath));
 builder.Services.AddSingleton<IModelRouter>(sp => new ModelRouter(builder.Configuration));
 builder.Services.AddHttpClient<IGitHubClient, GitHubClient>();
 builder.Services.AddHttpClient<ILinearClient, LinearClient>();

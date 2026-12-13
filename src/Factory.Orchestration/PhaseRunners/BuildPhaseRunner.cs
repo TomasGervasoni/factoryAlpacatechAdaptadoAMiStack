@@ -46,6 +46,28 @@ public class BuildPhaseRunner : IPhaseRunner
             var context = contextContent ?? "{}";
 
             var orderedTasks = TopologicalSort(tasks);
+
+            // Read-only mode: don't execute tasks that write, just produce proposed.md
+            if (_repo.ReadOnly)
+            {
+                var proposedContent = GenerateProposedMarkdown(run.FeatureId, orderedTasks);
+                var artifactPath = await _artifactStore.SaveAsync(run.Id, "build", "proposed.md", proposedContent, ct);
+
+                _logger.LogInformation("ReadOnly mode: Build phase generated proposed.md with {TaskCount} tasks", orderedTasks.Length);
+
+                return new PhaseResult(
+                    Success: true,
+                    OutputPath: artifactPath,
+                    ErrorMessage: null,
+                    Duration: DateTime.UtcNow - startTime,
+                    Artifacts: new Dictionary<string, object>
+                    {
+                        ["proposed_path"] = artifactPath,
+                        ["task_count"] = orderedTasks.Length
+                    }
+                );
+            }
+
             var completedTasks = new HashSet<string>();
             var taskResults = new List<TaskResult>();
 
@@ -125,6 +147,46 @@ public class BuildPhaseRunner : IPhaseRunner
                 Artifacts: new Dictionary<string, object>()
             );
         }
+    }
+
+    private string GenerateProposedMarkdown(string featureId, TaskJson[] tasks)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"# Proposed Changes for Feature: {featureId}");
+        sb.AppendLine();
+        sb.AppendLine($"Generated at: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC");
+        sb.AppendLine($"Total tasks: {tasks.Length}");
+        sb.AppendLine();
+        sb.AppendLine("## Tasks and Files to Modify");
+        sb.AppendLine();
+
+        foreach (var task in tasks)
+        {
+            sb.AppendLine($"### {task.Id}: {task.Title}");
+            sb.AppendLine($"**Type:** {task.Type}");
+            sb.AppendLine($"**Estimated Effort:** {task.EstimatedEffort}");
+            sb.AppendLine($"**Dependencies:** {(task.DependsOn.Length > 0 ? string.Join(", ", task.DependsOn) : "(none)")}");
+            sb.AppendLine();
+            sb.AppendLine("**Files to modify:**");
+            if (task.Files.Length > 0)
+            {
+                foreach (var file in task.Files)
+                {
+                    sb.AppendLine($"- `{file}`");
+                }
+            }
+            else
+            {
+                sb.AppendLine("- *(no files specified)*");
+            }
+            sb.AppendLine();
+            sb.AppendLine($"**Test Filter:** {task.TestFilter}");
+            sb.AppendLine();
+            sb.AppendLine("---");
+            sb.AppendLine();
+        }
+
+        return sb.ToString();
     }
 
     private async Task<TaskResult> ExecuteTaskAsync(Run run, TaskJson task, string spec, string context, HashSet<string> completedTasks, CancellationToken ct)
