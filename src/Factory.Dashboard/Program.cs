@@ -1,9 +1,11 @@
+using Factory.Core;
 using Factory.Core.Abstractions;
 using Factory.Core.Services;
 using Factory.Dashboard;
 using Factory.Git;
 using Factory.Integrations;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Configuration;
 
 const string dashboardUrl = "http://127.0.0.1:5080";
 
@@ -15,17 +17,12 @@ Directory.CreateDirectory(paths.DataDirectory);
 Directory.CreateDirectory(paths.RunsDirectory);
 Directory.CreateDirectory(paths.DocsRoot);
 
+var repo = new RepoContext(paths.RepositoryRoot);
 builder.Services.AddSingleton(paths);
 builder.Services.AddSingleton<TicketStore>();
 builder.Services.AddSingleton<ArtifactPublisher>();
 builder.Services.AddSingleton<TicketPipeline>();
-builder.Services.AddSingleton<IStateStore>(_ => new SqliteStateStore(paths.DatabasePath));
-builder.Services.AddSingleton<IArtifactStore>(_ => new FileArtifactStore(paths.RunsDirectory));
-builder.Services.AddSingleton<IPolicyEngine, AllowAllPolicyEngine>();
-builder.Services.AddSingleton<IGitService>(_ => new GitService(paths.RepositoryRoot));
-builder.Services.AddSingleton<IModelRouter>(_ => new ModelRouter(builder.Configuration));
-builder.Services.AddHttpClient<IGitHubClient, GitHubClient>();
-builder.Services.AddHttpClient<ILinearClient, LinearClient>();
+DashboardServiceRegistrar.AddFactoryServices(builder.Services, paths, repo, builder.Configuration);
 
 var app = builder.Build();
 ServiceProviderHolder.Provider = app.Services;
@@ -44,6 +41,7 @@ static IResult CreateTicket(
     CreateTicketRequest? request,
     TicketStore tickets,
     TicketPipeline pipeline,
+    DashboardPaths paths,
     IHostApplicationLifetime lifetime)
 {
     if (request is null || string.IsNullOrWhiteSpace(request.Ticket) || string.IsNullOrWhiteSpace(request.Title))
@@ -51,7 +49,16 @@ static IResult CreateTicket(
         return Results.BadRequest(new { error = "ticket and title are required" });
     }
 
-    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline);
+    var repoPath = string.IsNullOrWhiteSpace(request.Repo)
+        ? paths.RepositoryRoot
+        : Path.GetFullPath(request.Repo);
+
+    if (!Directory.Exists(repoPath))
+    {
+        return Results.BadRequest(new { error = $"La carpeta del proyecto no existe: {repoPath}" });
+    }
+
+    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath);
     _ = Task.Run(() => pipeline.RunAsync(ticket, lifetime.ApplicationStopping));
 
     return Results.Ok(new { id = ticket.Id });
@@ -100,4 +107,19 @@ internal sealed class AllowAllPolicyEngine : IPolicyEngine
 
     public Task<bool> IsAllowedAsync(string agent, string action, object resource, CancellationToken ct = default) =>
         Task.FromResult(true);
+}
+
+internal static class DashboardServiceRegistrar
+{
+    public static void AddFactoryServices(IServiceCollection services, DashboardPaths paths, RepoContext repo, IConfiguration config)
+    {
+        services.AddSingleton(repo);
+        services.AddSingleton<IStateStore>(_ => new SqliteStateStore(paths.DatabasePath));
+        services.AddSingleton<IArtifactStore>(_ => new FileArtifactStore(Path.Combine(repo.RepoPath, "docs", "factory")));
+        services.AddSingleton<IPolicyEngine, AllowAllPolicyEngine>();
+        services.AddSingleton<IGitService>(_ => new GitService(repo.RepoPath));
+        services.AddSingleton<IModelRouter>(_ => new ModelRouter(config));
+        services.AddHttpClient<IGitHubClient, GitHubClient>();
+        services.AddHttpClient<ILinearClient, LinearClient>();
+    }
 }

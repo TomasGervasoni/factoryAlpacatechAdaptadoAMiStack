@@ -82,10 +82,10 @@ public sealed class BuildCommand : BaseCommand<BuildSettings>
                 stateStore.SavePhaseResultAsync(run.Id, RunPhase.Build, result).GetAwaiter().GetResult();
 
                 AnsiConsole.MarkupLine($"[green]✓[/] Build phase completed successfully");
-                AnsiConsole.MarkupLine($"  Commit message: {result.OutputPath}");
+                AnsiConsole.MarkupLine($"  Commit message: {Markup.Escape(result.OutputPath ?? "")}");
                 if (result.Artifacts.TryGetValue("task_results", out var taskResults))
                 {
-                    AnsiConsole.MarkupLine($"  Task results: {taskResults}");
+                    AnsiConsole.MarkupLine($"  Task results: {Markup.Escape(taskResults?.ToString() ?? "")}");
                 }
 
                 return 0;
@@ -94,14 +94,14 @@ public sealed class BuildCommand : BaseCommand<BuildSettings>
             {
                 run = run with { Status = RunStatus.Failed, CompletedAt = DateTime.UtcNow };
                 stateStore.UpdateRunAsync(run).GetAwaiter().GetResult();
-                AnsiConsole.MarkupLine($"[red]✗[/] Build phase failed: {result.ErrorMessage}");
+                AnsiConsole.MarkupLine($"[red]✗[/] Build phase failed: {Markup.Escape(result.ErrorMessage ?? "")}");
                 return 1;
             }
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Build command failed");
-            AnsiConsole.MarkupLine($"[red]✗[/] Build command failed: {ex.Message}");
+            AnsiConsole.MarkupLine($"[red]✗[/] Build command failed: {Markup.Escape(ex.Message)}");
             return 1;
         }
     }

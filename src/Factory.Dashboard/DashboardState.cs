@@ -88,7 +88,7 @@ internal sealed class TicketStore
         _paths = paths;
     }
 
-    public TicketJob Create(string ticket, string title, bool offline)
+    public TicketJob Create(string ticket, string title, bool offline, string repo)
     {
         var baseId = NormalizeId(ticket);
 
@@ -100,7 +100,7 @@ internal sealed class TicketStore
                 continue;
             }
 
-            var job = new TicketJob(id, ticket, title, offline);
+            var job = new TicketJob(id, ticket, title, offline, repo);
             if (_tickets.TryAdd(id, job))
             {
                 return job;
@@ -139,12 +139,13 @@ internal sealed class TicketJob
     private string _currentPhase = "Spec";
     private string _currentPart = "En cola";
 
-    public TicketJob(string id, string ticket, string title, bool offline)
+    public TicketJob(string id, string ticket, string title, bool offline, string repo)
     {
         Id = id;
         Ticket = ticket;
         Title = title;
         Offline = offline;
+        Repo = repo;
         StartedAt = DateTime.UtcNow;
     }
 
@@ -152,6 +153,7 @@ internal sealed class TicketJob
     public string Ticket { get; }
     public string Title { get; }
     public bool Offline { get; }
+    public string Repo { get; }
     public DateTime StartedAt { get; }
 
     public string? RunId
@@ -219,7 +221,7 @@ internal sealed class TicketJob
     {
         lock (_gate)
         {
-            return new TicketListItem(Id, Ticket, Title, Offline, _currentPhase, _status, StartedAt);
+            return new TicketListItem(Id, Ticket, Title, Offline, _currentPhase, _status, StartedAt, Repo);
         }
     }
 
@@ -237,7 +239,8 @@ internal sealed class TicketJob
                 Offline,
                 StartedAt,
                 new TicketCurrent(_currentPhase, _currentPart),
-                phases);
+                phases,
+                Repo);
         }
     }
 
@@ -259,8 +262,8 @@ internal sealed class TicketJob
     }
 }
 
-internal sealed record CreateTicketRequest(string? Ticket, string? Title, bool Offline);
-internal sealed record TicketListItem(string Id, string Ticket, string Title, bool Offline, string CurrentPhase, string Status, DateTime StartedAt);
-internal sealed record TicketDetail(string Id, string Ticket, string Title, bool Offline, DateTime StartedAt, TicketCurrent Current, IReadOnlyList<TicketPhaseDetail> Phases);
+internal sealed record CreateTicketRequest(string? Ticket, string? Title, bool Offline, string? Repo);
+internal sealed record TicketListItem(string Id, string Ticket, string Title, bool Offline, string CurrentPhase, string Status, DateTime StartedAt, string Repo);
+internal sealed record TicketDetail(string Id, string Ticket, string Title, bool Offline, DateTime StartedAt, TicketCurrent Current, IReadOnlyList<TicketPhaseDetail> Phases, string Repo);
 internal sealed record TicketCurrent(string Phase, string Part);
 internal sealed record TicketPhaseDetail(string Name, string Status, string Part, long? DurationMs, string? Error, IReadOnlyList<string> Files);

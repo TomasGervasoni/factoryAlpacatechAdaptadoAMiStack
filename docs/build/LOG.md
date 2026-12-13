@@ -91,3 +91,8 @@ p8l3 — builder solo escribe dentro de la carpeta del proyecto + tests. nemotro
 ✅ builder rechaza archivos fuera de la carpeta del proyecto (RepoContext.Contains) + 4 tests. build 0 err, 71 tests OK (verificado por Claude).
 # Fase 8h1
 p8h1 — panel backend: carpeta por ticket (provider por ticket, de a uno). nemotron bajo guards. 🔄
+
+# Fase 8h1
+✅ panel: carpeta por ticket (400 si no existe), artefactos en <proyecto>/docs/factory, ticket offline 7/7 fases OK (smoke por Claude). Arreglo Claude: BuildCommand escapaba mal el texto (Spectre markup) => Build fallaba.
+# Fase 8h2
+p8h2 — panel pantalla: campo Carpeta del proyecto. nemotron bajo guards. 🔄

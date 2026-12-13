@@ -2,40 +2,58 @@ namespace Factory.Dashboard;
 
 using System.Diagnostics;
 using Factory.CLI.Commands;
+using Factory.Core;
 using Factory.Core.Abstractions;
 using Factory.Core.Models;
+using Factory.Core.Services;
+using Factory.Git;
+using Factory.Integrations;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 internal sealed class TicketPipeline
 {
-    private readonly IStateStore _stateStore;
-    private readonly IArtifactStore _artifactStore;
+    private static readonly SemaphoreSlim _gate = new(1, 1);
     private readonly ArtifactPublisher _publisher;
+    private readonly DashboardPaths _paths;
+    private readonly IConfiguration _config;
     private readonly ILogger<TicketPipeline> _logger;
 
     public TicketPipeline(
-        IStateStore stateStore,
-        IArtifactStore artifactStore,
         ArtifactPublisher publisher,
+        DashboardPaths paths,
+        IConfiguration config,
         ILogger<TicketPipeline> logger)
     {
-        _stateStore = stateStore;
-        _artifactStore = artifactStore;
         _publisher = publisher;
+        _paths = paths;
+        _config = config;
         _logger = logger;
     }
 
     public async Task RunAsync(TicketJob ticket, CancellationToken cancellationToken)
     {
+        await _gate.WaitAsync(cancellationToken);
+        var previousProvider = ServiceProviderHolder.Provider;
         try
         {
-            if (!await RunSpecAsync(ticket, cancellationToken) ||
-                !await RunCommandPhaseAsync(ticket, RunPhase.Plan, () => new PlanCommand().Execute(null!, new PlanSettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken) ||
-                !await RunCommandPhaseAsync(ticket, RunPhase.Build, () => new BuildCommand().Execute(null!, new BuildSettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken) ||
-                !await RunReviewAsync(ticket, cancellationToken) ||
-                !await RunCommandPhaseAsync(ticket, RunPhase.Verify, () => new VerifyCommand().Execute(null!, new VerifySettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken) ||
-                !await RunShipAsync(ticket, cancellationToken) ||
-                !await RunCommandPhaseAsync(ticket, RunPhase.Learn, () => new LearnCommand().Execute(null!, new LearnSettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken))
+            var services = new ServiceCollection();
+            services.AddLogging();
+            DashboardServiceRegistrar.AddFactoryServices(services, _paths, new RepoContext(ticket.Repo), _config);
+            using var sp = services.BuildServiceProvider();
+            ServiceProviderHolder.Provider = sp;
+
+            var stateStore = sp.GetRequiredService<IStateStore>();
+            var artifactStore = sp.GetRequiredService<IArtifactStore>();
+
+            if (!await RunSpecAsync(ticket, stateStore, artifactStore, cancellationToken) ||
+                !await RunCommandPhaseAsync(ticket, RunPhase.Plan, stateStore, artifactStore, () => new PlanCommand().Execute(null!, new PlanSettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken) ||
+                !await RunCommandPhaseAsync(ticket, RunPhase.Build, stateStore, artifactStore, () => new BuildCommand().Execute(null!, new BuildSettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken) ||
+                !await RunReviewAsync(ticket, stateStore, artifactStore, cancellationToken) ||
+                !await RunCommandPhaseAsync(ticket, RunPhase.Verify, stateStore, artifactStore, () => new VerifyCommand().Execute(null!, new VerifySettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken) ||
+                !await RunShipAsync(ticket, stateStore, artifactStore, cancellationToken) ||
+                !await RunCommandPhaseAsync(ticket, RunPhase.Learn, stateStore, artifactStore, () => new LearnCommand().Execute(null!, new LearnSettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken))
             {
                 return;
             }
@@ -45,12 +63,22 @@ internal sealed class TicketPipeline
         catch (Exception ex)
         {
             _logger.LogError(ex, "Dashboard pipeline failed for ticket {TicketId}", ticket.Id);
-            await MarkRunFailedAsync(ticket, cancellationToken);
+            var services = new ServiceCollection();
+            services.AddLogging();
+            DashboardServiceRegistrar.AddFactoryServices(services, _paths, new RepoContext(ticket.Repo), _config);
+            using var sp = services.BuildServiceProvider();
+            var stateStore = sp.GetRequiredService<IStateStore>();
+            await MarkRunFailedAsync(ticket, stateStore, cancellationToken);
             ticket.FailPhase(ticket.Detail().Current.Phase, ex.Message);
+        }
+        finally
+        {
+            ServiceProviderHolder.Provider = previousProvider;
+            _gate.Release();
         }
     }
 
-    private async Task<bool> RunSpecAsync(TicketJob ticket, CancellationToken cancellationToken)
+    private async Task<bool> RunSpecAsync(TicketJob ticket, IStateStore stateStore, IArtifactStore artifactStore, CancellationToken cancellationToken)
     {
         const string phaseName = "Spec";
         ticket.BeginPhase(phaseName);
@@ -65,22 +93,22 @@ internal sealed class TicketPipeline
 
         if (exitCode != 0)
         {
-            return await FailPhaseAsync(ticket, phaseName, $"Spec terminó con código {exitCode}.", cancellationToken);
+            return await FailPhaseAsync(ticket, stateStore, phaseName, $"Spec terminó con código {exitCode}.", cancellationToken);
         }
 
-        var run = await FindRunAsync(ticket, cancellationToken);
+        var run = await FindRunAsync(ticket, stateStore, cancellationToken);
         ticket.SetRunId(run.Id);
-        await _stateStore.UpdateRunAsync(run with { Status = RunStatus.Running }, cancellationToken);
+        await stateStore.UpdateRunAsync(run with { Status = RunStatus.Running }, cancellationToken);
 
-        return await CompletePhaseAsync(ticket, RunPhase.Spec, stopwatch, cancellationToken);
+        return await CompletePhaseAsync(ticket, stateStore, artifactStore, RunPhase.Spec, stopwatch, cancellationToken);
     }
 
-    private async Task<bool> RunReviewAsync(TicketJob ticket, CancellationToken cancellationToken)
+    private async Task<bool> RunReviewAsync(TicketJob ticket, IStateStore stateStore, IArtifactStore artifactStore, CancellationToken cancellationToken)
     {
         string? inputPath = null;
         if (ticket.Offline)
         {
-            inputPath = await _artifactStore.SaveAsync(
+            inputPath = await artifactStore.SaveAsync(
                 RequireRunId(ticket),
                 "review",
                 ".dashboard-no-findings.json",
@@ -91,6 +119,8 @@ internal sealed class TicketPipeline
         return await RunCommandPhaseAsync(
             ticket,
             RunPhase.Review,
+            stateStore,
+            artifactStore,
             () => new ReviewCommand().Execute(null!, new ReviewSettings
             {
                 FeatureId = ticket.Id,
@@ -100,16 +130,18 @@ internal sealed class TicketPipeline
             cancellationToken);
     }
 
-    private async Task<bool> RunShipAsync(TicketJob ticket, CancellationToken cancellationToken)
+    private async Task<bool> RunShipAsync(TicketJob ticket, IStateStore stateStore, IArtifactStore artifactStore, CancellationToken cancellationToken)
     {
         if (ticket.Offline)
         {
-            await _artifactStore.SaveAsync(RequireRunId(ticket), "ship", "qa-notes.md", string.Empty, cancellationToken);
+            await artifactStore.SaveAsync(RequireRunId(ticket), "ship", "qa-notes.md", string.Empty, cancellationToken);
         }
 
         return await RunCommandPhaseAsync(
             ticket,
             RunPhase.Ship,
+            stateStore,
+            artifactStore,
             () => new ShipCommand().Execute(null!, new ShipSettings { FeatureId = ticket.Id, Offline = ticket.Offline }),
             cancellationToken);
     }
@@ -117,6 +149,8 @@ internal sealed class TicketPipeline
     private async Task<bool> RunCommandPhaseAsync(
         TicketJob ticket,
         RunPhase phase,
+        IStateStore stateStore,
+        IArtifactStore artifactStore,
         Func<int> command,
         CancellationToken cancellationToken)
     {
@@ -127,27 +161,29 @@ internal sealed class TicketPipeline
 
         if (exitCode != 0)
         {
-            return await FailPhaseAsync(ticket, phaseName, $"{phaseName} terminó con código {exitCode}.", cancellationToken);
+            return await FailPhaseAsync(ticket, stateStore, phaseName, $"{phaseName} terminó con código {exitCode}.", cancellationToken);
         }
 
-        return await CompletePhaseAsync(ticket, phase, stopwatch, cancellationToken);
+        return await CompletePhaseAsync(ticket, stateStore, artifactStore, phase, stopwatch, cancellationToken);
     }
 
     private async Task<bool> CompletePhaseAsync(
         TicketJob ticket,
+        IStateStore stateStore,
+        IArtifactStore artifactStore,
         RunPhase phase,
         Stopwatch stopwatch,
         CancellationToken cancellationToken)
     {
         stopwatch.Stop();
         var runId = RequireRunId(ticket);
-        var result = await _stateStore.GetPhaseResultAsync(runId, phase, cancellationToken);
+        var result = await stateStore.GetPhaseResultAsync(runId, phase, cancellationToken);
         if (result is { Success: false })
         {
-            return await FailPhaseAsync(ticket, phase.ToString(), result.ErrorMessage ?? $"{phase} falló.", cancellationToken);
+            return await FailPhaseAsync(ticket, stateStore, phase.ToString(), result.ErrorMessage ?? $"{phase} falló.", cancellationToken);
         }
 
-        var files = await _publisher.PublishAsync(ticket.Id, runId, phase, cancellationToken);
+        var files = await _publisher.PublishAsync(ticket.Id, runId, phase, ticket.Repo, cancellationToken);
         var duration = result?.Duration ?? stopwatch.Elapsed;
         ticket.CompletePhase(phase.ToString(), Math.Max(0, (long)duration.TotalMilliseconds), files);
         return true;
@@ -155,32 +191,33 @@ internal sealed class TicketPipeline
 
     private async Task<bool> FailPhaseAsync(
         TicketJob ticket,
+        IStateStore stateStore,
         string phase,
         string error,
         CancellationToken cancellationToken)
     {
-        await MarkRunFailedAsync(ticket, cancellationToken);
+        await MarkRunFailedAsync(ticket, stateStore, cancellationToken);
         ticket.FailPhase(phase, error);
         return false;
     }
 
-    private async Task<Run> FindRunAsync(TicketJob ticket, CancellationToken cancellationToken)
+    private async Task<Run> FindRunAsync(TicketJob ticket, IStateStore stateStore, CancellationToken cancellationToken)
     {
-        var run = (await _stateStore.GetRunsAsync(ticket.Id, ct: cancellationToken)).FirstOrDefault();
+        var run = (await stateStore.GetRunsAsync(ticket.Id, ct: cancellationToken)).FirstOrDefault();
         return run ?? throw new InvalidOperationException($"No se creó un run para {ticket.Id}.");
     }
 
-    private async Task MarkRunFailedAsync(TicketJob ticket, CancellationToken cancellationToken)
+    private async Task MarkRunFailedAsync(TicketJob ticket, IStateStore stateStore, CancellationToken cancellationToken)
     {
         if (ticket.RunId is not { } runId)
         {
             return;
         }
 
-        var run = await _stateStore.GetRunAsync(runId, cancellationToken);
+        var run = await stateStore.GetRunAsync(runId, cancellationToken);
         if (run is not null)
         {
-            await _stateStore.UpdateRunAsync(run with { Status = RunStatus.Failed, CompletedAt = DateTime.UtcNow }, cancellationToken);
+            await stateStore.UpdateRunAsync(run with { Status = RunStatus.Failed, CompletedAt = DateTime.UtcNow }, cancellationToken);
         }
     }
 
@@ -197,9 +234,9 @@ internal sealed class ArtifactPublisher
         _paths = paths;
     }
 
-    public Task<IReadOnlyList<string>> PublishAsync(string ticketId, string runId, RunPhase phase, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<string>> PublishAsync(string ticketId, string runId, RunPhase phase, string repoPath, CancellationToken cancellationToken)
     {
-        var sourceDirectory = Path.Combine(_paths.RunsDirectory, runId, phase.ToString().ToLowerInvariant());
+        var sourceDirectory = Path.Combine(repoPath, "docs", "factory", runId, phase.ToString().ToLowerInvariant());
         var targetDirectory = _paths.GetTicketDirectory(ticketId);
         Directory.CreateDirectory(targetDirectory);
 
