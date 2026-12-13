@@ -1,0 +1,10 @@
+Fase 8, tarea j1 — Modo "solo lectura" (parte 1 de 2: núcleo + CLI). Repo seniority-factory (.NET). Podés tocar src/ (MENOS src/Factory.Dashboard) y tests/. Tarea directa: NO explores de más, andá a estos archivos y escribí los cambios ya.
+
+1) src/Factory.Core/RepoContext.cs: el record pasa a `RepoContext(string RepoPath, bool ReadOnly = false)`. FromArgs además detecta y saca de args el flag `--read-only` (sin valor) y lo pone en ReadOnly.
+2) src/Factory.Git/GitService.cs (o archivo nuevo en src/Factory.Git): clase `ReadOnlyGitService : IGitService` que envuelve otro IGitService: IsRepositoryAsync, GetDiffAsync y HasUncommittedChangesAsync delegan; CommitAsync, PushBranchAsync y CreateBranchAsync NO hacen nada en el disco (loguean/devuelven "" o el nombre de la rama) — no deben correr git.
+3) src/Factory.CLI/Program.cs: si repo.ReadOnly: registrar `new ReadOnlyGitService(new GitService(repo.RepoPath))` y el FileArtifactStore en `Path.Combine(dataPath, "runs")` (dentro de seniority-factory, NO en la carpeta del proyecto). Si no es ReadOnly, queda como está.
+4) src/Factory.Orchestration/PhaseRunners/BuildPhaseRunner.cs: si `_repo.ReadOnly`, no ejecutar tareas que escriban: devolver un PhaseResult exitoso con un artefacto "proposed.md" que liste las tareas y archivos que se habrían modificado (guardarlo con el IArtifactStore, fase build).
+5) Tests en tests/Factory.Core.Tests (o el proyecto de tests que corresponda, mismo estilo xUnit): (a) FromArgs con ["--read-only","status"] => ReadOnly=true y args queda ["status"]; (b) ReadOnlyGitService: CommitAsync/PushBranchAsync/CreateBranchAsync no llaman al servicio interno (usá un fake simple que cuente llamadas); (c) BuildPhaseRunner en ReadOnly sobre una carpeta temporal con un archivo: el hash de todos los archivos de la carpeta es igual antes y después.
+
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p8j1 (0 errores) y dotnet test Factory.sln --artifacts-path .artifacts/p8j1 (todo verde). NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

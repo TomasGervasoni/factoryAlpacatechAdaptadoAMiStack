@@ -15,3 +15,6 @@ __pycache__/
 logs/agents/*.out
 .artifacts/
 design/stitch/*.zip
+
+# Copias de artefactos que publica el panel
+docs/factory/
