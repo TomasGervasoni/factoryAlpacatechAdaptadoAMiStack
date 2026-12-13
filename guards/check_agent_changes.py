@@ -14,8 +14,9 @@ from typing import List, Set, Tuple
 def run_cmd(cmd: List[str]) -> Tuple[int, str, str]:
     """Run command and return (exit_code, stdout, stderr)."""
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
-        return result.returncode, result.stdout, result.stderr
+        # UTF-8 explícito: en Windows el default (cp1252) rompe con emojis/acentos en el diff.
+        result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+        return result.returncode, result.stdout or "", result.stderr or ""
     except subprocess.TimeoutExpired:
         return -1, "", "timeout"
     except Exception as e:
