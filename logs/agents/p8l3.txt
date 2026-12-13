@@ -1,0 +1,9 @@
+Fase 8, tarea l3 — --repo parte 3 de 3: los agentes builder solo escriben DENTRO de la carpeta del proyecto. Repo seniority-factory (.NET). Tarea directa: NO explores, andá a estos archivos y escribí los cambios ya.
+
+1) src/Factory.Core/RepoContext.cs: agregar método `public bool Contains(string path)`: resuelve `Path.GetFullPath(Path.Combine(RepoPath, path))` (sirve para rutas relativas y absolutas) y devuelve true solo si es RepoPath mismo o empieza con RepoPath + Path.DirectorySeparatorChar (comparación OrdinalIgnoreCase). Así "../x", "C:\otra\x" y "C:\repo2\x" (cuando RepoPath es C:\repo) dan false.
+2) src/Factory.Orchestration/PhaseRunners/BuildPhaseRunner.cs: agregar parámetro opcional al final del constructor `RepoContext? repo = null` (si es null usar `new RepoContext(Directory.GetCurrentDirectory())`). En el bucle, ANTES del chequeo de policy (línea ~65): si algún archivo de task.Files no cumple `_repo.Contains(f)`, devolver `new TaskResult(task.Id, false, $"Archivo fuera de la carpeta del proyecto: {f}", Array.Empty<string>())`. Si Factory.Orchestration no referencia Factory.Core, agregá la ProjectReference.
+3) Tests: crear tests/Factory.Core.Tests/RepoContextTests.cs (xUnit, igual estilo que los otros tests de esa carpeta) con estos casos de Contains usando una carpeta temporal real como RepoPath: "src/a.cs" => true; "../fuera.cs" => false; ruta absoluta de otra carpeta temporal => false; carpeta hermana con el mismo prefijo (RepoPath + "2") => false.
+
+NO toques src/Factory.Dashboard.
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p8l3 (0 errores) y dotnet test Factory.sln --artifacts-path .artifacts/p8l3 (todo verde). NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

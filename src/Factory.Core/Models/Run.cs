@@ -35,7 +35,8 @@ public record Run(
     string? VerifyPath,
     string? ShipPath,
     string? LearnPath,
-    Dictionary<string, object> Metadata
+    Dictionary<string, object> Metadata,
+    string? RepoPath = null
 );
 
 public record PhaseResult(

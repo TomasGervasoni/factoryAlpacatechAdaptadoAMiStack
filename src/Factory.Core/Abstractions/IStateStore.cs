@@ -4,7 +4,7 @@ using Factory.Core.Models;
 
 public interface IStateStore
 {
-    Task<Run> CreateRunAsync(string featureId, CancellationToken ct = default);
+    Task<Run> CreateRunAsync(string featureId, string? repoPath = null, CancellationToken ct = default);
     Task<Run?> GetRunAsync(string runId, CancellationToken ct = default);
     Task<Run> UpdateRunAsync(Run run, CancellationToken ct = default);
     Task<IReadOnlyList<Run>> GetRunsAsync(string? featureId = null, RunStatus? status = null, CancellationToken ct = default);

@@ -37,14 +37,42 @@ public class SqliteStateStore : IStateStore
                 verify_path TEXT,
                 ship_path TEXT,
                 learn_path TEXT,
-                metadata TEXT
+                metadata TEXT,
+                repo_path TEXT
             );
             CREATE INDEX IF NOT EXISTS idx_runs_feature ON runs(feature_id);
             CREATE INDEX IF NOT EXISTS idx_runs_status ON runs(status);";
         cmd.ExecuteNonQuery();
+
+        // Migration: add repo_path column if it doesn't exist
+        EnsureRepoPathColumn(connection);
     }
 
-    public async Task<Run> CreateRunAsync(string featureId, CancellationToken ct = default)
+    private void EnsureRepoPathColumn(SqliteConnection connection)
+    {
+        var checkCmd = connection.CreateCommand();
+        checkCmd.CommandText = "PRAGMA table_info(runs)";
+        using var reader = checkCmd.ExecuteReader();
+        bool hasRepoPath = false;
+        while (reader.Read())
+        {
+            if (reader.GetString(1) == "repo_path")
+            {
+                hasRepoPath = true;
+                break;
+            }
+        }
+        reader.Close();
+
+        if (!hasRepoPath)
+        {
+            var alterCmd = connection.CreateCommand();
+            alterCmd.CommandText = "ALTER TABLE runs ADD COLUMN repo_path TEXT";
+            alterCmd.ExecuteNonQuery();
+        }
+    }
+
+    public async Task<Run> CreateRunAsync(string featureId, string? repoPath = null, CancellationToken ct = default)
     {
         var run = new Run(
             Id: Guid.NewGuid().ToString("N")[..12],
@@ -59,15 +87,16 @@ public class SqliteStateStore : IStateStore
             VerifyPath: null,
             ShipPath: null,
             LearnPath: null,
-            Metadata: new Dictionary<string, object>()
+            Metadata: new Dictionary<string, object>(),
+            RepoPath: repoPath
         );
 
         using var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync(ct);
 
         var sql = @"
-            INSERT INTO runs (id, feature_id, current_phase, status, started_at, completed_at, spec_path, plan_path, review_path, verify_path, ship_path, learn_path, metadata)
-            VALUES (@id, @feature_id, @current_phase, @status, @started_at, @completed_at, @spec_path, @plan_path, @review_path, @verify_path, @ship_path, @learn_path, @metadata)";
+            INSERT INTO runs (id, feature_id, current_phase, status, started_at, completed_at, spec_path, plan_path, review_path, verify_path, ship_path, learn_path, metadata, repo_path)
+            VALUES (@id, @feature_id, @current_phase, @status, @started_at, @completed_at, @spec_path, @plan_path, @review_path, @verify_path, @ship_path, @learn_path, @metadata, @repo_path)";
 
         using var cmd = connection.CreateCommand();
         cmd.CommandText = sql;
@@ -84,6 +113,7 @@ public class SqliteStateStore : IStateStore
         cmd.Parameters.AddWithValue("@ship_path", DBNull.Value);
         cmd.Parameters.AddWithValue("@learn_path", DBNull.Value);
         cmd.Parameters.AddWithValue("@metadata", JsonSerializer.Serialize(run.Metadata, _jsonOptions));
+        cmd.Parameters.AddWithValue("@repo_path", run.RepoPath ?? (object)DBNull.Value);
         await cmd.ExecuteNonQueryAsync(ct);
 
         return run;
@@ -118,7 +148,8 @@ public class SqliteStateStore : IStateStore
                 verify_path = @verify_path,
                 ship_path = @ship_path,
                 learn_path = @learn_path,
-                metadata = @metadata
+                metadata = @metadata,
+                repo_path = @repo_path
             WHERE id = @id";
 
         using var cmd = connection.CreateCommand();
@@ -134,6 +165,7 @@ public class SqliteStateStore : IStateStore
         cmd.Parameters.AddWithValue("@ship_path", run.ShipPath ?? (object)DBNull.Value);
         cmd.Parameters.AddWithValue("@learn_path", run.LearnPath ?? (object)DBNull.Value);
         cmd.Parameters.AddWithValue("@metadata", JsonSerializer.Serialize(run.Metadata, _jsonOptions));
+        cmd.Parameters.AddWithValue("@repo_path", run.RepoPath ?? (object)DBNull.Value);
         await cmd.ExecuteNonQueryAsync(ct);
 
         return run;
@@ -237,7 +269,8 @@ public class SqliteStateStore : IStateStore
             VerifyPath: row.verify_path,
             ShipPath: row.ship_path,
             LearnPath: row.learn_path,
-            Metadata: JsonSerializer.Deserialize<Dictionary<string, object>>(row.metadata, _jsonOptions) ?? new Dictionary<string, object>()
+            Metadata: JsonSerializer.Deserialize<Dictionary<string, object>>(row.metadata, _jsonOptions) ?? new Dictionary<string, object>(),
+            RepoPath: row.repo_path
         );
     }
 }

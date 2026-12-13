@@ -1,7 +1,9 @@
 namespace Factory.CLI.Commands;
 
 using System.ComponentModel;
+using System.IO;
 
+using Factory.Core;
 using Factory.Core.Abstractions;
 using Factory.Core.Models;
 using Factory.Core.Services;
@@ -34,12 +36,26 @@ public sealed class ResumeCommand : BaseCommand<ResumeSettings>
             using var scope = _services.CreateScope();
             var stateStore = scope.ServiceProvider.GetRequiredService<IStateStore>();
             var pipelineEngine = scope.ServiceProvider.GetRequiredService<PipelineEngine>();
+            var repoContext = scope.ServiceProvider.GetRequiredService<RepoContext>();
 
             var run = stateStore.GetRunAsync(settings.RunId).GetAwaiter().GetResult();
             if (run == null)
             {
                 AnsiConsole.MarkupLine($"[red]✗[/] Run {settings.RunId} not found");
                 return 1;
+            }
+
+            // Check if run belongs to a different repo
+            if (run.RepoPath != null)
+            {
+                var runRepoPath = Path.GetFullPath(run.RepoPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).ToLowerInvariant();
+                var currentRepoPath = Path.GetFullPath(repoContext.RepoPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).ToLowerInvariant();
+                
+                if (!string.Equals(runRepoPath, currentRepoPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    AnsiConsole.MarkupLine($"[red]✗[/] Este run es de la carpeta {run.RepoPath}. Usá: factory --repo \"{run.RepoPath}\" resume {settings.RunId}");
+                    return 1;
+                }
             }
 
             if (run.Status == RunStatus.Completed)

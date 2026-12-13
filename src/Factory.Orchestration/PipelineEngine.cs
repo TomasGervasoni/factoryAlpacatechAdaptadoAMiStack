@@ -1,5 +1,6 @@
 namespace Factory.Orchestration;
 
+using Factory.Core;
 using Factory.Core.Abstractions;
 using Factory.Core.Models;
 using Factory.Core.Services;
@@ -13,6 +14,7 @@ public class PipelineEngine
     private readonly IModelRouter _modelRouter;
     private readonly ILogger<PipelineEngine> _logger;
     private readonly IPhaseRunner[] _phaseRunners;
+    private readonly RepoContext _repoContext;
 
     public PipelineEngine(
         IStateStore stateStore,
@@ -20,7 +22,8 @@ public class PipelineEngine
         IPolicyEngine policyEngine,
         IModelRouter modelRouter,
         ILogger<PipelineEngine> logger,
-        IEnumerable<IPhaseRunner> phaseRunners)
+        IEnumerable<IPhaseRunner> phaseRunners,
+        RepoContext repoContext)
     {
         _stateStore = stateStore;
         _artifactStore = artifactStore;
@@ -28,11 +31,12 @@ public class PipelineEngine
         _modelRouter = modelRouter;
         _logger = logger;
         _phaseRunners = phaseRunners.OrderBy(r => r.Phase).ToArray();
+        _repoContext = repoContext;
     }
 
     public async Task<Run> ExecuteAsync(string featureId, RunPhase startPhase = RunPhase.Spec, RunPhase? endPhase = null, CancellationToken ct = default)
     {
-        var run = await _stateStore.CreateRunAsync(featureId, ct);
+        var run = await _stateStore.CreateRunAsync(featureId, _repoContext.RepoPath, ct);
         _logger.LogInformation("Started run {RunId} for feature {FeatureId}", run.Id, featureId);
 
         try

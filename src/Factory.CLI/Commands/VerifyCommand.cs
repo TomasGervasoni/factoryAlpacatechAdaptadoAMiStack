@@ -2,6 +2,7 @@ namespace Factory.CLI.Commands;
 
 using System.ComponentModel;
 
+using Factory.Core;
 using Factory.Core.Abstractions;
 using Factory.Core.Models;
 using Factory.Core.Services;
@@ -73,7 +74,8 @@ public sealed class VerifyCommand : BaseCommand<VerifySettings>
             }
 
             // Create and run verify phase
-            var verifyRunner = new VerifyPhaseRunner(artifactStore, loggerFactory.CreateLogger<VerifyPhaseRunner>());
+            var repoContext = scope.ServiceProvider.GetRequiredService<RepoContext>();
+            var verifyRunner = new VerifyPhaseRunner(artifactStore, loggerFactory.CreateLogger<VerifyPhaseRunner>(), repoContext);
             var result = verifyRunner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
 
             // Save test-results.json and gaps.json as files

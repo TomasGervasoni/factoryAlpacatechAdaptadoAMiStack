@@ -3,6 +3,7 @@ namespace Factory.CLI.Commands;
 using System.ComponentModel;
 
 using Factory.Agents;
+using Factory.Core;
 using Factory.Core.Abstractions;
 using Factory.Core.Models;
 using Factory.Core.Services;
@@ -63,6 +64,7 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
             var policyEngine = scope.ServiceProvider.GetRequiredService<IPolicyEngine>();
             var gitService = scope.ServiceProvider.GetRequiredService<IGitService>();
             var loggerFactory = scope.ServiceProvider.GetRequiredService<ILoggerFactory>();
+            var repoContext = scope.ServiceProvider.GetRequiredService<RepoContext>();
 
             // Handle reset
             if (settings.Reset)
@@ -76,7 +78,7 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
             
             if (run == null)
             {
-                run = stateStore.CreateRunAsync(DemoFeatureId).GetAwaiter().GetResult();
+                run = stateStore.CreateRunAsync(DemoFeatureId, repoContext.RepoPath).GetAwaiter().GetResult();
                 AnsiConsole.MarkupLine($"[green]✓[/] Created demo run: {run.Id}");
             }
             else
@@ -91,7 +93,7 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
                 (RunPhase.Plan, "Plan", () => RunPlanPhase(run, artifactStore, modelRouter, loggerFactory, offline)),
                 (RunPhase.Build, "Build", () => RunBuildPhase(run, artifactStore, modelRouter, policyEngine, loggerFactory, offline)),
                 (RunPhase.Review, "Review", () => RunReviewPhase(run, artifactStore, modelRouter, policyEngine, loggerFactory, offline)),
-                (RunPhase.Verify, "Verify", () => RunVerifyPhase(run, artifactStore, loggerFactory, offline)),
+                (RunPhase.Verify, "Verify", () => RunVerifyPhase(run, artifactStore, loggerFactory, offline, repoContext)),
                 (RunPhase.Ship, "Ship", () => RunShipPhase(run, artifactStore, gitService, modelRouter, loggerFactory, offline)),
                 (RunPhase.Learn, "Learn", () => RunLearnPhase(run, artifactStore, modelRouter, loggerFactory, offline)),
             };
@@ -335,9 +337,9 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
         }
     }
 
-    private PhaseResult RunVerifyPhase(Run run, IArtifactStore artifactStore, ILoggerFactory loggerFactory, bool offline)
+    private PhaseResult RunVerifyPhase(Run run, IArtifactStore artifactStore, ILoggerFactory loggerFactory, bool offline, RepoContext repoContext)
     {
-        var runner = new VerifyPhaseRunner(artifactStore, loggerFactory.CreateLogger<VerifyPhaseRunner>());
+        var runner = new VerifyPhaseRunner(artifactStore, loggerFactory.CreateLogger<VerifyPhaseRunner>(), repoContext);
         var result = runner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
 
         // Save test-results.json and gaps.json

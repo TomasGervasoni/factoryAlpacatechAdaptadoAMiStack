@@ -19,7 +19,16 @@ using Spectre.Console.Cli;
 
 // Parse --repo before Spectre.Console.Cli sees it
 var argsArray = args;
-var repo = RepoContext.FromArgs(ref argsArray);
+RepoContext repo;
+try
+{
+    repo = RepoContext.FromArgs(ref argsArray);
+}
+catch (ArgumentException ex)
+{
+    Console.Error.WriteLine(ex.Message);
+    return 1;
+}
 
 var builder = Host.CreateApplicationBuilder(argsArray);
 

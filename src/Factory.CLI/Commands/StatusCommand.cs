@@ -1,7 +1,9 @@
 namespace Factory.CLI.Commands;
 
 using System.ComponentModel;
+using System.IO;
 
+using Factory.Core;
 using Factory.Core.Abstractions;
 using Factory.Core.Models;
 using Factory.Core.Services;
@@ -29,6 +31,7 @@ public sealed class StatusCommand : BaseCommand<StatusSettings>
         {
             using var scope = _services.CreateScope();
             var stateStore = scope.ServiceProvider.GetRequiredService<IStateStore>();
+            var repoContext = scope.ServiceProvider.GetRequiredService<RepoContext>();
 
             var runs = stateStore.GetRunsAsync(settings.FeatureId).GetAwaiter().GetResult();
 
@@ -49,6 +52,7 @@ public sealed class StatusCommand : BaseCommand<StatusSettings>
             table.AddColumn("Status");
             table.AddColumn("Started");
             table.AddColumn("Completed");
+            table.AddColumn("Repo Path");
 
             foreach (var run in runs)
             {
@@ -64,7 +68,8 @@ public sealed class StatusCommand : BaseCommand<StatusSettings>
                     $"[{phaseColor}]{run.CurrentPhase}[/]",
                     $"[{statusColor}]{run.Status}[/]",
                     run.StartedAt.ToString("yyyy-MM-dd HH:mm:ss"),
-                    run.CompletedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "-");
+                    run.CompletedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "-",
+                    run.RepoPath ?? "-");
             }
 
             AnsiConsole.Write(table);
@@ -77,6 +82,7 @@ public sealed class StatusCommand : BaseCommand<StatusSettings>
                 AnsiConsole.MarkupLine($"  Run ID: {latestRun.Id}");
                 AnsiConsole.MarkupLine($"  Current phase: {latestRun.CurrentPhase}");
                 AnsiConsole.MarkupLine($"  Status: {latestRun.Status}");
+                AnsiConsole.MarkupLine($"  Repo Path: {latestRun.RepoPath ?? "(not set)"}");
                 
                 if (latestRun.Status == RunStatus.Failed)
                 {

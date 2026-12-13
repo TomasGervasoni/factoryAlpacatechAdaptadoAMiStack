@@ -3,6 +3,7 @@ namespace Factory.CLI.Commands;
 using System.ComponentModel;
 
 using Factory.Agents;
+using Factory.Core;
 using Factory.Core.Abstractions;
 using Factory.Core.Models;
 using Factory.Core.Services;
@@ -52,9 +53,10 @@ public sealed class SpecCommand : BaseCommand<SpecSettings>
             var modelRouter = scope.ServiceProvider.GetService<IModelRouter>();
             var policyEngine = scope.ServiceProvider.GetRequiredService<IPolicyEngine>();
             var loggerFactory = scope.ServiceProvider.GetRequiredService<ILoggerFactory>();
+            var repoContext = scope.ServiceProvider.GetRequiredService<RepoContext>();
 
             // Create run
-            var run = stateStore.CreateRunAsync(featureId).GetAwaiter().GetResult();
+            var run = stateStore.CreateRunAsync(featureId, repoContext.RepoPath).GetAwaiter().GetResult();
             AnsiConsole.MarkupLine($"[green]✓[/] Created run: {run.Id}");
 
             // Create spec agent
