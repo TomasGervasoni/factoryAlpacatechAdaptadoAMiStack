@@ -1,0 +1,17 @@
+Fase 9, tarea b — Prompts desde archivo. Repo seniority-factory (.NET, xUnit). Podés tocar src/ y tests/. Tarea directa: NO explores de más, andá a estos archivos y escribí los cambios ya. Hacé TDD: primero los tests, verlos fallar, después el código.
+
+1) Crear src/Factory.Core/Services/PromptLibrary.cs:
+   public sealed class PromptLibrary
+   - ctor PromptLibrary(string promptsRoot); propiedad pública string Root.
+   - string Load(string relativePath): lee Path.Combine(Root, relativePath) y devuelve su texto; si no existe devuelve "" (nunca tira excepción).
+   - static string FindRoot(string startDir): sube carpetas desde startDir hasta encontrar una que tenga el archivo Factory.sln y devuelve Path.Combine(esaCarpeta, "prompts"); si llega a la raíz sin encontrarla devuelve Path.Combine(startDir, "prompts").
+2) Registrar singleton en src/Factory.CLI/Program.cs y en AddFactoryServices de src/Factory.Dashboard/Program.cs:
+   new PromptLibrary(config["Factory:PromptsPath"] ?? PromptLibrary.FindRoot(AppContext.BaseDirectory))
+   (usá la variable de configuración que ya existe en cada archivo).
+3) src/Factory.Agents/ModelRouterAgent.cs, BuildSystemPrompt: si context tiene la clave "system_prompt" con un string no vacío, devolver ese texto + "\n\n" + la línea que ya arma hoy (feature/run). Si no, igual que hoy.
+4) Tests:
+   tests/Factory.Core.Tests/PromptLibraryTests.cs: Load_ReturnsFileContent; Load_MissingFile_ReturnsEmpty; FindRoot_FindsFolderWithSln (carpeta temporal con Factory.sln vacío y subcarpeta a/b; FindRoot desde a/b devuelve <temp>/prompts).
+   tests/Factory.Agents.Tests/ModelRouterAgentSystemPromptTests.cs: SystemPrompt_UsesContextSystemPrompt (fake IModelRouter que guarda el systemPrompt recibido; context con "system_prompt"="REGLAS X" y "feature_id"="F1"; el systemPrompt contiene "REGLAS X" y "F1"); SystemPrompt_WithoutKey_KeepsOldBehavior.
+
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p9b (0 errores) y dotnet test Factory.sln --artifacts-path .artifacts/p9b (todo verde). NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

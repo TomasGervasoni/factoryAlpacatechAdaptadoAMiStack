@@ -1,5 +1,18 @@
-Fase 9, tarea c — Verify de los controles. Repo seniority-factory. SOLO podés crear/editar archivos en guards/.
-Escribí guards/test_check_agent_changes.py (unittest, sin dependencias) que cree repos git temporales (tempfile) y pruebe guards/check_agent_changes.py con subprocess, un caso que FALLA y uno que PASA por regla:
-1) archivo fuera de --allow; 2) test borrado o desactivado (Skip=, [Ignore], pytest.mark.skip); 3) secreto en el diff (ej. "nvapi-" + 20 letras, "ghp_" + 36); 4) commit nuevo respecto de --base; 5) archivo protegido (policies/, .github/, .env, guards/); 6) TreatWarningsAsErrors en false.
-Si una regla no funciona, arreglá check_agent_changes.py. Corré: python -m unittest discover -s guards -v
-NO hagas commit. Al final imprimí: VEREDICTO: OK|FALLA, evidencia: (N tests pasados/fallidos), EXIT <código>.
+Fase 9, tarea c — Que el pedido del ticket llegue a la IA. Repo seniority-factory (.NET, xUnit). Podés tocar src/ (MENOS src/Factory.Dashboard) y tests/. Hoy SpecPhaseRunner solo le manda a la IA el feature id: el título y la descripción se pierden. Tarea directa: NO explores de más. TDD: tests primero.
+
+Ya existe PromptLibrary (src/Factory.Core/Services/PromptLibrary.cs, singleton en DI) con string Load(string relativePath) que devuelve "" si no existe el archivo. ModelRouterAgent usa context["system_prompt"] como system prompt si viene.
+
+1) src/Factory.CLI/Commands/SpecCommand.cs, clase SpecSettings: agregar
+   [CommandOption("--description")] public string? Description { get; set; }
+   [CommandOption("--mode")] public string Mode { get; set; } = "medida";
+2) SpecCommand.Execute: después de crear el run y ANTES de ejecutar la fase spec, guardar en el Metadata del run (es un record: usá `run = run with { Metadata = new Dictionary<string, object>(run.Metadata) { ["title"] = title, ["description"] = settings.Description ?? "", ["mode"] = settings.Mode } }`) y persistirlo con stateStore.UpdateRunAsync si hace falta para que el runner lo reciba.
+3) src/Factory.Orchestration/PhaseRunners/SpecPhaseRunner.cs: inyectar PromptLibrary por constructor (actualizá su registro en DI si se crea a mano). Al armar el prompt, agregar al principio un bloque:
+   "Ticket: <feature_id>\nTítulo: <title>\nModo: <mode>\nPedido del cliente:\n<description>\n\n" (si description está vacía, omitir las líneas "Pedido del cliente"). Valores leídos de run.Metadata con GetValueOrDefault (si falta "title" usar el feature id).
+   Y poner context["system_prompt"] = _prompts.Load("spec/system.md").
+4) Tests en tests/Factory.Core.Tests/SpecPromptTests.cs (si SpecPhaseRunner no es accesible desde ese proyecto, agregá la referencia al csproj de Orchestration): fake IAgent que guarda el prompt y el context recibidos en ExecuteStructuredAsync y devuelve una salida mínima válida; fake IArtifactStore que no escribe a disco.
+   - Prompt_IncludesTitleAndDescription: Metadata title="Tienda online de ropa", description="pago con MercadoPago" → el prompt contiene ambos textos.
+   - Prompt_EmptyDescription_UsesTitleOnly: description="" → no lanza y contiene el título, y NO contiene "Pedido del cliente".
+   - Context_HasSpecSystemPrompt: PromptLibrary sobre carpeta temporal con spec/system.md = "SOY EL SPEC" → context["system_prompt"] == "SOY EL SPEC".
+
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p9c (0 errores) y dotnet test Factory.sln --artifacts-path .artifacts/p9c (todo verde). NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

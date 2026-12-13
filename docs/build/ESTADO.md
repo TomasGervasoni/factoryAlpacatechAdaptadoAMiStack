@@ -101,7 +101,10 @@ PRIORIDAD ALTA (usuario): controles guards/ en Python para agentes — p9a en cu
   7. Después: skeptic 3 de la factory Codex → Gemini/Nemotron en el código.
 - Al terminar todo: limpiar logs (*.out) y commit/push.
 - ✅ p8j1 verificado por Claude (build 0 errores, 79 tests verdes) y commiteado (415447d).
-- p8j2 partido en p8j2a (C#, allow 'src/Factory.Dashboard/**') y p8j2b (solo index.html, líneas exactas), en serie.
+- ✅ p8j2a + p8j2b (panel en solo lectura por defecto, interruptor "Permitir modificar archivos"): verificados, smoke 7/7 con carpeta intacta, commiteados.
+- 🛠️ Guard arreglado: leía git en cp1252 y se caía con emojis → ahora UTF-8 (30 tests del guard OK).
+- **Ahora: p9 según docs/superpowers/plans/2026-12-13-p9-diseno-plan.md** (p9a…p9l, prompts en logs/agents/p9*.txt). Después p8m → p8b → p8k.
+- Pendiente usuario: crear STITCH_API_KEY; decidir acceso remoto (recomendé Tailscale, opción A; necesita 10 min frente a la PC por permisos de admin).
 - Maqueta del panel p9-p12 (4 pantallas, aprobada por el usuario con los agregados "Aprobar diseño" y "PDF para el cliente"): https://claude.ai/artifact/Lte7CrKSKC5ZdEvRdJoiHk
 
 ## 💡 Próximo bloque (p9+, en charla de diseño con el usuario, 2026-12-13)

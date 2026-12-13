@@ -1,12 +1,14 @@
-Fase 9, tarea a — Controles en Python para agentes. Repo seniority-factory. SOLO creá archivos en guards/ (carpeta nueva). NO toques src/, tests/, Factory.sln, README ni .github/ (otro agente está trabajando ahí).
-Creá guards/check_agent_changes.py (Python 3 estándar, sin dependencias) que reciba --task <id> --allow <glob> [--allow ...] y revise los cambios de git del working tree (git status --porcelain y git diff, incluidos archivos nuevos sin trackear). Debe FALLAR (exit 1, mensaje claro en español por cada violación) si:
-1) se modificó/creó/borró un archivo fuera de los --allow;
-2) se borró un test o se desactivó (Skip=, [Ignore], #if false, comentado entero, pytest.mark.skip);
-3) aparecen secretos en el diff (claves tipo nvapi-, sk-, ghp_, AKIA, -----BEGIN PRIVATE KEY, api_key= con valor);
-4) hay commits nuevos respecto de --base <sha> o la rama tiene push nuevo (comparar HEAD con --base);
-5) se tocaron archivos protegidos siempre: policies/, guards/, .github/, *.props, configuración de opencode/codex/gemini, .env*, cualquier cosa de pagos/billing;
-6) se debilitó el build: TreatWarningsAsErrors en false, NoWarn nuevo, <Nullable>disable.
-Si todo está bien: exit 0 y "GUARD OK <task>".
-Creá guards/run_agent.sh: envoltorio que guarda HEAD, corre el comando del agente con timeout, y al terminar ejecuta check_agent_changes.py; si falla, NO revierte solo pero imprime "GUARD FALLA" bien visible.
-Tests: guards/test_check_agent_changes.py con unittest, que crea repos git temporales y prueba cada una de las 6 reglas (caso que falla y caso que pasa). Correlos: python -m unittest discover guards -v
-NO hagas commit ni push. Al final imprimí exactamente: VEREDICTO: OK|FALLA, una línea evidencia: (tests pasados/fallidos), y EXIT <código>.
+Fase 9, tarea a — Paleta gris oscuro en el panel. Repo seniority-factory. SOLO el archivo src/Factory.Dashboard/wwwroot/index.html (es grande: NO lo leas entero; usá ediciones chicas). Tarea directa: NO explores.
+
+1) En el bloque `:root` (líneas 8-42) cambiá SOLO los valores (no los nombres de variable):
+--bg-canvas: #1a1b1e; --bg-surface: #222326; --bg-elevated: #2a2b2f; --bg-hover: #2e3034; --bg-active: #33353a;
+--border-subtle: #303236; --border-strong: #404247;
+--text-primary: #ececee; --text-secondary: #b4b6bc; --text-muted: #9a9ca3;
+--accent-blue: #55575e; --accent-blue-soft: rgba(180, 182, 188, 0.14); --accent-blue-border: rgba(180, 182, 188, 0.42);
+Los colores de estado (--state-ok, --state-err, --state-fixer, --state-wait y sus -soft/-border) NO se tocan.
+2) Corré: grep -niE "#3b82f6|#2563eb|#1d4ed8|#60a5fa|#93c5fd|59, ?130, ?246|37, ?99, ?235" src/Factory.Dashboard/wwwroot/index.html
+   Cada resultado FUERA de :root reemplazalo por var(--accent-blue), var(--accent-blue-soft) o var(--accent-blue-border) según corresponda. Si un botón con fondo var(--accent-blue) tiene texto oscuro, ponele color #ffffff.
+3) Verificá (desde la raíz del repo):
+mkdir -p .artifacts/p9a && node -e "const s=require('fs').readFileSync('src/Factory.Dashboard/wwwroot/index.html','utf8');const js=[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');require('fs').writeFileSync('.artifacts/p9a/panel.js',js)" && node --check .artifacts/p9a/panel.js && echo JS OK
+y que el grep del paso 2 dé 0 líneas fuera de :root. NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.
