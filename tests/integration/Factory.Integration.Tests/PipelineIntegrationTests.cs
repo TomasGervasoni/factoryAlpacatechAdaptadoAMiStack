@@ -182,9 +182,9 @@ public class PipelineIntegrationTests
         // Phase 5: Verify
         var verifyCriteria = new CriteriaJson(featureId, new[]
         {
-            new AcceptanceCriterionJson("AC-01", "The system shall process successfully", "cmd /c echo pass", "Unit", 10),
-            new AcceptanceCriterionJson("AC-02", "The operation completes within 5 seconds", "cmd /c echo pass", "Performance", 10),
-            new AcceptanceCriterionJson("AC-03", "Errors are handled gracefully", "cmd /c echo pass", "Unit", 10)
+            new AcceptanceCriterionJson("AC-01", "The system shall process successfully", "echo pass", "Unit", 10),
+            new AcceptanceCriterionJson("AC-02", "The operation completes within 5 seconds", "echo pass", "Performance", 10),
+            new AcceptanceCriterionJson("AC-03", "Errors are handled gracefully", "echo pass", "Unit", 10)
         });
         var verifyCriteriaJson = JsonSerializer.Serialize(verifyCriteria, new JsonSerializerOptions { WriteIndented = true });
         await artifactStore.SaveAsync(runId, "spec", "criteria.json", verifyCriteriaJson, CancellationToken.None);
@@ -415,7 +415,7 @@ public class PipelineIntegrationTests
         // Verify phase
         var verifyCriteria = new CriteriaJson(featureId, new[]
         {
-            new AcceptanceCriterionJson("AC-01", "Test passes", "cmd /c echo pass", "Unit", 10)
+            new AcceptanceCriterionJson("AC-01", "Test passes", "echo pass", "Unit", 10)
         });
         var verifyCriteriaJson = JsonSerializer.Serialize(verifyCriteria, new JsonSerializerOptions { WriteIndented = true });
         await artifactStore.SaveAsync(runId, "spec", "criteria.json", verifyCriteriaJson, CancellationToken.None);
@@ -521,7 +521,7 @@ public class PipelineIntegrationTests
         await artifactStore.SaveAsync(runId, "review", "review.md", reviewMd, CancellationToken.None);
         await stateStore.SavePhaseResultAsync(runId, RunPhase.Review, new PhaseResult(true, "review.json", null, TimeSpan.FromSeconds(1), new()));
 
-        var verifyCriteria = new CriteriaJson(featureId, new[] { new AcceptanceCriterionJson("AC-01", "Test", "cmd /c echo pass", "Unit", 10) });
+        var verifyCriteria = new CriteriaJson(featureId, new[] { new AcceptanceCriterionJson("AC-01", "Test", "echo pass", "Unit", 10) });
         await artifactStore.SaveAsync(runId, "spec", "criteria.json", JsonSerializer.Serialize(verifyCriteria, new JsonSerializerOptions { WriteIndented = true }), CancellationToken.None);
         var verifyRunner = new VerifyPhaseRunner(artifactStore, loggerFactory.CreateLogger<VerifyPhaseRunner>());
         await stateStore.SavePhaseResultAsync(runId, RunPhase.Verify, await verifyRunner.ExecuteAsync(run, CancellationToken.None));
