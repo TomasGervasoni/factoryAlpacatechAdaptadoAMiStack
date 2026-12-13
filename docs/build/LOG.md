@@ -66,3 +66,8 @@ p8g — carpeta externa (--repo). nemotron bajo guards. 🔄
 ❌ cortada a los 300 s por bug del envoltorio (arreglado y probado).
 # Fase 8i
 p8i — reintento de p8g: --repo carpeta externa. nemotron bajo guards. 🔄
+
+# Fase 8i
+❌ timeout 2400 sin cambios (control OK).
+# Fase 8l
+p8l — reintento de p8i: carpeta externa. gemini bajo guards. ⏳

@@ -1,0 +1,8 @@
+Fase 8, tarea j — Interruptor "Permitir modificar archivos". Repo seniority-factory (.NET). Podés tocar src/, tests/ (no guards/, policies/, .github/).
+- Opción por corrida: --read-only en la CLI y "allowWrites" (bool) en POST /api/tickets. Por defecto: solo lectura (allowWrites=false).
+- En solo lectura: ningún agente ni fase escribe en la carpeta del proyecto (Build no ejecuta, Fixer no aplica cambios, Git no commitea). Los cambios propuestos se guardan como patch en docs/factory/<id>/proposed.patch dentro de seniority-factory, no en el proyecto.
+- Con escritura: comportamiento normal, solo dentro de la carpeta del proyecto.
+- Panel (src/Factory.Dashboard/wwwroot/index.html): interruptor visible en el modal Nuevo ticket "Permitir modificar archivos" (apagado por defecto) y etiqueta en el encabezado del ticket: "🔒 Solo lectura" o "✏️ Puede modificar".
+- Test en tests/: corrida offline en solo lectura no cambia ningún archivo de la carpeta del proyecto (comparar hash antes/después).
+Verificá: dotnet build y dotnet test Factory.sln --artifacts-path .artifacts/p8j. NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

@@ -27,7 +27,7 @@ ticket → 1 SPEC → 2 PLAN → 3 BUILD → 4 REVIEW → 5 VERIFY → 6 SHIP �
 |---|---|---|---|
 | 8 | **Estado** | Guarda cada corrida, fase y hallazgo; te da feedback | `factory status [<id>]` |
 
-**Feedback de Estado (regla):** en cada reporte el orquestador muestra el tablero con *fase actual → parte de la fase* y, si hay una decisión tuya pendiente, te la pregunta en una línea al final.
+**Feedback de Estado (regla):** en cada reporte el orquestador da un **recap corto con íconos** (un párrafo: qué terminó ✅, qué corre 🔄, qué falta ⏳, problemas ❌/🪫) y, si hay una decisión tuya pendiente, te la pregunta en una línea simple al final. Tabla completa solo a pedido.
 
 Todas tienen `--offline` (spec, plan, review, ship, learn) para probar sin llamar APIs.
 
@@ -35,11 +35,13 @@ Todas tienen `--offline` (spec, plan, review, ship, learn) para probar sin llama
 
 | Fase | Agente | Esfuerzo | Si se traba |
 |---|---|---|---|
-| 1 Spec · 2 Plan | Nemotron | alto (`#high`) | Codex |
-| 3 Build | Nemotron | alto | partir en tareas chicas; luego Codex (`ultra`) |
-| 4 Review | Nemotron + Codex (skeptic) | alto | — |
+| 1 Spec · 2 Plan | Nemotron | alto (`#high`) | Gemini |
+| 3 Build | Nemotron | alto | partir en tareas chicas; luego Gemini |
+| 4 Review | Nemotron + Gemini (skeptic) | alto | — |
 | 5 Verify | Nemotron verificador | alto (necesita buen resultado) | relanzar con tarea más chica |
 | 6 Ship · 7 Learn | Nemotron | normal | — |
-| ↺ Fixer | Nemotron | alto | Codex |
+| ↺ Fixer | Nemotron | alto | Gemini |
 | Dudas con errores en ciclo | Gemini CLI | — | recién ahí al usuario |
 | 8 Estado | Claude (solo lee veredictos y arma el tablero) | — | — |
+
+> ⛔ **Codex no se usa** (suspendido hasta nuevo aviso, 2026-12-13). Su lugar lo ocupa Gemini CLI.

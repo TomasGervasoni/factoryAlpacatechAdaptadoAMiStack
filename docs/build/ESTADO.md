@@ -5,8 +5,8 @@
 
 ## Rol
 
-- **Claude Code = orquestador.** No escribe código: reparte tareas a codex y nemotron, revisa resultados (tail corto, sin leer archivos enteros) y verifica con build/tests.
-- **Trabajo pesado → Nemotron 3 Ultra** (opencode). Codex como alternativa.
+- **Claude Code = orquestador.** No escribe código: reparte tareas a nemotron y gemini (Codex suspendido), revisa resultados (tail corto, sin leer archivos enteros) y verifica con build/tests.
+- **Trabajo pesado → Nemotron 3 Ultra** (opencode). Gemini CLI como alternativa (Codex suspendido hasta nuevo aviso).
 - **deepseek** (opencode, chat del usuario) también escribe en el repo. Coordina con `COORDINATION.md` / `COORDINATION.log` (los reescribió deepseek; asumen Nemotron + DeepSeek con workstreams A/B).
 - Si un agente tira **429 / quota / key inválida** → avisar al usuario "se acabó <agente>, rotá la clave" y **no reintentar en bucle**.
 
@@ -18,7 +18,8 @@ Desde `seniority-factory/`, en Bash, en background, salida a `.out`:
 # Nemotron 3 Ultra (opencode)
 timeout 600 opencode run -m nvidia/nvidia/nemotron-3-ultra-550b-a55b "<prompt>" > docs/build/<tarea>.out 2>&1
 
-# Codex (CLI en C:/Users/tomas/AppData/Roaming/npm/codex) — todavía no usado; verificar flags con `codex exec --help`
+# Gemini CLI (carpeta confiada; sin --yolo): timeout 1800 gemini --approval-mode auto_edit -p "<prompt>" > logs/agents/<tarea>.out 2>&1
+# [SUSPENDIDO] Codex (CLI en C:/Users/tomas/AppData/Roaming/npm/codex) — todavía no usado; verificar flags con `codex exec --help`
 timeout 600 codex exec "<prompt>" > docs/build/<tarea>.out 2>&1
 ```
 
@@ -65,12 +66,12 @@ Revisar con `tail -40 docs/build/<tarea>.out`. Buscar `429` / `Too Many Requests
 
 0. **Nemotron 2ª tanda corriendo**: la 1ª (`ac-impl-nemotron.out`) dio timeout 124 tras escribir comandos/agents/demo + tests que no compilaban (13 errores). 2ª → arreglar errores, Verify.Tests al sln, ShipLearnOfflineTests, build+test → log `docs/build/ac-impl-nemotron2.out`. Al retomar: tail, 429, `dotnet build` + `dotnet test`, commitear SOLO si está verde.
    Antes: Auditoría y build hechos. Repo git: `origin` = github.com/TomasGervasoni/factoryAlpacatechAdaptadoAMiStack (branch main, primer push c28c03c). Codex ya no necesita `--skip-git-repo-check`. Commitear después de cada tarea verificada.
-0b. Codex: cuota restablecida por el usuario (2026-12-12). Usar solo como apoyo si Nemotron se traba seguido.
+0b. ⛔ Codex SUSPENDIDO hasta nuevo aviso (sin cuota hasta 2027-01-11). No usar.
 0z. ✅ CI verde (7221b29). 🔄 Nemotron w7: actions Node 24 + exit 1 de la demo offline en CI → `docs/build/w7-ci-polish.out` (prompt `w7-ci-polish.prompt.txt`; sin VEREDICTO = cortado, relanzar). Al terminar: build+test (y en Linux: docker sdk:11.0), commit, push, gh run watch, confirmar que no quede la anotación exit 1.
 0c. (hecho) Corriendo en paralelo (#high): `learn-prompt-nemotron.out`, `bootstrap-review-nemotron.out`, `ci-docker-review-nemotron.out`.
 0d. **Próxima ola (cuando termine nemotron2), 1 agente #high por fila, `--artifacts-path .artifacts/<n>`:** (a) reescribir InitCommandTests llamando a InitCommand real; (b) VerifyRunnerTests + Verify.Tests en sln; (c) ShipLearnOfflineTests verdes; (d) correr `demo --offline` y arreglar; (e) README final. Agregar `.artifacts/` a .gitignore.
 1. Nemotron: implementar AC MISSING/PARTIAL según `docs/build/AUDIT-AC.md`.
-2. Codex compila con `dotnet build Factory.sln --no-restore` (sin red en sandbox).
+2. [obsoleto, Codex suspendido] Codex compilaba con `dotnet build Factory.sln --no-restore` (sin red en sandbox).
 3. Nemotron: 3 prompts de skeptics en `prompts/review/`.
 4. Nemotron: bootstrap.sh / bootstrap.ps1.
 5. Resto de ⏳ de la tabla.
@@ -82,3 +83,20 @@ Limpieza: cuando un software termina su paso por la factory (verificado + commit
 Tablero: columna "Fase factory → parte" (1 Spec…7 Learn, ↺ Fixer) + fila final "8 Estado (feedback)" con fase/parte actual y pregunta al usuario si hace falta. Guía del usuario: docs/FASES.md.
 Modelos/esfuerzo por fase: tabla en docs/FASES.md (decidida por el orquestador 2026-12-13). Logs p7 limpiados.
 PRIORIDAD ALTA (usuario): controles guards/ en Python para agentes — p9a en curso; p9b permisos opencode tras p8a; p9c verificación.
+- REGLA: Codex suspendido hasta nuevo aviso del usuario (2026-12-13). Apoyo = Gemini CLI.
+- REGLA (2026-12-13): el seguimiento de los agentes se reporta como recap corto de 1 párrafo con íconos (✅ 🔄 ⏳ ❌ 🪫 🛡️). Tabla completa solo si el usuario la pide o en el reporte final.
+
+## ▶️ RETOMAR AQUÍ (2026-12-13, antes de /clear)
+- Convenciones: tareas p<fase><letra> (memoria tareas-pfase-tablero); prompts en logs/agents/*.txt; resumen en docs/build/LOG.md; reportes = recap corto con íconos.
+- TODO agente corre bajo control: `AGENT_TIMEOUT=2400 bash guards/run_agent.sh --task <id> --allow 'src/**' --allow 'tests/**' --allow 'Factory.sln' --base $(git rev-parse HEAD) -- <comando>`. Antes: árbol limpio (commitear prompts/LOG). NO editar archivos del repo mientras corre un agente (el control los marca).
+- Ya hecho: guards/ (30 tests ✅, envoltorio arreglado), panel src/Factory.Dashboard (compila, SIN verificar), diseño Stitch en design/stitch/.
+- Problema: Nemotron se corta por tiempo SIN escribir nada en tareas .NET multi-archivo (p7a, p8a, p9a, p8g, p8i). Regla: consultar/usar Gemini.
+- Siguiente, en serie (de a uno, la PC se quedó sin memoria con 2 en paralelo):
+  1. p8l (reintento de p8i): carpeta externa --repo → **Gemini** `timeout 2400 gemini --approval-mode auto_edit -p "$(cat logs/agents/p8l.txt)"` bajo guards; Gemini no compila: verificar con dotnet build/test (vía Nemotron verificador o yo con tail corto).
+  2. p8h: campo "Carpeta del proyecto" en el panel (logs/agents/p8h.txt).
+  3. p8j: interruptor "Permitir modificar archivos" (logs/agents/p8j.txt).
+  4. p8b: verificar panel completo (logs/agents/p8b.txt; agregar carpeta externa + solo lectura/escritura).
+  5. p8c: lanzador + acceso directo "Factory – Panel" en el escritorio (sin exe).
+  6. p8k: guía de pruebas clic por clic (docs/PRUEBAS.md) para el usuario.
+  7. Después: cambiar skeptic 3 de la factory (Codex → Gemini) en el código.
+- Al terminar todo: avisar al usuario que pruebe con el ícono; luego limpiar logs (*.out) y commit/push.
