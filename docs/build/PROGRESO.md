@@ -23,7 +23,7 @@
 | 14 | 🎬 `factory demo --offline` | ✅ | Nemotron | 7 fases OK, exit 0 |
 | 15 | 🧪 Tests de integración | ✅ | Nemotron | 3 tests verdes |
 | 16 | 🚀 bootstrap.sh / .ps1 | ✅ | Nemotron #high | corrido punta a punta: exit 0 en ambos |
-| 17 | 🚀 CI GitHub Actions | ⚠️ | Nemotron #high | YAML y versiones OK; falta correr en GitHub |
+| 17 | 🚀 CI GitHub Actions | ✅ | Nemotron + orquestador | CI verde en GitHub (run 49048806201) |
 | 18 | 🚀 Dockerfile + compose | ✅ | Nemotron | docker build + compose --help OK |
 | 19 | 📘 README | ✅ | Nemotron | --help con 12 comandos verificado |
 
