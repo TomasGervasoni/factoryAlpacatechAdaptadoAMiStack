@@ -176,12 +176,42 @@
 
 ---
 
-### Task 14 (p9n): Panel en el celular — HECHO con el commit de p9a
+### Task 14 (p9n): Panel cómodo en el celular (sin zoom)
 
-Tomás prefiere ver en el celular lo mismo que en la PC y usar zoom: se cambió el viewport a `width=1280`. **No** se hace versión adaptada a pantallas chicas salvo que haga falta de verdad.
+Tomás cambió de idea: quiere usar la factory en el celular sin zoom, sobre todo para **guardar Reels** mientras los mira. **Files:** Modify `src/Factory.Dashboard/wwwroot/index.html`.
+
+- [ ] Step 1: volver el viewport a `width=device-width, initial-scale=1.0`.
+- [ ] Step 2: a menos de 768 px: lista y detalle en una columna (el detalle se abre al tocar un ticket, con botón "← Tickets"), fases con scroll horizontal, botones y campos de al menos 44 px, modal "Nuevo ticket" a pantalla completa.
+- [ ] Step 3: `node --check` (`.artifacts/p9n`); Claude prueba a 390 px de ancho y manda captura.
+
+### Task 15 (p10a): Bandeja de Reels desde el celular (adelantada de p10)
+
+Guardar links ya, aunque el análisis con Codex (resto de p10) llegue después. **Files:** Create `src/Factory.Dashboard/ReferenceInbox.cs`, `src/Factory.Dashboard/wwwroot/manifest.webmanifest`, `src/Factory.Dashboard/wwwroot/sw.js`, `src/Factory.Dashboard/wwwroot/icon-192.png`, `src/Factory.Dashboard/wwwroot/icon-512.png`, `docs/CELULAR.md`; Modify `src/Factory.Dashboard/Program.cs`, `src/Factory.Dashboard/wwwroot/index.html`; Test `tests/Factory.Integration.Tests/ReferenceInboxTests.cs`.
+
+**Interfaces — Produces:**
+- `ReferenceInbox(string dataDir)` guarda en `<data>/referencias/bandeja.json` una lista de `ReferenceItem(string Id, string Url, string? Nota, DateTime GuardadoEn, string Estado)` (`Estado` = `"pendiente"`; p10 lo pasa a `"analizada"`).
+- `POST /api/referencias` `{ url, nota? }` → 201 (url obligatoria, `http/https`; si viene texto con un link adentro, se extrae el primer link; duplicado → 200 con el existente). `GET /api/referencias` → lista, más nueva primero. `DELETE /api/referencias/{id}`.
+- `GET /compartir?url=&text=&title=` (destino del botón Compartir de Android): extrae el link, guarda y muestra "Guardado ✓" con botón "Ver bandeja".
+- `manifest.webmanifest`: `name` "Factory", `display` "standalone", colores `#1a1b1e`, íconos grises, `share_target` `{ "action": "/compartir", "method": "GET", "params": { "url": "url", "text": "text", "title": "title" } }`. `sw.js` mínimo (requisito para instalar la app en Android; sin cache offline).
+- Panel: pestaña/sección **Referencias** con caja "Pegá el link del Reel" + nota opcional + lista con fecha y estado.
+- `docs/CELULAR.md`: Android = instalar la app desde Chrome y usar Compartir → Factory; iPhone = Atajo de iOS que hace POST a `/api/referencias` con el link compartido (paso a paso).
+
+- [ ] Step 1: tests: `Post_SavesAndLists`; `Post_TextWithLink_ExtractsUrl` ("Mirá esto https://www.instagram.com/reel/abc/?igsh=x" → url que empieza con `https://www.instagram.com/reel/abc`); `Post_Duplicate_Returns200Existing`; `Post_NotAUrl_Returns400`; `Share_GetSavesAndShowsOk`.
+- [ ] Step 2-4: fallan → implementar → verdes (`.artifacts/p10a`). Step 5: Claude prueba en el panel y manda captura.
+
+### Task 16 (p9o): Monitor — ver todo desde el celular (pedido de Tomás)
+
+**p9o1 (C#)** — Files: Create `src/Factory.Core/Services/UsageMeter.cs`, `src/Factory.Dashboard/MonitorService.cs`; Modify `src/Factory.Core/Services/ModelRouter.cs`, `src/Factory.Dashboard/Program.cs`; Test `tests/Factory.Core.Tests/UsageMeterTests.cs`, `tests/Factory.Integration.Tests/MonitorTests.cs`.
+- `UsageMeter(string dataDir)`: `Record(UsageEntry e)` agrega una línea JSON a `<data>/uso/llamadas.jsonl`; `UsageEntry(DateTime Fecha, string Modelo, int? TokensEntrada, int? TokensSalida, int EstadoHttp, double Segundos, string? Ticket)`. `ModelRouter` registra cada llamada (tokens desde el campo `usage` de la respuesta si viene; si no, null). Nunca guarda prompts ni claves.
+- `GET /api/monitor` → `{ tickets: [{id, ticket, titulo, fase, estado, desde, esperandoAprobacion}], uso: { hoy: [{modelo, llamadas, tokensEntrada, tokensSalida, errores429, costoEstimadoUsd}], mes: [...] }, agentes: [{tarea, veredicto, fecha}] (últimos 10 `logs/agents/*.out`, leyendo la línea "VEREDICTO:"), avisos: [{nivel, texto}] }`. Costos con precios por modelo en `<data>/precios-modelos.json` (editable; Nemotron = 0).
+- Tests: `Record_AppendsLine`; `Summary_CountsCallsTokensAnd429ByModel`; `Monitor_ReadsAgentVerdicts`; `Monitor_NoData_ReturnsEmptyLists`.
+
+**p9o2 (HTML)** — pestaña **Monitor** (en el celular es la primera pantalla): tarjetas "En curso" (tickets con fase y tiempo; los que esperan aprobación resaltados con botón directo), "Consumo hoy / mes" (por modelo: llamadas, tokens, 429, costo), "Agentes" (últimas tareas con veredicto), "Avisos" (429 repetidos, tickets fallados). Refresca cada 10 s. Paleta gris.
+
+**p9o3 (avisos al celular)** — Web Push con el paquete NuGet `WebPush`: claves VAPID generadas una vez en `<data>/push/`, botón "Activar avisos en este celular" en el panel (guarda la suscripción en `<data>/push/suscripciones.json`), `sw.js` muestra la notificación. Avisa cuando: diseño listo para aprobar, ticket terminado, ticket fallado, 3+ errores 429 en 10 minutos. Tests de la lógica de disparo con un emisor falso. Requiere HTTPS (Tailscale) y, en iPhone, la app instalada en la pantalla de inicio.
 
 ## Orden de ejecución
 
-p9a (+p9n) → p9b → p9c → p9d → p9e → p9f → p9g → p9h → **p9m** → p9i → p9j → p9k → p9l → p8m → p8b → p8k. Cada tarea: árbol limpio, prompt en `logs/agents/`, guard, verificación de Claude, commit. Captura al celular en las tareas que cambian el panel.
+p9a → p9b → p9c → **p9n → p10a → p9o1 → p9o2 → p9o3** → p9d → p9e → p9f → p9g → p9h → **p9m** → p9i → p9j → p9k → p9l → p8m → p8b → p8k. Cada tarea: árbol limpio, prompt en `logs/agents/`, guard, verificación de Claude, commit. Captura al celular en las tareas que cambian el panel.
 
 **Bloqueo conocido:** Stitch real necesita `STITCH_API_KEY` (la crea Tomás en la web de Stitch). Sin clave todo funciona en modo "manual".
