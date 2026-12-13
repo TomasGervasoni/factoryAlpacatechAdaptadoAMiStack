@@ -1,7 +1,7 @@
 #!/bin/bash
 # Wrapper to run agent command with timeout and validate changes afterwards.
 
-set -euo pipefail
+set -uo pipefail  # sin -e: el control debe correr aunque el agente falle o se corte
 
 usage() {
     echo "Uso: $0 --task <id> --allow <glob> [--allow ...] --base <sha> -- <comando del agente>"
@@ -64,11 +64,11 @@ fi
 HEAD_BEFORE=$(git rev-parse HEAD)
 echo "HEAD guardado: $HEAD_BEFORE"
 
-# Run agent command with timeout (default 5 minutes)
-TIMEOUT_SECONDS=300
+# Timeout configurable con AGENT_TIMEOUT (segundos, por defecto 1800)
+TIMEOUT_SECONDS="${AGENT_TIMEOUT:-1800}"
 echo "Ejecutando agente con timeout ${TIMEOUT_SECONDS}s: ${AGENT_CMD[*]}"
-timeout "$TIMEOUT_SECONDS" "${AGENT_CMD[@]}"
-AGENT_EXIT=$?
+AGENT_EXIT=0
+timeout "$TIMEOUT_SECONDS" "${AGENT_CMD[@]}" || AGENT_EXIT=$?
 
 if [[ $AGENT_EXIT -eq 124 ]]; then
     echo "============================================"
@@ -90,8 +90,9 @@ ALLOW_ARGS=()
 for a in "${ALLOWS[@]}"; do
     ALLOW_ARGS+=(--allow "$a")
 done
-python3 guards/check_agent_changes.py --task "$TASK" "${ALLOW_ARGS[@]}" --base "$BASE"
-GUARD_EXIT=$?
+PY=python; command -v python >/dev/null 2>&1 || PY=python3
+GUARD_EXIT=0
+"$PY" guards/check_agent_changes.py --task "$TASK" "${ALLOW_ARGS[@]}" --base "$BASE" || GUARD_EXIT=$?
 
 # Final verdict
 echo ""
