@@ -6,6 +6,7 @@ using Factory.Git;
 using Factory.Integrations;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 const string dashboardUrl = "http://127.0.0.1:5080";
 
@@ -20,7 +21,6 @@ Directory.CreateDirectory(paths.DocsRoot);
 var repo = new RepoContext(paths.RepositoryRoot);
 builder.Services.AddSingleton(paths);
 builder.Services.AddSingleton<TicketStore>();
-builder.Services.AddSingleton<ArtifactPublisher>();
 builder.Services.AddSingleton<TicketPipeline>();
 DashboardServiceRegistrar.AddFactoryServices(builder.Services, paths, repo, builder.Configuration);
 
@@ -58,7 +58,7 @@ static IResult CreateTicket(
         return Results.BadRequest(new { error = $"La carpeta del proyecto no existe: {repoPath}" });
     }
 
-    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath);
+    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites);
     _ = Task.Run(() => pipeline.RunAsync(ticket, lifetime.ApplicationStopping));
 
     return Results.Ok(new { id = ticket.Id });
@@ -115,9 +115,23 @@ internal static class DashboardServiceRegistrar
     {
         services.AddSingleton(repo);
         services.AddSingleton<IStateStore>(_ => new SqliteStateStore(paths.DatabasePath));
-        services.AddSingleton<IArtifactStore>(_ => new FileArtifactStore(Path.Combine(repo.RepoPath, "docs", "factory")));
+
+        if (repo.ReadOnly)
+        {
+            services.AddSingleton<IArtifactStore>(_ => new FileArtifactStore(paths.RunsDirectory));
+            services.AddSingleton<IGitService>(sp =>
+            {
+                var logger = sp.GetService<ILogger<ReadOnlyGitService>>();
+                return new ReadOnlyGitService(new GitService(repo.RepoPath), logger);
+            });
+        }
+        else
+        {
+            services.AddSingleton<IArtifactStore>(_ => new FileArtifactStore(Path.Combine(repo.RepoPath, "docs", "factory")));
+            services.AddSingleton<IGitService>(_ => new GitService(repo.RepoPath));
+        }
+
         services.AddSingleton<IPolicyEngine, AllowAllPolicyEngine>();
-        services.AddSingleton<IGitService>(_ => new GitService(repo.RepoPath));
         services.AddSingleton<IModelRouter>(_ => new ModelRouter(config));
         services.AddHttpClient<IGitHubClient, GitHubClient>();
         services.AddHttpClient<ILinearClient, LinearClient>();
