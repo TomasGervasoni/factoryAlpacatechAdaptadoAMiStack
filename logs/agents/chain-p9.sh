@@ -9,7 +9,7 @@ declare -A ALLOW=(
  [p9d]="src/Factory.Dashboard/** tests/**" [p9e]="src/Factory.Dashboard/wwwroot/index.html" [p9f]="prompts/** docs/build/**"
  [p9g]="src/** tests/**" [p9h]="src/** tests/**" [p9m]="src/** tests/**" [p9i]="src/** tests/**"
  [p9j]="src/Factory.Dashboard/** tests/**" [p9k]="src/Factory.Dashboard/wwwroot/index.html" [p9l]="src/** tests/**")
-for id in p9d p9e p9f p9g p9h p9m p9i p9j p9k p9l; do
+for id in p9g p9h p9m p9i p9j p9k p9l; do
   echo "$id START $(date +%T)" >> $ST
   [ -n "$(git status --short)" ] && { echo "$id STOP arbol-sucio" >> $ST; exit 2; }
   if [ ! -f logs/agents/$id.txt ]; then
