@@ -1,0 +1,16 @@
+Fase 9, tarea n — Panel cómodo en el celular. Repo seniority-factory. SOLO src/Factory.Dashboard/wwwroot/index.html (es grande: NO lo leas entero; leé solo las líneas indicadas y usá ediciones chicas). Tarea directa: NO explores.
+
+1) Línea 6: cambiar `<meta name="viewport" content="width=1280">` (y el comentario de la línea anterior si existe) por `<meta name="viewport" content="width=device-width, initial-scale=1.0">`.
+2) Justo ANTES de `</style>` (línea ~999) agregar un bloque `@media (max-width: 768px) { ... }` que:
+   - haga que el contenedor que tiene `.sidebar` y `.main-panel` (está cerca de la línea 1010, dentro de `.app-shell` línea 1002) muestre UNA sola columna: `.sidebar { width: 100%; border-right: 0; }`;
+   - por defecto muestre la lista y oculte `.main-panel`; cuando `.app-shell` tenga la clase `is-detail-open`, oculte `.sidebar` y muestre `.main-panel`;
+   - la fila de pasos (los `.step-node`, línea ~425; su contenedor padre) tenga `overflow-x: auto` y no se rompa en varias líneas;
+   - botones, inputs, textarea y select tengan `min-height: 44px`;
+   - `.modal-dialog` (línea ~848) ocupe toda la pantalla: `width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0;`.
+3) En el HTML de `.main-panel` (línea ~1025), como primer hijo, agregar `<button type="button" class="back-to-list" id="backToListBtn">← Tickets</button>`; en CSS: `.back-to-list { display: none; }` fuera del @media y `display: inline-flex` dentro del @media.
+4) JS: en el click de cada ticket (línea ~1288, donde dice `activeTicketId = t.id;`) agregar `document.querySelector(".app-shell").classList.add("is-detail-open");`. Y un listener para `#backToListBtn` que haga `classList.remove("is-detail-open")`.
+
+Verificá (desde la raíz del repo):
+mkdir -p .artifacts/p9n && node -e "const s=require('fs').readFileSync('src/Factory.Dashboard/wwwroot/index.html','utf8');const js=[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');require('fs').writeFileSync('.artifacts/p9n/panel.js',js)" && node --check .artifacts/p9n/panel.js && echo JS OK
+y `grep -c "is-detail-open" src/Factory.Dashboard/wwwroot/index.html` ≥ 3. NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.
