@@ -87,9 +87,10 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
             }
 
             // Run all phases sequentially
+            var prompts = scope.ServiceProvider.GetRequiredService<PromptLibrary>();
             var phases = new (RunPhase Phase, string Name, Func<PhaseResult> Func)[]
             {
-                (RunPhase.Spec, "Spec", () => RunSpecPhase(run, artifactStore, modelRouter, loggerFactory, offline)),
+                (RunPhase.Spec, "Spec", () => RunSpecPhase(run, artifactStore, modelRouter, loggerFactory, offline, prompts)),
                 (RunPhase.Plan, "Plan", () => RunPlanPhase(run, artifactStore, modelRouter, loggerFactory, offline)),
                 (RunPhase.Build, "Build", () => RunBuildPhase(run, artifactStore, modelRouter, policyEngine, loggerFactory, offline)),
                 (RunPhase.Review, "Review", () => RunReviewPhase(run, artifactStore, modelRouter, policyEngine, loggerFactory, offline)),
@@ -205,10 +206,10 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
         AnsiConsole.MarkupLine("[green]✓[/] Demo reset complete");
     }
 
-    private PhaseResult RunSpecPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, ILoggerFactory loggerFactory, bool offline)
+    private PhaseResult RunSpecPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, ILoggerFactory loggerFactory, bool offline, PromptLibrary prompts)
     {
         var specAgent = AgentFactory.CreateSpecAgent(modelRouter, offline);
-        var runner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>());
+        var runner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         return runner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
     }
 

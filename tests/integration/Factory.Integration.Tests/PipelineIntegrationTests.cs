@@ -42,11 +42,18 @@ public class PipelineIntegrationTests
         services.AddSingleton<ILinearClient>(_ => new TestLinearClient());
         services.AddSingleton<IGitHubClient>(_ => new TestGitHubClient());
         
+        // Register PromptLibrary with a temp prompts directory
+        var promptsDir = Path.Combine(_testDataPath, "prompts");
+        Directory.CreateDirectory(Path.Combine(promptsDir, "spec"));
+        File.WriteAllText(Path.Combine(promptsDir, "spec", "system.md"), "TEST SYSTEM PROMPT");
+        services.AddSingleton(new PromptLibrary(promptsDir));
+        
         // Register phase runners for PipelineEngine
         services.AddSingleton<IPhaseRunner>(sp => new SpecPhaseRunner(
             sp.GetRequiredService<OfflineAgent>(),
             sp.GetRequiredService<IArtifactStore>(),
-            sp.GetRequiredService<ILogger<SpecPhaseRunner>>()));
+            sp.GetRequiredService<ILogger<SpecPhaseRunner>>(),
+            sp.GetRequiredService<PromptLibrary>()));
         services.AddSingleton<IPhaseRunner>(sp => new PlanPhaseRunner(
             sp.GetRequiredService<OfflineAgent>(),
             sp.GetRequiredService<IArtifactStore>(),
@@ -97,7 +104,8 @@ public class PipelineIntegrationTests
 
         // Phase 1: Spec
         var specAgent = new OfflineAgent();
-        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>());
+        var prompts = _services.GetRequiredService<PromptLibrary>();
+        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         var specResult = await specRunner.ExecuteAsync(run, CancellationToken.None);
         await stateStore.SavePhaseResultAsync(runId, RunPhase.Spec, specResult);
         run = await stateStore.GetRunAsync(runId, CancellationToken.None) ?? run;
@@ -361,7 +369,8 @@ public class PipelineIntegrationTests
 
         // Run through Build phase
         var specAgent = new OfflineAgent();
-        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>());
+        var prompts = _services.GetRequiredService<PromptLibrary>();
+        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         await stateStore.SavePhaseResultAsync(runId, RunPhase.Spec, await specRunner.ExecuteAsync(run, CancellationToken.None));
 
         var planAgent = new OfflineAgent();
@@ -478,7 +487,8 @@ public class PipelineIntegrationTests
 
         // Run full pipeline quickly
         var specAgent = new OfflineAgent();
-        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>());
+        var prompts = _services.GetRequiredService<PromptLibrary>();
+        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         await stateStore.SavePhaseResultAsync(runId, RunPhase.Spec, await specRunner.ExecuteAsync(run, CancellationToken.None));
 
         var planAgent = new OfflineAgent();

@@ -27,6 +27,14 @@ public sealed class SpecSettings : BaseSettings
     [CommandOption("--id")]
     [Description("Feature ID (auto-generated from ticket if not provided)")]
     public string? FeatureId { get; set; }
+
+    [CommandOption("--description")]
+    [Description("Client request description")]
+    public string? Description { get; set; }
+
+    [CommandOption("--mode")]
+    [Description("Mode (e.g., medida, full)")]
+    public string Mode { get; set; } = "medida";
 }
 
 public sealed class SpecCommand : BaseCommand<SpecSettings>
@@ -57,13 +65,19 @@ public sealed class SpecCommand : BaseCommand<SpecSettings>
 
             // Create run
             var run = stateStore.CreateRunAsync(featureId, repoContext.RepoPath).GetAwaiter().GetResult();
+            
+            // Save title, description, and mode in run metadata for the spec phase runner
+            run = run with { Metadata = new Dictionary<string, object>(run.Metadata) { ["title"] = title, ["description"] = settings.Description ?? "", ["mode"] = settings.Mode } };
+            stateStore.UpdateRunAsync(run).GetAwaiter().GetResult();
+            
             AnsiConsole.MarkupLine($"[green]✓[/] Created run: {run.Id}");
 
             // Create spec agent
             var specAgent = AgentFactory.CreateSpecAgent(modelRouter, settings.Offline);
 
-            // Create and run spec phase
-            var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>());
+            // Create and run spec phase with PromptLibrary from DI
+            var prompts = scope.ServiceProvider.GetRequiredService<PromptLibrary>();
+            var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
             var result = specRunner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
 
             if (result.Success)

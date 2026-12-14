@@ -27,12 +27,19 @@ public class ShipLearnOfflineTests
         _testDataPath = Path.Combine(Path.GetTempPath(), "factory_shiplearn_test_" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(_testDataPath);
         Directory.CreateDirectory(Path.Combine(_testDataPath, "runs"));
+        
+        // Create prompts directory for PromptLibrary
+        var promptsDir = Path.Combine(_testDataPath, "prompts");
+        Directory.CreateDirectory(Path.Combine(promptsDir, "spec"));
+        File.WriteAllText(Path.Combine(promptsDir, "spec", "system.md"), "TEST SYSTEM PROMPT");
+        
         var services = new ServiceCollection();
         services.AddSingleton<IStateStore>(_ => new SqliteStateStore(Path.Combine(_testDataPath, "factory.db")));
         services.AddSingleton<IArtifactStore>(_ => new FileArtifactStore(Path.Combine(_testDataPath, "runs")));
         services.AddSingleton<IPolicyEngine, TestNullPolicyEngine>();
         services.AddSingleton<IGitService>(_ => new TestGitService());
         services.AddSingleton<IModelRouter>(_ => new OfflineModelRouter());
+        services.AddSingleton(new PromptLibrary(promptsDir));
         services.AddLogging();
         _services = services.BuildServiceProvider();
     }
@@ -50,7 +57,8 @@ public class ShipLearnOfflineTests
         
         // Run spec phase
         var specAgent = new OfflineAgent();
-        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>());
+        var prompts = _services.GetRequiredService<PromptLibrary>();
+        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         var specResult = await specRunner.ExecuteAsync(run, CancellationToken.None);
         await stateStore.SavePhaseResultAsync(run.Id, RunPhase.Spec, specResult);
 
@@ -170,7 +178,8 @@ public class ShipLearnOfflineTests
         
         // Run through all phases quickly (spec, plan, build, review, verify, ship)
         var specAgent = new OfflineAgent();
-        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>());
+        var prompts = _services.GetRequiredService<PromptLibrary>();
+        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         await stateStore.SavePhaseResultAsync(run.Id, RunPhase.Spec, await specRunner.ExecuteAsync(run, CancellationToken.None));
 
         var planAgent = new OfflineAgent();
