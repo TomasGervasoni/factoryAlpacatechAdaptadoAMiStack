@@ -2,8 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <!-- Ancho fijo de PC: en el celular se ve igual que en la PC y se usa con zoom (pedido de Tomás). -->
-  <meta name="viewport" content="width=1280">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Factory – Panel</title>
   <style>
     :root {
@@ -996,6 +995,64 @@
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
+
+    .back-to-list {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .back-to-list:hover {
+      background: var(--bg-hover);
+    }
+
+    @media (max-width: 768px) {
+      .workspace {
+        display: flex;
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        border-right: 0;
+        border-bottom: 1px solid var(--border-strong);
+      }
+      .main-panel {
+        display: none;
+        flex-direction: column;
+      }
+      .app-shell.is-detail-open .sidebar {
+        display: none;
+      }
+      .app-shell.is-detail-open .main-panel {
+        display: flex;
+      }
+      .back-to-list {
+        display: inline-flex;
+      }
+      .pipeline-steps {
+        overflow-x: auto;
+        grid-template-columns: repeat(7, minmax(140px, 1fr));
+      }
+      button, input, textarea, select {
+        min-height: 44px;
+      }
+      .modal-dialog {
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        border-radius: 0;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1023,6 +1080,7 @@
       </aside>
 
       <main class="main-panel">
+        <button type="button" class="back-to-list" id="backToListBtn">← Tickets</button>
         <section class="ticket-header">
           <div class="ticket-header-left">
             <div class="ticket-header-meta">
@@ -1291,6 +1349,7 @@
           selectedFileName = null;
           await loadTicketDetail(t.id);
           renderMainPanel();
+          document.querySelector(".app-shell").classList.add("is-detail-open");
         });
         li.appendChild(btn);
         list.appendChild(li);
@@ -1510,6 +1569,10 @@
     });
     modal.addEventListener("click", (e) => {
       if (e.target === modal) modal.hidden = true;
+    });
+
+    document.getElementById("backToListBtn").addEventListener("click", () => {
+      document.querySelector(".app-shell").classList.remove("is-detail-open");
     });
 
     document.getElementById("newTicketForm").addEventListener("submit", async (e) => {
