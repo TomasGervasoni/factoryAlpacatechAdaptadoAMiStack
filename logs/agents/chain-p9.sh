@@ -22,7 +22,7 @@ P
   args=(); for g in ${ALLOW[$id]}; do args+=(--allow "$g"); done
   AGENT_TIMEOUT=1800 bash guards/run_agent.sh --task $id "${args[@]}" --base $(git rev-parse HEAD) -- opencode run -m nvidia/nvidia/nemotron-3-ultra-550b-a55b "$(cat logs/agents/$id.txt)" > logs/agents/$id.out 2>&1
   rc=$?
-  if grep -qE "429|Too Many Requests|quota" logs/agents/$id.out; then echo "$id STOP 429-clave-NVIDIA" >> $ST; exit 3; fi
+  if tail -n 6 logs/agents/$id.out | grep -qE "429|Too Many Requests|quota"; then echo "$id STOP 429-clave-NVIDIA" >> $ST; exit 3; fi
   [ $rc -ne 0 ] && { echo "$id STOP guard-exit-$rc" >> $ST; exit 4; }
   dotnet build Factory.sln --artifacts-path .artifacts/claude -v q > logs/agents/$id.build 2>&1 || { echo "$id STOP build-falla" >> $ST; exit 5; }
   dotnet test Factory.sln --artifacts-path .artifacts/claude --no-build -v q > logs/agents/$id.test 2>&1 || { echo "$id STOP tests-fallan" >> $ST; exit 6; }
