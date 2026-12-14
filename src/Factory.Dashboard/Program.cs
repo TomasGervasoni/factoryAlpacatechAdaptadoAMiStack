@@ -69,7 +69,14 @@ static IResult CreateTicket(
         return Results.BadRequest(new { error = $"La carpeta del proyecto no existe: {repoPath}" });
     }
 
-    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites);
+    // Validate mode
+    var mode = string.IsNullOrWhiteSpace(request.Mode) ? "medida" : request.Mode.Trim().ToLowerInvariant();
+    if (mode != "medida" && mode != "base")
+    {
+        return Results.BadRequest(new { error = "Modo inválido" });
+    }
+
+    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode);
     _ = Task.Run(() => pipeline.RunAsync(ticket, lifetime.ApplicationStopping));
 
     return Results.Ok(new { id = ticket.Id });

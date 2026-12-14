@@ -88,7 +88,9 @@ internal sealed class TicketPipeline
             Ticket = ticket.Ticket,
             Title = ticket.Title,
             FeatureId = ticket.Id,
-            Offline = ticket.Offline
+            Offline = ticket.Offline,
+            Description = ticket.Description,
+            Mode = ticket.Mode
         }));
 
         if (exitCode != 0)
