@@ -1,10 +1,17 @@
 # Backlog: necesidades del dueño con varias sucursales (pedido de Tomás, 2026-12-14)
 
-Para el enlatado y para lo que genere la factory. En este orden:
-1. **Caja diaria por sucursal**: cuánto entró, en qué medio de pago y si cierra.
-2. **Stock por sucursal**: qué falta, qué sobra y transferencias de mercadería entre sucursales.
-3. **Panel comparativo**: ventas, ticket promedio, mejor y peor sucursal, en un solo panel.
-4. **Cuentas corrientes**: quién le debe al dueño y a quién le debe él.
-5. **Control de empleados**: quién vendió qué, quién abrió y cerró la caja.
+Reparto: lo que es producto del comercio va al **enlatado**; lo que es capacidad de generar, plantilla o verificación va a la **factory**.
 
-Notas: el enlatado ya tiene multi-sucursal y stock por variante (p7a-f); revisar qué de esto cubre antes de agregar tareas. KPIs: skill `kpis-tienda`. No cortar la tanda en curso; encolar después de p7n.
+## ENLATADO (producto) — encolar después de p7n; antes revisar qué cubre ya multi-sucursal y stock (p7a-f)
+Se guarda acá porque el enlatado tiene una tanda corriendo con guard: crear archivos en su carpeta ahora haría fallar la tarea. Moverlo a `EcommercewebYnetcore/docs/build/PEDIDOS.md` al terminar la tanda.
+1. **Caja diaria por sucursal**: ingresos por medio de pago y cierre (arqueo) que cuadre.
+2. **Stock por sucursal con transferencias**: faltantes, sobrantes y pasar mercadería de una a otra.
+3. **Panel comparativo de sucursales**: ventas, ticket promedio, mejor y peor, en un solo panel.
+4. **Cuentas corrientes**: deudas de clientes y deudas con proveedores.
+5. **Control de empleados**: quién vendió qué, quién abrió y cerró cada caja.
+
+## FACTORY (capacidad)
+- Que la plantilla "Base común" y el modo "A medida" incluyan estos 5 módulos del enlatado como opciones por ticket (multi-sucursal sí/no).
+- Que la fase de verificación revise que el panel del dueño muestre los KPIs de la skill `kpis-tienda` (caja, stock, comparativo, cuentas, empleados).
+- Que `checklist-web-cliente` y la revisión legal (`legal-ar-software`) corran sobre cada sitio generado.
+- Entra después de p9m, antes de p12.
