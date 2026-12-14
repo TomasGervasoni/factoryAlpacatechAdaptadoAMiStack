@@ -93,7 +93,7 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
                 (RunPhase.Spec, "Spec", () => RunSpecPhase(run, artifactStore, modelRouter, loggerFactory, offline, prompts)),
                 (RunPhase.Plan, "Plan", () => RunPlanPhase(run, artifactStore, modelRouter, loggerFactory, offline)),
                 (RunPhase.Build, "Build", () => RunBuildPhase(run, artifactStore, modelRouter, policyEngine, loggerFactory, offline)),
-                (RunPhase.Review, "Review", () => RunReviewPhase(run, artifactStore, modelRouter, policyEngine, loggerFactory, offline)),
+                (RunPhase.Review, "Review", () => RunReviewPhase(run, artifactStore, modelRouter, policyEngine, loggerFactory, offline, prompts)),
                 (RunPhase.Verify, "Verify", () => RunVerifyPhase(run, artifactStore, loggerFactory, offline, repoContext)),
                 (RunPhase.Ship, "Ship", () => RunShipPhase(run, artifactStore, gitService, modelRouter, loggerFactory, offline)),
                 (RunPhase.Learn, "Learn", () => RunLearnPhase(run, artifactStore, modelRouter, loggerFactory, offline)),
@@ -227,7 +227,7 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
         return runner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
     }
 
-    private PhaseResult RunReviewPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, IPolicyEngine policyEngine, ILoggerFactory loggerFactory, bool offline)
+    private PhaseResult RunReviewPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, IPolicyEngine policyEngine, ILoggerFactory loggerFactory, bool offline, PromptLibrary prompts)
     {
         // Generate a fake diff for the demo
         var fakeDiff = @"--- a/src/Demo/Example.cs
@@ -316,7 +316,8 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
                 modelRouter,
                 artifactStore,
                 policyEngine,
-                loggerFactory.CreateLogger<AdversarialReviewEngine>());
+                loggerFactory.CreateLogger<AdversarialReviewEngine>(),
+                prompts);
             var review = reviewEngine.ExecuteAsync(run.Id, run.FeatureId, CancellationToken.None).GetAwaiter().GetResult();
 
             var reviewJson = JsonSerializer.Serialize(review, new JsonSerializerOptions { WriteIndented = true });

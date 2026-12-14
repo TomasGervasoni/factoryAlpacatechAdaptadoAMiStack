@@ -14,12 +14,14 @@ public class AdversarialReviewEngine
     private readonly ILogger<AdversarialReviewEngine> _logger;
     private readonly string[] _reviewerModels;
     private readonly string[] _skepticModels;
+    private readonly PromptLibrary _prompts;
 
     public AdversarialReviewEngine(
         IModelRouter modelRouter,
         IArtifactStore artifactStore,
         IPolicyEngine policyEngine,
         ILogger<AdversarialReviewEngine> logger,
+        PromptLibrary prompts,
         string[]? reviewerModels = null,
         string[]? skepticModels = null)
     {
@@ -27,6 +29,7 @@ public class AdversarialReviewEngine
         _artifactStore = artifactStore;
         _policyEngine = policyEngine;
         _logger = logger;
+        _prompts = prompts;
         _reviewerModels = reviewerModels ?? new[] { "nemotron" };
         _skepticModels = skepticModels ?? new[] { "nemotron", "claude", "gpt4o" };
     }
@@ -45,10 +48,17 @@ public class AdversarialReviewEngine
             throw new InvalidOperationException("No diff found for review");
         }
 
+        // Load payment rules if spec mentions payments
+        var paymentRules = "";
+        if (RuleSelector.MentionsPayments(spec))
+        {
+            paymentRules = _prompts.Load("reglas/pagos-mercadopago.md");
+        }
+
         var allFindings = new List<Finding>();
 
         var reviewerTasks = ReviewerCategories.Select(category =>
-            RunReviewerAsync(category, diff, spec, plan, context, ct)).ToArray();
+            RunReviewerAsync(category, diff, spec, plan, context, paymentRules, ct)).ToArray();
 
         var reviewerResults = await global::System.Threading.Tasks.Task.WhenAll(reviewerTasks);
         foreach (var findings in reviewerResults)
@@ -119,25 +129,31 @@ Output: findings_test.json")
 
     private record ReviewerCategory(string Name, string Key, string Prompt);
 
-    private async Task<Finding[]> RunReviewerAsync(ReviewerCategory category, string diff, string spec, string plan, string context, CancellationToken ct)
+    private async Task<Finding[]> RunReviewerAsync(ReviewerCategory category, string diff, string spec, string plan, string context, string paymentRules, CancellationToken ct)
     {
         var model = _reviewerModels[0];
-        var prompt = $@"{category.Prompt}
+        var promptBuilder = new System.Text.StringBuilder();
+        promptBuilder.AppendLine(category.Prompt);
+        promptBuilder.AppendLine();
 
-Feature Spec:
-{spec[..Math.Min(3000, spec.Length)]}
+        if (!string.IsNullOrWhiteSpace(paymentRules))
+        {
+            promptBuilder.AppendLine("--- PAYMENT RULES ---");
+            promptBuilder.AppendLine(paymentRules);
+            promptBuilder.AppendLine("--- END PAYMENT RULES ---");
+            promptBuilder.AppendLine();
+        }
 
-Plan:
-{plan[..Math.Min(2000, plan.Length)]}
-
-Context:
-{context[..Math.Min(2000, context.Length)]}
-
-Diff to review:
-{diff[..Math.Min(10000, diff.Length)]}
-
-Output ONLY valid JSON array of findings with this schema:
-[{{
+        promptBuilder.AppendLine($"Feature Spec:\n{spec[..Math.Min(3000, spec.Length)]}");
+        promptBuilder.AppendLine();
+        promptBuilder.AppendLine($"Plan:\n{plan[..Math.Min(2000, plan.Length)]}");
+        promptBuilder.AppendLine();
+        promptBuilder.AppendLine($"Context:\n{context[..Math.Min(2000, context.Length)]}");
+        promptBuilder.AppendLine();
+        promptBuilder.AppendLine($"Diff to review:\n{diff[..Math.Min(10000, diff.Length)]}");
+        promptBuilder.AppendLine();
+        promptBuilder.AppendLine(@"Output ONLY valid JSON array of findings with this schema:
+[{
   ""id"": ""finding-{category.Key}-{{guid}}"",
   ""file"": ""path/to/file.cs"",
   ""line"": 42,
@@ -147,7 +163,9 @@ Output ONLY valid JSON array of findings with this schema:
   ""evidence"": ""Specific code evidence"",
   ""suggested_fix"": ""Concrete fix description"",
   ""pattern_ref"": ""patterns/{category.Key}-{{slug}}.md""
-}}]";
+}]");
+
+        var prompt = promptBuilder.ToString();
 
         try
         {

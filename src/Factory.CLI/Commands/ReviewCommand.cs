@@ -75,11 +75,13 @@ public sealed class ReviewCommand : BaseCommand<ReviewSettings>
             else
             {
                 // Online review with model calls
+                var prompts = scope.ServiceProvider.GetRequiredService<PromptLibrary>();
                 var reviewEngine = new AdversarialReviewEngine(
                     modelRouter,
                     artifactStore,
                     policyEngine,
-                    loggerFactory.CreateLogger<AdversarialReviewEngine>());
+                    loggerFactory.CreateLogger<AdversarialReviewEngine>(),
+                    prompts);
                 review = reviewEngine.ExecuteAsync(run.Id, run.FeatureId, CancellationToken.None).GetAwaiter().GetResult();
             }
 

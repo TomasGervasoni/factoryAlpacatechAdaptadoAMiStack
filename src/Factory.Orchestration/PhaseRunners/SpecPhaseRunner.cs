@@ -63,7 +63,23 @@ Output paths relative to the run directory.");
             var prompt = promptBuilder.ToString();
             
             // Set system prompt from PromptLibrary
-            context["system_prompt"] = _prompts.Load("spec/system.md");
+            var systemPromptParts = new List<string>
+            {
+                _prompts.Load("spec/system.md")
+            };
+
+            // Add payment rules if title or description mentions payments
+            var combinedText = $"{title} {description}";
+            if (RuleSelector.MentionsPayments(combinedText))
+            {
+                var paymentRules = _prompts.Load("reglas/pagos-mercadopago.md");
+                if (!string.IsNullOrWhiteSpace(paymentRules))
+                {
+                    systemPromptParts.Add(paymentRules);
+                }
+            }
+
+            context["system_prompt"] = string.Join("\n\n---\n\n", systemPromptParts);
 
             var result = await _specAgent.ExecuteStructuredAsync<SpecAgentOutput>(prompt, context, ct);
 
