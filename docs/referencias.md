@@ -7,7 +7,13 @@ Para usar en el apartado de referencias de factory (p10a) y aplicar su estilo en
 3. https://www.instagram.com/share/FwCcVSdnf
 
 ## Reel con páginas de inspiración (para los accesos directos de Chrome de Tomás)
-- https://www.instagram.com/share/DSTlrmVtt — pendiente: anotar qué páginas muestra.
+- https://www.instagram.com/share/DSTlrmVtt — "Páginas de nicho que hacen creer a tu jefe que contrataste a un diseñador (parte 8)":
+  - Motion.dev (https://motion.dev): hover suaves, transiciones de arrastre y de layout.
+  - Manus.im (https://manus.im): diseño de calidad de estudio que no parece hecho con IA.
+  - GSAP (https://gsap.com): librería de animación estándar; ahora todas sus funciones son gratis.
+  - Anime.js (https://animejs.com): anima lo que sea en la web con una sola librería.
+
+Videos descargados en `factory/referencias-videos/` (reel1 a reel4), fuera del repo.
 
 ## Skills pedidas para factory (cubiertas por el plan p9)
 - taste-skill, ui-ux-pro-max, impeccable, referencias de sitios premiados → p9f (`prompts/skills/`, tope 10.000 caracteres).
