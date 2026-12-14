@@ -15,3 +15,12 @@ Se guarda acá porque el enlatado tiene una tanda corriendo con guard: crear arc
 - Que la fase de verificación revise que el panel del dueño muestre los KPIs de la skill `kpis-tienda` (caja, stock, comparativo, cuentas, empleados).
 - Que `checklist-web-cliente` y la revisión legal (`legal-ar-software`) corran sobre cada sitio generado.
 - Entra después de p9m, antes de p12.
+
+## Copia en limpio del enlatado (decisión de Tomás)
+
+La factory NO trabaja sobre el repo del enlatado: trabaja sobre una copia en limpio, sin la parte de aprendizaje.
+
+- Excluir de la copia: `CLAUDE.md` (modo profesor), `docs/learning/`, `scripts/learn_*.py`, `scripts/fix_learning_agents.py`, `scripts/restore_agents.py`, `scripts/verify_agents.ps1`, `docs/build/RESUMEN-FINAL.md` (sección "Lo Aprendido"), `logs/`, `.git`.
+- Conservar: `src/`, `tests/`, `docker-compose*`, `Dockerfile`, `docs/arquitectura/` (sin las secciones "modo profesor").
+- Lo hace un script de la factory (`export-limpio`), a correr tras terminar la cadena del enlatado y antes de generar sitios de clientes. Pendiente de crear; va como ticket antes de p12.
+- El enlatado original conserva el modo profesor; solo se copia hacia la factory.
