@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 
 const string dashboardUrl = "http://127.0.0.1:5080";
 
@@ -18,11 +19,14 @@ var paths = DashboardPaths.Create(builder.Environment.ContentRootPath);
 Directory.CreateDirectory(paths.DataDirectory);
 Directory.CreateDirectory(paths.RunsDirectory);
 Directory.CreateDirectory(paths.DocsRoot);
+// Referencias inbox data directory
+Directory.CreateDirectory(Path.Combine(paths.DataDirectory, "referencias"));
 
 var repo = new RepoContext(paths.RepositoryRoot);
 builder.Services.AddSingleton(paths);
 builder.Services.AddSingleton<TicketStore>();
 builder.Services.AddSingleton<TicketPipeline>();
+builder.Services.AddSingleton<ReferenceInbox>();
 DashboardServiceRegistrar.AddFactoryServices(builder.Services, paths, repo, builder.Configuration);
 
 var app = builder.Build();
@@ -35,6 +39,12 @@ app.MapPost("/api/tickets", CreateTicket);
 app.MapGet("/api/tickets", (TicketStore tickets) => tickets.List());
 app.MapGet("/api/tickets/{id}", GetTicket);
 app.MapGet("/api/tickets/{id}/files/{**name}", GetFileAsync);
+
+// Referencias (bandeja de Reels)
+app.MapPost("/api/referencias", ReferenceInboxEndpoints.CreateReference);
+app.MapGet("/api/referencias", ReferenceInboxEndpoints.ListReferences);
+app.MapDelete("/api/referencias/{id}", ReferenceInboxEndpoints.DeleteReference);
+app.MapGet("/compartir", ReferenceInboxEndpoints.ShareTarget);
 
 app.Run();
 
