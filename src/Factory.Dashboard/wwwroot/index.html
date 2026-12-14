@@ -344,6 +344,80 @@
       color: var(--text-secondary);
     }
 
+    .mode-badge.ticket-mode-badge.is-medida {
+      background: var(--accent-blue-soft);
+      border: 1px solid var(--accent-blue-border);
+      color: var(--accent-blue);
+    }
+
+    .mode-badge.ticket-mode-badge.is-base {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Mode Selector in Modal */
+    .mode-selector {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 12px 16px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+      width: 100%;
+    }
+
+    .mode-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+
+    .mode-btn:focus-visible {
+      outline: none;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 2px var(--accent-blue-soft);
+    }
+
+    .mode-btn.is-active {
+      border-color: var(--accent-blue);
+      background: var(--accent-blue-soft);
+    }
+
+    .mode-btn-label {
+      font-weight: 600;
+    }
+
+    .mode-btn-help {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .mode-btn.is-active .mode-btn-help {
+      color: var(--text-secondary);
+    }
+
     /* 7-Step Horizontal Pipeline */
     .pipeline-section {
       background: var(--bg-surface);
@@ -913,6 +987,14 @@
       border-color: var(--accent-blue);
     }
 
+    textarea.form-input {
+      height: auto;
+      min-height: 120px;
+      padding: 10px 12px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
     .checkbox-row {
       display: flex;
       align-items: center;
@@ -1300,7 +1382,10 @@
             <h1 class="ticket-header-title" id="headerTitle">Selecciona un ticket</h1>
             <div class="ticket-header-repo" id="headerRepo"></div>
           </div>
-          <span class="mode-badge" id="headerMode">—</span>
+          <div class="header-badges">
+            <span class="mode-badge" id="headerMode">—</span>
+            <span class="mode-badge ticket-mode-badge" id="headerTicketMode" hidden>—</span>
+          </div>
         </section>
 
         <section class="pipeline-section" aria-label="Progreso del ticket">
@@ -1400,6 +1485,25 @@
           <div class="form-field">
             <label class="form-label" for="inputTitle">Título</label>
             <input class="form-input" id="inputTitle" type="text" placeholder="Ej. Exportación de métricas locales" required>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="inputDescription">Descripción</label>
+            <textarea class="form-input" id="inputDescription" rows="6" placeholder="Pegá acá tu pedido completo. Se usa en Spec y Diseño."></textarea>
+            <span class="form-hint">Pegá acá tu pedido completo. Se usa en Spec y Diseño.</span>
+          </div>
+          <div class="form-field">
+            <label class="form-label">Modo</label>
+            <div class="mode-selector" role="group" aria-label="Modo del ticket">
+              <button type="button" class="mode-btn is-active" data-mode="medida" aria-pressed="true">
+                <span class="mode-btn-label">A medida</span>
+                <span class="mode-btn-help">Spec + Plan + Build + Review + Diseño (Stitch) + Verify + Ship + Learn</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="base" aria-pressed="false">
+                <span class="mode-btn-label">Base común</span>
+                <span class="mode-btn-help">Solo Spec + Plan + Build + Review + Verify + Ship + Learn (sin Diseño)</span>
+              </button>
+            </div>
+            <input type="hidden" id="inputMode" name="mode" value="medida">
           </div>
           <div class="form-field">
             <label class="form-label" for="inputRepo">Carpeta del proyecto</label>
@@ -1574,6 +1678,7 @@
         document.getElementById("headerTitle").textContent = "Selecciona un ticket";
         document.getElementById("headerMode").textContent = "—";
         document.getElementById("headerMode").className = "mode-badge";
+        document.getElementById("headerTicketMode").hidden = true;
         document.getElementById("fixerLoop").hidden = true;
         document.getElementById("pipelineSteps").innerHTML = "";
         document.getElementById("detailStepTitle").textContent = "—";
@@ -1605,6 +1710,13 @@
       const modeEl = document.getElementById("headerMode");
       modeEl.textContent = t.offline ? "Offline (sin IA)" : "Con IA";
       modeEl.className = "mode-badge " + (t.offline ? "is-offline" : "is-ai");
+      
+      const ticketModeEl = document.getElementById("headerTicketMode");
+      const ticketModeLabel = t.mode === "base" ? "Base común" : "A medida";
+      ticketModeEl.textContent = ticketModeLabel;
+      ticketModeEl.className = "mode-badge ticket-mode-badge is-" + t.mode;
+      ticketModeEl.hidden = false;
+      
       document.getElementById("headerRepo").textContent = (t.allowWrites ? "✏️ Puede modificar" : "🔒 Solo lectura") + (t.repo ? " · 📁 " + t.repo : "");
 
       const headerCode = document.getElementById("headerCode");
@@ -1781,6 +1893,52 @@
       if (e.target === modal) modal.hidden = true;
     });
 
+    // ===== MODE SELECTOR =====
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => {
+          b.classList.remove("is-active");
+          b.setAttribute("aria-pressed", "false");
+        });
+        btn.classList.add("is-active");
+        btn.setAttribute("aria-pressed", "true");
+        document.getElementById("inputMode").value = btn.dataset.mode;
+      });
+    });
+
+    // Reset modal on close
+    function resetModal() {
+      document.getElementById("inputCode").value = "";
+      document.getElementById("inputTitle").value = "";
+      document.getElementById("inputDescription").value = "";
+      document.getElementById("inputRepo").value = "";
+      document.getElementById("inputOffline").checked = true;
+      document.getElementById("inputAllowWrites").checked = false;
+      document.getElementById("modalError").hidden = true;
+      // Reset mode selector to "medida"
+      document.querySelectorAll(".mode-btn").forEach(b => {
+        b.classList.remove("is-active");
+        b.setAttribute("aria-pressed", "false");
+      });
+      const medidaBtn = document.querySelector('.mode-btn[data-mode="medida"]');
+      if (medidaBtn) {
+        medidaBtn.classList.add("is-active");
+        medidaBtn.setAttribute("aria-pressed", "true");
+      }
+      document.getElementById("inputMode").value = "medida";
+    }
+
+    document.getElementById("cancelModalBtn").addEventListener("click", () => {
+      modal.hidden = true;
+      resetModal();
+    });
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) {
+        modal.hidden = true;
+        resetModal();
+      }
+    });
+
     document.getElementById("backToListBtn").addEventListener("click", () => {
       document.querySelector(".app-shell").classList.remove("is-detail-open");
     });
@@ -1789,6 +1947,8 @@
       e.preventDefault();
       const code = document.getElementById("inputCode").value.trim();
       const title = document.getElementById("inputTitle").value.trim();
+      const description = document.getElementById("inputDescription").value.trim();
+      const mode = document.getElementById("inputMode").value;
       const offline = document.getElementById("inputOffline").checked;
       const allowWrites = document.getElementById("inputAllowWrites").checked;
       const repo = document.getElementById("inputRepo").value.trim();
@@ -1798,11 +1958,10 @@
       if (!code || !title) return;
 
       try {
-        const res = await apiPost("/api/tickets", { ticket: code, title, offline, repo, allowWrites });
+        const res = await apiPost("/api/tickets", { ticket: code, title, description, mode, offline, repo, allowWrites });
         if (repo) localStorage.setItem("factory.lastRepo", repo);
         modal.hidden = true;
-        document.getElementById("inputCode").value = "";
-        document.getElementById("inputTitle").value = "";
+        resetModal();
         activeTicketId = res.id;
         activeStepName = "Spec";
         selectedFileName = null;
