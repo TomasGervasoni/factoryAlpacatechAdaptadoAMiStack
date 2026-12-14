@@ -25,7 +25,7 @@ P
   AGENT_TIMEOUT=3600 bash guards/run_agent.sh --task $id "${args[@]}" --base $(git rev-parse HEAD) -- opencode run -m nvidia/nvidia/nemotron-3-ultra-550b-a55b "$(cat logs/agents/$id.txt)" > logs/agents/$id.out 2>&1
   rc=$?
   # 429 de NVIDIA: si el árbol quedó limpio, esperar 10 min y repetir la tarea en vez de abortar la tanda
-  if grep -qE "^.{0,12}Error: .*(429|Too Many Requests)" logs/agents/$id.out && [ -z "$(git status --short)" ]; then echo "$id ESPERA-429 intento $intento $(date +%T)" >> $ST; sleep 600; continue; fi
+  if grep -qE "^.{0,12}Error: .*(429|Too Many Requests)" logs/agents/$id.out; then git checkout -- . ; git clean -fdq src tests docs prompts; echo "$id ESPERA-429 intento $intento $(date +%T)" >> $ST; sleep 600; continue; fi
   break
   done
   if grep -qE "^.{0,12}Error: .*(429|Too Many Requests)" logs/agents/$id.out; then echo "$id STOP 429-clave-NVIDIA" >> $ST; exit 3; fi
