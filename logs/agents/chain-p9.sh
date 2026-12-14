@@ -1,13 +1,14 @@
 #!/bin/bash
 # Cadena p9: una tarea por vez bajo guard; si build/test falla, frena. Commit local por tarea (sin push).
 cd "$(dirname "$0")/../.." || exit 1
+set -f
 ST=logs/agents/chain-p9.status
 declare -A ALLOW=(
  [p9c]="src/** tests/**" [p9n]="src/Factory.Dashboard/wwwroot/index.html" [p10a]="src/Factory.Dashboard/** tests/** docs/**"
  [p9d]="src/Factory.Dashboard/**" [p9e]="src/Factory.Dashboard/wwwroot/index.html" [p9f]="prompts/** docs/build/**"
  [p9g]="src/** tests/**" [p9h]="src/** tests/**" [p9m]="src/** tests/**" [p9i]="src/** tests/**"
  [p9j]="src/Factory.Dashboard/** tests/**" [p9k]="src/Factory.Dashboard/wwwroot/index.html" [p9l]="src/** tests/**")
-for id in p9c p9n p10a p9d p9e p9f p9g p9h p9m p9i p9j p9k p9l; do
+for id in p9n p10a p9d p9e p9f p9g p9h p9m p9i p9j p9k p9l; do
   echo "$id START $(date +%T)" >> $ST
   [ -n "$(git status --short)" ] && { echo "$id STOP arbol-sucio" >> $ST; exit 2; }
   if [ ! -f logs/agents/$id.txt ]; then
