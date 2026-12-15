@@ -192,6 +192,10 @@ public class DesignApprovalTests : IAsyncLifetime
         Assert.NotNull(created);
         var ticketId = created!.Id;
 
+        // Esperar a que el pipeline real termine: si no, pisa el estado manual de abajo (carrera).
+        await WaitForTicketCompletion(ticketId, maxWaitSeconds: 90);
+        await Task.Delay(500);
+
         // Get the ticket from store and set it to awaiting_design state
         var tickets = _host.Services.GetRequiredService<TicketStore>();
         tickets.TryGet(ticketId, out var ticket);
