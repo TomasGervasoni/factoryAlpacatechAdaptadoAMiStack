@@ -81,6 +81,26 @@ public sealed class DesignAuditTests
         public IReadOnlyList<string> AvailableModels => ["nemotron", "claude", "gpt4o"];
     }
 
+    [Theory]
+    [InlineData("impeccable")]
+    [InlineData("taste-skill")]
+    [InlineData("ui-ux-pro-max")]
+    [InlineData("referencias")]
+    public void DesignAuditors_ExistAndRequireClarityCriterion(string name)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Factory.sln")))
+        {
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(dir);
+        var path = Path.Combine(dir!.FullName, "prompts", "skills", name, "auditor.md");
+
+        Assert.True(File.Exists(path), $"Falta el prompt del auditor {name}: sin él cae siempre y bloquea el envío.");
+        Assert.Contains("Criterio de claridad", File.ReadAllText(path));
+    }
+
     [Fact]
     public void JuezPrompt_BlocksOnAnyMissingAuditOrConfusingFinding()
     {
