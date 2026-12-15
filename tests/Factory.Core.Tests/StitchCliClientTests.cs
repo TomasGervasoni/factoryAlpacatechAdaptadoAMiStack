@@ -38,69 +38,73 @@ public sealed class StitchCliClientTests
         Assert.False(client.IsConfigured);
     }
 
-    [Fact]
-    public async Task GenerateAsync_NonZeroExit_ReturnsOkFalseWithError()
-    {
-        var client = new StitchCliClient(
-            apiKey: "test-key",
-            run: (_, _) => Task.FromResult((Exit: 1, Out: "", Err: "Stitch error: something went wrong")));
+    private const string ProjectJson = "{\"success\":true,\"data\":{\"id\":\"123\"}}";
+    private const string MessageJson = "{\"success\":true,\"data\":{\"screens\":[{\"title\":\"Login\",\"htmlCode\":{\"downloadUrl\":\"https://x/dl\"}}]}}";
 
-        var result = await client.GenerateAsync("test prompt", "/tmp/out", CancellationToken.None);
+    private static StitchProcessRunner Runner(List<string[]> calls, int exit = 0) => (psi, _) =>
+    {
+        calls.Add(psi.ArgumentList.ToArray());
+        var isProject = psi.ArgumentList.Contains("project");
+        return Task.FromResult((Exit: exit, Out: isProject ? ProjectJson : MessageJson, Err: ""));
+    };
+
+    [Fact]
+    public async Task GenerateAsync_NonJsonFailure_ReturnsOkFalseWithError()
+    {
+        var client = new StitchCliClient("test-key", (_, _) => Task.FromResult((Exit: 1, Out: "", Err: "Stitch error: something went wrong")));
+
+        var result = await client.GenerateAsync("test prompt", Path.GetTempPath(), CancellationToken.None);
 
         Assert.False(result.Ok);
         Assert.Contains("something went wrong", result.Error);
         Assert.Empty(result.Screens);
-        Assert.Empty(result.Images);
     }
 
     [Fact]
     public async Task GenerateAsync_KeyGoesInEnvironment_NotInArgs()
     {
-        ProcessStartInfo? capturedStartInfo = null;
+        var envs = new List<string?>();
+        var args = new List<string>();
+        var client = new StitchCliClient("secret-api-key", (psi, _) =>
+        {
+            envs.Add(psi.Environment["STITCH_API_KEY"]);
+            args.AddRange(psi.ArgumentList);
+            return Task.FromResult((Exit: 0, Out: "{\"success\":false}", Err: ""));
+        });
 
-        var client = new StitchCliClient(
-            apiKey: "secret-api-key",
-            run: (psi, _) =>
-            {
-                capturedStartInfo = psi;
-                return Task.FromResult((Exit: 0, Out: "", Err: ""));
-            });
+        await client.GenerateAsync("test prompt", Path.GetTempPath(), CancellationToken.None);
 
-        await client.GenerateAsync("test prompt", "/tmp/out", CancellationToken.None);
-
-        Assert.NotNull(capturedStartInfo);
-        Assert.Equal("secret-api-key", capturedStartInfo!.Environment["STITCH_API_KEY"]);
-        Assert.DoesNotContain("secret-api-key", string.Join(" ", capturedStartInfo.ArgumentList ?? []));
+        Assert.All(envs, e => Assert.Equal("secret-api-key", e));
+        Assert.DoesNotContain("secret-api-key", string.Join(" ", args));
     }
 
     [Fact]
-    public async Task GenerateAsync_UsesPublishedGenerateScreenSyntax()
+    public async Task GenerateAsync_UsesCanvasFlow_AndSavesScreenHtml()
     {
-        ProcessStartInfo? psi0 = null;
-        var client = new StitchCliClient("k", (psi, _) => { psi0 = psi; return Task.FromResult((Exit: 0, Out: "", Err: "")); });
+        var calls = new List<string[]>();
+        var dir = Path.Combine(Path.GetTempPath(), "stitch-" + Guid.NewGuid());
+        var client = new StitchCliClient("k", Runner(calls), (_, _, _) => Task.FromResult("{\"dataString\":\"<html>ok</html>\"}"));
 
-        await client.GenerateAsync("login screen", Path.GetTempPath(), CancellationToken.None);
-
-        var args = psi0!.ArgumentList.ToArray();
-        Assert.Equal(["generate", "screen"], args.Skip(2).Take(2));
-        Assert.Contains("--new-project", args);
-        Assert.Contains("login screen", args);
-        Assert.DoesNotContain("--out-dir", args);
-    }
-
-    [Fact]
-    public async Task GenerateAsync_Success_ReturnsScreensAndImages()
-    {
-        var client = new StitchCliClient(
-            apiKey: "test-key",
-            run: (_, _) => Task.FromResult((Exit: 0, Out: "screen1.html\nscreen2.html\nimage1.png", Err: "")));
-
-        var result = await client.GenerateAsync("test prompt", "/tmp/out", CancellationToken.None);
+        var result = await client.GenerateAsync("login screen", dir, CancellationToken.None);
 
         Assert.True(result.Ok);
-        Assert.Equal(["screen1.html", "screen2.html"], result.Screens);
-        Assert.Equal(["image1.png"], result.Images);
-        Assert.Null(result.Error);
+        Assert.Equal(["01-Login.html"], result.Screens);
+        Assert.Equal("<html>ok</html>", await File.ReadAllTextAsync(Path.Combine(dir, "01-Login.html")));
+        Assert.Equal(["create", "project"], calls[0].Skip(2).Take(2));
+        Assert.Equal(["create", "message", "login screen"], calls[1].Skip(2).Take(3));
+        Assert.Contains("--wait", calls[1]);
+        Assert.Contains("123", calls[1]);
+    }
+
+    [Fact]
+    public async Task GenerateAsync_TrustsJsonSuccess_EvenIfNodeExitsNonZero()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "stitch-" + Guid.NewGuid());
+        var client = new StitchCliClient("k", Runner([], exit: -1073740791), (_, _, _) => Task.FromResult("<html/>"));
+
+        var result = await client.GenerateAsync("p", dir, CancellationToken.None);
+
+        Assert.True(result.Ok);
     }
 
     [Fact]
@@ -109,17 +113,15 @@ public sealed class StitchCliClientTests
         var cts = new CancellationTokenSource();
         var started = new TaskCompletionSource<bool>();
 
-        var client = new StitchCliClient(
-            apiKey: "test-key",
-            run: async (psi, ct) =>
-            {
-                started.SetResult(true);
-                await Task.Delay(Timeout.Infinite, ct);
-                return (Exit: -1, Out: "", Err: "cancelled");
-            });
+        var client = new StitchCliClient("test-key", async (psi, ct) =>
+        {
+            started.SetResult(true);
+            await Task.Delay(Timeout.Infinite, ct);
+            return (Exit: -1, Out: "", Err: "cancelled");
+        });
 
-        var task = client.GenerateAsync("test prompt", "/tmp/out", cts.Token);
-        await started.Task; // wait for run to be called
+        var task = client.GenerateAsync("test prompt", Path.GetTempPath(), cts.Token);
+        await started.Task;
         cts.Cancel();
 
         await Assert.ThrowsAsync<TaskCanceledException>(() => task);
