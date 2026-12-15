@@ -98,6 +98,12 @@ static IResult CreateTicket(
         return Results.BadRequest(new { error = $"La carpeta de datos del cliente no existe: {request.DatosPath}" });
     }
 
+    if ((!string.IsNullOrWhiteSpace(request.FaviconBase64) && Decode(request.FaviconBase64) is null) ||
+        (!string.IsNullOrWhiteSpace(request.OgBase64) && Decode(request.OgBase64) is null))
+    {
+        return Results.BadRequest(new { error = "El favicon o la imagen para compartir no se pudo leer." });
+    }
+
     var (metaTitulo, metaDesc) = EnlatadoBase.MetasDesdeRequerimientos(request.Title.Trim(), request.Description);
     var marca = new EnlatadoBase.MarcaCliente(
         Decode(request.FaviconBase64), Path.GetExtension(request.FaviconNombre ?? ""),

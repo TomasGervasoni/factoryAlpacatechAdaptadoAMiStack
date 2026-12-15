@@ -107,13 +107,13 @@ public sealed class EnlatadoBaseTests
         File.WriteAllText(Path.Combine(root, "in", "p.csv"), "codigo,nombre");
         File.WriteAllText(Path.Combine(datos, "a.jpg"), "x");
 
-        EnlatadoBase.AplicarMarca(root, new EnlatadoBase.MarcaCliente([1, 2], ".png", [3, 4], ".jpg", "Mi Tienda", "Vendemos \"cosas\"", Path.Combine(root, "in")));
+        EnlatadoBase.AplicarMarca(root, new EnlatadoBase.MarcaCliente([1, 2], ".png", [3, 4], ".jpg", "Mi Tienda", "Vendemos \"cosas\" desde $1500 y $&", Path.Combine(root, "in")));
 
         var html = File.ReadAllText(Path.Combine(tienda, "index.html"));
         Assert.Contains("<title>Mi Tienda</title>", html);
         Assert.Contains("favicon-cliente.png", html);
         Assert.Contains("og-image-cliente.jpg", html);
-        Assert.Contains("content=\"Vendemos &quot;cosas&quot;\"", html);
+        Assert.Contains("content=\"Vendemos &quot;cosas&quot; desde $1500 y $&amp;\"", html);
         Assert.Contains("/shared/assets/logo.svg", html); // el logo del header no se toca
         Assert.True(File.Exists(Path.Combine(root, "datos-cliente", "fotos", "a.jpg")));
         Assert.True(File.Exists(Path.Combine(root, "src", "Web", "public", "shared", "assets", "favicon-cliente.png")));

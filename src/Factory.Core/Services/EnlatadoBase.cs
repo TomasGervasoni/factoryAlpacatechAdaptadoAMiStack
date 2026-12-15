@@ -144,15 +144,15 @@ public static class EnlatadoBase
                 if (!string.IsNullOrWhiteSpace(marca.Titulo))
                 {
                     var t = System.Net.WebUtility.HtmlEncode(marca.Titulo);
-                    h = Regex.Replace(h, "<title>[^<]*</title>", $"<title>{t}</title>");
-                    h = Regex.Replace(h, "(property=\"og:title\" content=\")[^\"]*", "${1}" + t);
+                    h = Regex.Replace(h, "<title>[^<]*</title>", _ => $"<title>{t}</title>");
+                    h = Regex.Replace(h, "(property=\"og:title\" content=\")[^\"]*", m => m.Groups[1].Value + t);
                 }
 
                 if (!string.IsNullOrWhiteSpace(marca.Descripcion))
                 {
                     var d = System.Net.WebUtility.HtmlEncode(marca.Descripcion);
-                    h = Regex.Replace(h, "(name=\"description\" content=\")[^\"]*", "${1}" + d);
-                    h = Regex.Replace(h, "(property=\"og:description\" content=\")[^\"]*", "${1}" + d);
+                    h = Regex.Replace(h, "(name=\"description\" content=\")[^\"]*", m => m.Groups[1].Value + d);
+                    h = Regex.Replace(h, "(property=\"og:description\" content=\")[^\"]*", m => m.Groups[1].Value + d);
                 }
             }
 
