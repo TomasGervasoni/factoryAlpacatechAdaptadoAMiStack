@@ -82,6 +82,23 @@ public sealed class DesignAuditTests
     }
 
     [Fact]
+    public void JuezPrompt_DecidesVerdictByCriticalityOfMissingAudit()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Factory.sln")))
+        {
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(dir);
+        var juez = File.ReadAllText(Path.Combine(dir!.FullName, "prompts", "design", "juez.md"));
+
+        Assert.Contains("Auditoría incompleta", juez);
+        Assert.Contains("Crítica (pagos, seguridad, datos de usuarios): `DO-NOT-SHIP`", juez);
+        Assert.Contains("nombra los que faltaron", juez);
+    }
+
+    [Fact]
     public async Task NoDesign_NoAudit()
     {
         // Arrange - no design manifest

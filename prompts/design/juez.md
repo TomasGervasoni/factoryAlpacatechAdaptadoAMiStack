@@ -34,6 +34,10 @@ Más la lista de `auditores_caidos` (los que fallaron/timeout/429 tras retries).
 - **SHIP** (aprobado): `graves == 0`
 - **DO-NOT-SHIP** (bloqueado): `graves > 0`
 - Los hallazgos `media` y `leve` no bloquean, pero se reportan para próxima iteración.
+- **Auditoría incompleta** (`caidos` no vacío): `graves == 0` solo no alcanza. Decidí según qué tan necesaria es la auditoría que faltó:
+  - Crítica (pagos, seguridad, datos de usuarios): `DO-NOT-SHIP`, aunque no haya graves.
+  - No crítica (diseño, estilo, accesibilidad menor, docs): `SHIP`, pero el `resumen` debe nombrar la auditoría que faltó (ej. "SHIP (sin auditoría de estilo): ...").
+  - Si dudás de si es crítica, tratala como crítica.
 
 ## Salida obligatoria
 Devuelve **solo** un objeto JSON con esta forma exacta:
@@ -66,6 +70,7 @@ Devuelve **solo** un objeto JSON con esta forma exacta:
 - `caidos` = lista tal cual recibiste (nombres de auditores que fallaron).
 - `resumen` en **español rioplatense**, una o dos frases, tono directo.
 - Si `veredicto` = "DO-NOT-SHIP", el resumen debe empezar con "NO SHIP: ".
+- Si `caidos` incluye un auditor crítico (pagos, seguridad, datos de usuarios), `veredicto` = "DO-NOT-SHIP" y el resumen empieza con "NO SHIP: Falta auditoría crítica (<nombre>). ". Si solo cayeron auditores no críticos y no hay graves, `veredicto` = "SHIP" y el resumen nombra los que faltaron.
 - Si todos los auditores cayeron (`caidos` tiene todos y `hallazgos` vacío), `veredicto` = "DO-NOT-SHIP" y `resumen` = "NO SHIP: Todos los auditores fallaron. Revisar logs."
 
 ## Ejemplo de resumen
