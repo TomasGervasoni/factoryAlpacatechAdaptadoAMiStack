@@ -37,6 +37,21 @@ app.UseStaticFiles();
 
 app.MapPost("/api/tickets", CreateTicket);
 app.MapGet("/api/enlatado/combos", (DashboardPaths paths) => Results.Ok(EnlatadoBase.Cargar(paths.CombosManifest)));
+app.MapPost("/api/datos/columnas", (ColumnasRequest? req) =>
+{
+    if (string.IsNullOrWhiteSpace(req?.Carpeta) || !Directory.Exists(req.Carpeta)) return Results.BadRequest(new { error = "La carpeta no existe." });
+    try
+    {
+        var vista = PlanillaLector.Leer(req.Carpeta);
+        return vista is null
+            ? Results.BadRequest(new { error = "No encontré una planilla .xlsx o .csv en esa carpeta." })
+            : Results.Ok(new { vista.Archivo, campos = EnlatadoBase.CamposDestino, columnas = vista.Columnas });
+    }
+    catch (Exception ex)
+    {
+        return Results.BadRequest(new { error = $"No pude leer la planilla: {ex.Message}" });
+    }
+});
 app.MapPost("/api/enlatado/sugerir", (SugerirRequest? req, DashboardPaths paths) =>
 {
     var s = EnlatadoBase.Sugerir(EnlatadoBase.Cargar(paths.CombosManifest), req?.Texto);
@@ -98,6 +113,15 @@ static IResult CreateTicket(
         return Results.BadRequest(new { error = $"La carpeta de datos del cliente no existe: {request.DatosPath}" });
     }
 
+    var mapeoAceptado = request.Mapeo is null ? null : PlanillaLector.InvertirMapeo(request.Mapeo);
+    if (!string.IsNullOrWhiteSpace(request.DatosPath) && PlanillaLector.Buscar(request.DatosPath) is not null)
+    {
+        // La importación no corre hasta que Tomás acepta el mapeo de columnas; sin código y precio no hay importación posible.
+        if (mapeoAceptado is null) return Results.BadRequest(new { error = "Revisá y aceptá el mapeo de columnas de la planilla antes de crear el ticket." });
+        if (!mapeoAceptado.ContainsKey("codigo") || !mapeoAceptado.ContainsKey("nombre") || !mapeoAceptado.ContainsKey("precio"))
+            return Results.BadRequest(new { error = "El mapeo necesita al menos código, nombre y precio." });
+    }
+
     if ((!string.IsNullOrWhiteSpace(request.FaviconBase64) && Decode(request.FaviconBase64) is null) ||
         (!string.IsNullOrWhiteSpace(request.OgBase64) && Decode(request.OgBase64) is null))
     {
@@ -109,7 +133,7 @@ static IResult CreateTicket(
         Decode(request.FaviconBase64), Path.GetExtension(request.FaviconNombre ?? ""),
         Decode(request.OgBase64), Path.GetExtension(request.OgNombre ?? ""),
         string.IsNullOrWhiteSpace(request.TituloSeo) ? metaTitulo : request.TituloSeo.Trim(),
-        string.IsNullOrWhiteSpace(request.DescripcionSeo) ? metaDesc : request.DescripcionSeo.Trim(), string.IsNullOrWhiteSpace(request.DatosPath) ? null : Path.GetFullPath(request.DatosPath));
+        string.IsNullOrWhiteSpace(request.DescripcionSeo) ? metaDesc : request.DescripcionSeo.Trim(), string.IsNullOrWhiteSpace(request.DatosPath) ? null : Path.GetFullPath(request.DatosPath), mapeoAceptado);
 
     var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode, combo, marca);
     _ = Task.Run(() => pipeline.RunAsync(ticket, lifetime.ApplicationStopping));
@@ -323,3 +347,4 @@ internal static class DashboardServiceRegistrar
 }
 
 internal sealed record SugerirRequest(string? Texto);
+internal sealed record ColumnasRequest(string? Carpeta);

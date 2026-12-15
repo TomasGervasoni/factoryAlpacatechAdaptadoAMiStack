@@ -101,7 +101,7 @@ public static class EnlatadoBase
     }
 
     /// <summary>Lo que el cliente aporta al cargar los requerimientos (todo opcional).</summary>
-    public sealed record MarcaCliente(byte[]? Favicon, string? FaviconExt, byte[]? OgImage, string? OgExt, string? Titulo, string? Descripcion, string? DatosPath);
+    public sealed record MarcaCliente(byte[]? Favicon, string? FaviconExt, byte[]? OgImage, string? OgExt, string? Titulo, string? Descripcion, string? DatosPath, Dictionary<string, string>? Mapeo = null);
 
     /// <summary>Título (máx 60) y descripción (máx 155) para Google, sacados del texto de requerimientos.</summary>
     public static (string Titulo, string Descripcion) MetasDesdeRequerimientos(string titulo, string? requerimientos)
@@ -162,9 +162,11 @@ public static class EnlatadoBase
         if (!string.IsNullOrWhiteSpace(marca.DatosPath) && Directory.Exists(marca.DatosPath))
         {
             CopiarCarpeta(marca.DatosPath, Path.Combine(destino, "datos-cliente"));
-            EscribirMapeoSugerido(Path.Combine(destino, "datos-cliente"));
+            EscribirMapeo(Path.Combine(destino, "datos-cliente"), marca.Mapeo);
         }
     }
+
+    public static readonly string[] CamposDestino = ["codigo", "nombre", "descripcion", "precio", "stock", "foto"];
 
     private static readonly Dictionary<string, string[]> Sinonimos = new()
     {
@@ -182,23 +184,22 @@ public static class EnlatadoBase
         var res = new Dictionary<string, string>();
         foreach (var (campo, sins) in Sinonimos)
         {
-            var hit = columnas.FirstOrDefault(c => sins.Contains(c.Trim().ToLowerInvariant()))
-                      ?? columnas.FirstOrDefault(c => sins.Any(x => c.Trim().ToLowerInvariant().Contains(x) && x.Length > 3));
+            var libres = columnas.Where(c => !res.ContainsValue(c.Trim())).ToArray(); // una columna no puede ser dos campos
+            var hit = libres.FirstOrDefault(c => sins.Contains(c.Trim().ToLowerInvariant()))
+                      ?? libres.FirstOrDefault(c => sins.Any(x => c.Trim().ToLowerInvariant().Contains(x) && x.Length > 3));
             if (hit is not null) res[campo] = hit.Trim();
         }
 
         return res;
     }
 
-    private static void EscribirMapeoSugerido(string carpetaDatos)
+    /// <summary>Guarda el mapeo que Tomás aceptó en pantalla; sin eso, deja el sugerido (planilla Excel o CSV).</summary>
+    private static void EscribirMapeo(string carpetaDatos, Dictionary<string, string>? aceptado)
     {
         var destino = Path.Combine(carpetaDatos, "mapeo.json");
-        var csv = Directory.GetFiles(carpetaDatos, "*.csv", SearchOption.TopDirectoryOnly).FirstOrDefault();
-        if (File.Exists(destino) || csv is null) return;
-        var cabecera = File.ReadLines(csv).FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(cabecera)) return;
-        var sep = cabecera.Contains(';') ? ';' : ',';
-        var mapeo = SugerirMapeo(cabecera.Split(sep));
+        var mapeo = aceptado ?? (File.Exists(destino) ? null : PlanillaLector.Leer(carpetaDatos, 0) is { } v
+            ? v.Columnas.Where(c => c.Sugerido is not null).ToDictionary(c => c.Sugerido!, c => c.Nombre) : null);
+        if (mapeo is null) return;
         File.WriteAllText(destino, JsonSerializer.Serialize(mapeo, new JsonSerializerOptions { WriteIndented = true }));
     }
 

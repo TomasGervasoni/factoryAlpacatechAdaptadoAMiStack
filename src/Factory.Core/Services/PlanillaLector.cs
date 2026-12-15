@@ -1,0 +1,49 @@
+using MiniExcelLibs;
+
+namespace Factory.Core.Services;
+
+/// <summary>Columnas del cliente, el campo sugerido y filas de ejemplo, para que Tomás confirme el mapeo antes de importar.</summary>
+public static class PlanillaLector
+{
+    public sealed record Columna(string Nombre, string? Sugerido, string[] Ejemplos);
+
+    public sealed record Vista(string Archivo, Columna[] Columnas);
+
+    /// <summary>Primera planilla (.xlsx o .csv) de la carpeta, o null si no hay.</summary>
+    public static string? Buscar(string carpeta) =>
+        Directory.Exists(carpeta)
+            ? Directory.EnumerateFiles(carpeta, "*", SearchOption.TopDirectoryOnly)
+                .Where(f => f.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase).FirstOrDefault()
+            : null;
+
+    public static Vista? Leer(string carpeta, int filasEjemplo = 3)
+    {
+        var archivo = Buscar(carpeta);
+        if (archivo is null) return null;
+
+        // Los CSV de Excel en español usan ';' como separador.
+        var config = archivo.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)
+            ? new MiniExcelLibs.Csv.CsvConfiguration { Seperator = (File.ReadLines(archivo).FirstOrDefault() ?? "").Contains(';') ? ';' : ',' }
+            : null;
+        var filas = MiniExcel.Query(archivo, useHeaderRow: true, configuration: config).Cast<IDictionary<string, object>>().Take(filasEjemplo).ToList();
+        string[] nombres;
+        using (var stream = File.OpenRead(archivo))
+        {
+            nombres = MiniExcel.GetColumns(stream, useHeaderRow: true, excelType: config is null ? ExcelType.XLSX : ExcelType.CSV, configuration: config)?.ToArray() ?? [];
+        }
+
+        var sugerido = EnlatadoBase.SugerirMapeo(nombres);
+        var porColumna = sugerido.ToDictionary(kv => kv.Value, kv => kv.Key, StringComparer.OrdinalIgnoreCase);
+        var cols = nombres.Select(n => new Columna(
+            n,
+            porColumna.TryGetValue(n.Trim(), out var campo) ? campo : null,
+            filas.Select(f => f.TryGetValue(n, out var v) ? v?.ToString() ?? "" : "").ToArray())).ToArray();
+        return new Vista(Path.GetFileName(archivo), cols);
+    }
+
+    /// <summary>Del mapeo aceptado (columna → campo o "no usar") al formato de mapeo.json (campo → columna).</summary>
+    public static Dictionary<string, string> InvertirMapeo(IDictionary<string, string?> columnaACampo) =>
+        columnaACampo.Where(kv => !string.IsNullOrWhiteSpace(kv.Value) && EnlatadoBase.CamposDestino.Contains(kv.Value!))
+            .GroupBy(kv => kv.Value!).ToDictionary(g => g.Key, g => g.First().Key);
+}
