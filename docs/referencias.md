@@ -24,6 +24,6 @@ Videos descargados en `factory/referencias-videos/` (reel1 a reel4), fuera del r
 Solo referencia de diseño para las páginas generadas. No instalar sin OK de Tomás.
 - Vengeance UI: componentes para React.
 - Animate UI: anima componentes de shadcn/ui.
-- Universe.
+- Uiverse (uiverse.io): la única que se usa; HTML/CSS con licencia MIT. Ver `prompts/skills/referencias/uiverse.md`.
 - Forge UI: bloques para copiar y pegar hechos con Motion y GSAP.
 - UI Lora: responsive.

@@ -48,6 +48,24 @@ Commit base del repo seniority-factory: <pendiente>
 
 ---
 
+## 5. ECC (affaan-m/ECC) — resúmenes propios
+- **Repo**: https://github.com/affaan-m/ECC
+- **Licencia**: MIT License — Copyright (c) 2026 Affaan Mustafa
+- **Commit leído**: `9ed38b5` (2026-12-15). Solo lectura: no se copió código ni se ejecutó nada del repo.
+- **Qué se usó**: criterios resumidos con palabras propias en `prompts/reglas/`:
+  - `seguridad-web.md`, `checklist-web.md`, `despliegue-monitoreo.md`: `security-review`, `web-perimeter-owasp-2025-audit`, `seo`, `accessibility`, `browser-qa`, `click-path-audit`.
+  - `negocio-y-calidad.md`: `csharp-reviewer`, `database-reviewer`, `postgres-patterns`, `database-migrations`, `dotnet-patterns`, `csharp-testing`, `docker-patterns`.
+  - `ia-costos.md`: `cost-aware-llm-pipeline`, `prompt-caching-strategy`.
+  - `reglas-diseno.md`: criterios cruzados con `make-interfaces-feel-better` y `design-system`.
+- **Atribución**: este archivo, más la mención en cada regla.
+
+## 6. Uiverse (uiverse.io)
+- **Licencia**: MIT (elementos publicados por la comunidad).
+- **Uso**: referencia para copiar elementos HTML/CSS adaptados a los tokens, con crédito en un comentario. Ver `prompts/skills/referencias/uiverse.md`.
+- Vengeance UI, Animate UI (MIT + Commons Clause), Forge UI y UI Lora: solo referencia visual, sin copiar código.
+
+---
+
 ## Resumen de cumplimiento
 | Skill | Licencia | Copia permitida | Atribución requerida | Archivos LICENSE/NOTICE guardados |
 |-------|----------|-----------------|----------------------|-----------------------------------|
@@ -55,6 +73,8 @@ Commit base del repo seniority-factory: <pendiente>
 | Taste Skill | MIT | Sí | Sí (copyright + license) | Sí |
 | UI UX Pro Max | MIT | Sí | Sí (copyright + license) | Sí |
 | Emil Kowalski | N/A | N/A | N/A | N/A (no existe) |
+| ECC (resúmenes) | MIT | Sí | Sí (copyright + license) | Mención en este archivo |
+| Uiverse | MIT | Sí | Sí (comentario en el CSS) | Mención en este archivo |
 
 ---
 

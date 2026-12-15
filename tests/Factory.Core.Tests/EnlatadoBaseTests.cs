@@ -142,6 +142,40 @@ public sealed class EnlatadoBaseTests
     }
 
     [Fact]
+    public void AplicarRubro_RopaTurnsOnAvisoSinStock_VerduleriaDoesNot()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "rubro-" + Guid.NewGuid().ToString("N"), "appsettings.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "{\"Ventas\":{\"Otro\":1}}");
+        Assert.False(EnlatadoBase.AplicarRubro(path, "Verdulería con venta por kilo"));
+        Assert.DoesNotContain("AvisoSinStockDesde", File.ReadAllText(path));
+        Assert.True(EnlatadoBase.AplicarRubro(path, "Tienda de ropa con talles y colores"));
+        var json = File.ReadAllText(path);
+        Assert.Contains("\"AvisoSinStockDesde\": 50", json);
+        Assert.Contains("\"Otro\": 1", json);
+    }
+
+    [Fact]
+    public void GenerarSecretos_CreatesOwnKeysPerClient_IgnoredByGit_AndKeepsExisting()
+    {
+        var a = Path.Combine(Path.GetTempPath(), "sec-" + Guid.NewGuid().ToString("N"));
+        var b = Path.Combine(Path.GetTempPath(), "sec-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(a, "secrets"));
+        File.WriteAllText(Path.Combine(a, "secrets", "admin_password.txt"), "la-del-cliente");
+
+        var creados = EnlatadoBase.GenerarSecretos(a);
+        EnlatadoBase.GenerarSecretos(b);
+
+        Assert.DoesNotContain("admin_password.txt", creados);
+        Assert.Equal("la-del-cliente", File.ReadAllText(Path.Combine(a, "secrets", "admin_password.txt")));
+        Assert.Contains("secrets/", File.ReadAllText(Path.Combine(a, ".gitignore")));
+        Assert.StartsWith("-----BEGIN PRIVATE KEY-----", File.ReadAllText(Path.Combine(a, "secrets", "jwt_private_key.pem")));
+        Assert.NotEqual(File.ReadAllText(Path.Combine(a, "secrets", "jwt_private_key.pem")), File.ReadAllText(Path.Combine(b, "secrets", "jwt_private_key.pem")));
+        var pub = File.ReadAllText(Path.Combine(a, "secrets", "vapid_public_key.txt"));
+        Assert.Equal(65, Convert.FromBase64String(pub.Replace('-', '+').Replace('_', '/') + "=").Length);
+    }
+
+    [Fact]
     public void AplicarModulos_KeepsOtherModulosSettings()
     {
         var path = Path.Combine(Path.GetTempPath(), "mod-" + Guid.NewGuid().ToString("N"), "appsettings.json");

@@ -261,6 +261,7 @@ internal sealed class TicketPipeline
                 var combo = EnlatadoBase.Cargar(_paths.CombosManifest).First(c => c.Id == ticket.Combo);
                 var origen = _config["Factory:EnlatadoPath"] ?? _paths.DefaultEnlatadoPath;
                 await EnlatadoBase.CopiarAsync(origen, ticket.Repo, combo, cancellationToken);
+                EnlatadoBase.AplicarRubro(Path.Combine(ticket.Repo, "src", "Api", "appsettings.json"), $"{ticket.Title} {ticket.Description}");
             }
 
             // Sin enlatado igual se aplican la marca y los datos del cliente.

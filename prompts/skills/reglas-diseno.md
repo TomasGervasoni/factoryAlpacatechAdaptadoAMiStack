@@ -61,6 +61,16 @@
 
 ---
 
+## Terminaciones (resumen propio de `make-interfaces-feel-better` y `design-system` de ECC, MIT)
+- **Radios concéntricos**: el radio de adentro = radio de afuera − padding; nunca el mismo radio en caja y contenido.
+- **Alineación óptica**: íconos dentro de botones centrados a ojo (triángulo de play corrido 1–2 px), no solo por caja.
+- **Sombra o borde, no los dos** en la misma tarjeta; sombras suaves de varias capas en vez de una dura.
+- **Texto**: `text-wrap: balance` en títulos y `pretty` en párrafos, para no dejar una palabra sola en la última línea.
+- **Transiciones solo de lo que cambia** (`transition: transform, opacity`), nunca `transition: all`.
+- **Área táctil** ≥ 44 px aunque el ícono sea chico (padding o pseudo-elemento).
+- **Estados completos**: hover, foco, cargando (skeleton), vacío y error en cada componente con datos.
+- **Auditoría visual**: colores solo de la paleta, jerarquía clara h1 > h2 > cuerpo, espaciado en la escala de 4 px, componentes iguales se ven iguales.
+
 ## Celular (≤ 768px)
 - **Una columna**; hero, secciones, footer apilados.
 - **Botones full-width** (salvo pairs en fila con gap).
@@ -133,6 +143,7 @@
 - **HTML/CSS/JS plano** — sin frameworks (React, Vue, Svelte, etc.) salvo que el spec lo exija explícitamente.
 - **CSS propio con custom properties** (`--token-name`) — tokens de Design System.
 - **Sin Tailwind por CDN** — ni en HTML, ni en JS, ni en build.
+- **Librerías de UI**: solo elementos de Uiverse (HTML/CSS, MIT) adaptados a los tokens, según `referencias/uiverse.md`. Vengeance UI, Animate UI, Forge UI y UI Lora son solo referencia visual.
 - **Archivos chicos** — un CSS por componente/sección si ayuda, o `styles.css` único < 50KB gzipped.
 - **Comentarios del por qué** — en CSS: `/* --accent-blue: panel primary button, no azul genérico */`, en HTML: `<!-- hero entrance per taste-skill rule 5 -->`.
 - **Imágenes**: WebP/AVIF con fallback; `loading="lazy"` below fold; `width`/`height` explícitos (anti-CLS).

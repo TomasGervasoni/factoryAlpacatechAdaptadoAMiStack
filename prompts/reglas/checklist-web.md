@@ -32,3 +32,19 @@ Sale con código 1 si falla un obligatorio. Sin Chrome, correr sin `--lcp` y dej
 ## Formato de hallazgo (Review)
 `{ "gravedad": "grave|media|leve", "regla": "checklist-web/<número>", "evidencia": "archivo:línea o URL", "arreglo": "..." }`
 Obligatorios que fallan = grave. Recomendados = leve.
+
+## Experiencia de uso, accesibilidad y flujos (Build y Review de pantallas)
+Resumen propio de las skills `accessibility`, `browser-qa` y `click-path-audit` de ECC (MIT).
+- **Carga**: skeletons con la forma del contenido en listados y detalle (no spinners de página entera); el spinner queda para botones que esperan.
+- **Contraste**: texto normal 4,5:1 y texto grande 3:1 contra su fondo; nunca solo el color para dar información.
+- **Teclado**: todo lo que se toca se puede usar con Tab, Enter y Espacio, con el foco visible; nada de `div` con `onclick` sin `role` y teclado.
+- **Lectores de pantalla**: `label` en cada campo, `alt` descriptivo en fotos de producto, avisos con `role="status"` o `role="alert"`.
+- **Movimiento**: animaciones apagadas con `prefers-reduced-motion`.
+- **Recorrido de cada botón**: para cada botón nuevo, seguir qué cambia en pantalla y en el servidor y confirmar que el resultado coincide con lo que dice el botón, y que otra acción no lo deshace.
+- **Prueba en navegador**: celular 360 px y escritorio 1280 px, sin errores en la consola, con la red lenta del perfil móvil de Lighthouse.
+
+## Legales y contacto (tiendas online en Argentina)
+- Pie con razón social, CUIT, dirección, teléfono o WhatsApp y email del comercio.
+- Páginas de términos, privacidad (con la lista de a quién se comparten los datos: cobro, factura, envío, hosting) y cambios y devoluciones.
+- **Botón de arrepentimiento** visible en la página principal, sin pedir registro, que devuelve un código de trámite (Res. 424/2020).
+- Los textos legales son base: el comercio los revisa con su contador o abogado.

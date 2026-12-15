@@ -82,6 +82,19 @@ const sinAlt = [...html.matchAll(/<img(?![^>]*\balt=)[^>]*>/gi)].length;
 anotar('SEO: imágenes con alt', sinAlt === 0, sinAlt ? `${sinAlt} imágenes sin alt` : '');
 anotar('SEO: datos estructurados (JSON-LD)', /application\/ld\+json/i.test(html), 'opcional pero ayuda a aparecer mejor en Google');
 
+// Seguridad del servidor
+const hsts = home.headers?.get('strict-transport-security') || '';
+anotar('HSTS', /max-age=\d{7,}/i.test(hsts), hsts || 'falta la cabecera Strict-Transport-Security');
+const comprimido = await fetch(base.href, { headers: { 'Accept-Encoding': 'br, gzip' } }).then(r => r.headers.get('content-encoding') || '').catch(() => '');
+anotar('Compresión (br/gzip)', /br|gzip/i.test(comprimido), comprimido || 'el HTML llega sin comprimir');
+const expuestos = [];
+for (const ruta of ['/.git/config', '/.env', '/appsettings.json', '/appsettings.Development.json', '/docker-compose.yml']) {
+  const r = await traer(new URL(ruta, base).href);
+  if (r.status === 200 && !/<html/i.test(r.texto)) expuestos.push(ruta);
+}
+anotar('Archivos internos no expuestos', expuestos.length === 0, expuestos.length ? `se pueden bajar: ${expuestos.join(', ')}` : '.git, .env, appsettings y compose dan error');
+
+// --lcp usa el perfil móvil de Lighthouse, que simula una red 4G lenta y un celular de gama media.
 if (flags.includes('--lcp')) {
   try {
     const salida = execFileSync('npx', ['--yes', 'lighthouse', base.href, '--only-categories=performance',
