@@ -102,6 +102,31 @@ public static class EnlatadoBase
         File.WriteAllText(appsettingsPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
     }
 
+    /// <summary>
+    /// Rubro ropa: avisar al dueño cuando una venta de un producto "permite sin stock" supera las 50 unidades
+    /// (vender en masa sin stock en una tienda de ropa es raro; en una verdulería no importa).
+    /// El enlatado lo lee de Ventas:AvisoSinStockDesde (0 = apagado).
+    /// </summary>
+    public static bool AplicarRubro(string appsettingsPath, string? pedido)
+    {
+        if (!EsRubroRopa(pedido) || !File.Exists(appsettingsPath))
+        {
+            return false;
+        }
+
+        var root = JsonNode.Parse(File.ReadAllText(appsettingsPath), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject ?? new JsonObject();
+        var ventas = root["Ventas"] as JsonObject ?? new JsonObject();
+        ventas["AvisoSinStockDesde"] = AvisoSinStockRopa;
+        root["Ventas"] = ventas;
+        File.WriteAllText(appsettingsPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        return true;
+    }
+
+    public const int AvisoSinStockRopa = 50;
+
+    public static bool EsRubroRopa(string? pedido) =>
+        Regex.IsMatch(pedido ?? "", @"\b(ropa|indumentaria|moda|vestimenta|talles?|remeras?|boutique)\b", RegexOptions.IgnoreCase);
+
     /// <summary>Lo que el cliente aporta al cargar los requerimientos (todo opcional).</summary>
     public sealed record MarcaCliente(byte[]? Favicon, string? FaviconExt, byte[]? OgImage, string? OgExt, string? Titulo, string? Descripcion, string? DatosPath, Dictionary<string, string>? Mapeo = null);
 
