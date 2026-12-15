@@ -34,8 +34,8 @@ public sealed class StitchCliClient : IStitchClient
             CreateNoWindow = true
         };
 
-        // ArgumentList quotea sola; un EscapeArg manual duplicaba las comillas.
-        foreach (var a in new[] { "-y", "@google/stitch", "generate", "--prompt", prompt, "--out-dir", outDir })
+        // Sintaxis real de @google/stitch 0.14.1 (generate screen). ArgumentList quotea sola.
+        foreach (var a in new[] { "-y", "@google/stitch", "generate", "screen", "--new-project", "Factory design", "--prompt", prompt, "--device", "DESKTOP", "--json" })
         {
             psi.ArgumentList.Add(a);
         }
@@ -66,6 +66,14 @@ public sealed class StitchCliClient : IStitchClient
             {
                 images.Add(line);
             }
+        }
+
+        // El CLI real devuelve JSON (ids de proyecto/pantalla), no una lista de archivos: se guarda para auditar.
+        if (screens.Count == 0 && images.Count == 0 && !string.IsNullOrWhiteSpace(stdout))
+        {
+            Directory.CreateDirectory(outDir);
+            await File.WriteAllTextAsync(Path.Combine(outDir, "stitch-output.json"), stdout, ct);
+            screens.Add("stitch-output.json");
         }
 
         return new StitchResult(true, [.. screens], [.. images], null);

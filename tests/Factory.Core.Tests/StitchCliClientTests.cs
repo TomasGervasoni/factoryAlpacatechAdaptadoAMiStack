@@ -74,6 +74,21 @@ public sealed class StitchCliClientTests
     }
 
     [Fact]
+    public async Task GenerateAsync_UsesPublishedGenerateScreenSyntax()
+    {
+        ProcessStartInfo? psi0 = null;
+        var client = new StitchCliClient("k", (psi, _) => { psi0 = psi; return Task.FromResult((Exit: 0, Out: "", Err: "")); });
+
+        await client.GenerateAsync("login screen", Path.GetTempPath(), CancellationToken.None);
+
+        var args = psi0!.ArgumentList.ToArray();
+        Assert.Equal(["generate", "screen"], args.Skip(2).Take(2));
+        Assert.Contains("--new-project", args);
+        Assert.Contains("login screen", args);
+        Assert.DoesNotContain("--out-dir", args);
+    }
+
+    [Fact]
     public async Task GenerateAsync_Success_ReturnsScreensAndImages()
     {
         var client = new StitchCliClient(

@@ -50,4 +50,4 @@ Recommended timeout: 10 minutes (600 seconds) for complex designs.
 - Use `npx -y` to ensure the latest version is used without permanent installation
 - The `--out-dir` should be an absolute path or relative to the working directory
 - Generated files are relative paths from the output directory
-- Pendiente: el integrador (StitchCliClient) todavía usa el formato viejo `generate --prompt --out-dir`; validarlo contra una API key real antes de usarlo
+- StitchCliClient usa `generate screen --new-project ... --json` (sintaxis publicada de 0.14.1). Falta validar el formato real de la salida JSON con una API key: hoy se guarda en `stitch-output.json` para que los auditores la vean
