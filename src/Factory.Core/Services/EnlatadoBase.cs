@@ -55,7 +55,7 @@ public static class EnlatadoBase
     /// </summary>
     public static async Task CopiarAsync(string origenRepo, string destino, EnlatadoCombo combo, CancellationToken ct)
     {
-        if (!Directory.Exists(Path.Combine(origenRepo, ".git")))
+        if (!Directory.Exists(Path.Combine(origenRepo, ".git")) && !File.Exists(Path.Combine(origenRepo, ".git")))
         {
             throw new InvalidOperationException($"No encuentro el enlatado en '{origenRepo}'. Configurá Factory:EnlatadoPath.");
         }
