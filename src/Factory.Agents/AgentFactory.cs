@@ -55,4 +55,18 @@ public static class AgentFactory
             return new OfflineAgent();
         return new ModelRouterAgent(modelRouter, "nemotron", "LearnAgent");
     }
+
+    /// <summary>
+    /// Creates an agent by name for use in the audit panel.
+    /// </summary>
+    /// <param name="name">The agent name (e.g., "impeccable", "taste-skill", "ui-ux-pro-max", "judge").</param>
+    /// <param name="modelRouter">The model router (optional, uses offline agent if null).</param>
+    /// <param name="offline">Whether to run in offline mode.</param>
+    /// <returns>An agent instance.</returns>
+    public static IAgent CreateAgent(string name, IModelRouter? modelRouter = null, bool offline = false)
+    {
+        if (offline || modelRouter == null)
+            return new OfflineAgent();
+        return new ModelRouterAgent(modelRouter, "nemotron", name);
+    }
 }
