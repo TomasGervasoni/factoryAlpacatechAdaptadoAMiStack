@@ -1,14 +1,14 @@
 namespace Factory.Agents.Tests;
 
-using Factory.Agents;
 using Factory.Core.Abstractions;
+using Factory.Core.Services;
 
 public sealed class AgentFactoryTests
 {
     [Fact]
     public void CreateSpecAgent_Returns_OfflineAgent_When_Offline_True()
     {
-        var agent = AgentFactory.CreateSpecAgent(modelRouter: null, offline: true);
+        var agent = Factory.Agents.AgentFactory.CreateSpecAgent(modelRouter: null, offline: true);
 
         Assert.IsType<OfflineAgent>(agent);
         Assert.Equal("offline", agent.Name);
@@ -18,7 +18,7 @@ public sealed class AgentFactoryTests
     [Fact]
     public void CreateSpecAgent_Returns_OfflineAgent_When_ModelRouter_Null()
     {
-        var agent = AgentFactory.CreateSpecAgent(modelRouter: null, offline: false);
+        var agent = Factory.Agents.AgentFactory.CreateSpecAgent(modelRouter: null, offline: false);
 
         Assert.IsType<OfflineAgent>(agent);
     }
@@ -27,7 +27,7 @@ public sealed class AgentFactoryTests
     public void CreateSpecAgent_Returns_ModelRouterAgent_When_Online_And_Router_Provided()
     {
         var fakeRouter = new FakeModelRouter();
-        var agent = AgentFactory.CreateSpecAgent(fakeRouter, offline: false);
+        var agent = Factory.Agents.AgentFactory.CreateSpecAgent(fakeRouter, offline: false);
 
         Assert.IsType<ModelRouterAgent>(agent);
         var routerAgent = (ModelRouterAgent)agent;
@@ -38,7 +38,7 @@ public sealed class AgentFactoryTests
     [Fact]
     public void CreatePlanAgent_Returns_OfflineAgent_When_Offline_True()
     {
-        var agent = AgentFactory.CreatePlanAgent(modelRouter: null, offline: true);
+        var agent = Factory.Agents.AgentFactory.CreatePlanAgent(modelRouter: null, offline: true);
 
         Assert.IsType<OfflineAgent>(agent);
     }
@@ -47,7 +47,7 @@ public sealed class AgentFactoryTests
     public void CreatePlanAgent_Returns_ModelRouterAgent_When_Online_And_Router_Provided()
     {
         var fakeRouter = new FakeModelRouter();
-        var agent = AgentFactory.CreatePlanAgent(fakeRouter, offline: false);
+        var agent = Factory.Agents.AgentFactory.CreatePlanAgent(fakeRouter, offline: false);
 
         Assert.IsType<ModelRouterAgent>(agent);
         var routerAgent = (ModelRouterAgent)agent;
@@ -58,7 +58,7 @@ public sealed class AgentFactoryTests
     [Fact]
     public void CreateBuildAgent_Returns_OfflineAgent_When_Offline_True()
     {
-        var agent = AgentFactory.CreateBuildAgent(modelRouter: null, offline: true);
+        var agent = Factory.Agents.AgentFactory.CreateBuildAgent(modelRouter: null, offline: true);
 
         Assert.IsType<OfflineAgent>(agent);
     }
@@ -67,7 +67,7 @@ public sealed class AgentFactoryTests
     public void CreateBuildAgent_Returns_ModelRouterAgent_When_Online_And_Router_Provided()
     {
         var fakeRouter = new FakeModelRouter();
-        var agent = AgentFactory.CreateBuildAgent(fakeRouter, offline: false);
+        var agent = Factory.Agents.AgentFactory.CreateBuildAgent(fakeRouter, offline: false);
 
         Assert.IsType<ModelRouterAgent>(agent);
         var routerAgent = (ModelRouterAgent)agent;
@@ -78,7 +78,7 @@ public sealed class AgentFactoryTests
     [Fact]
     public void CreateReviewAgent_Returns_OfflineAgent_When_Offline_True()
     {
-        var agent = AgentFactory.CreateReviewAgent(modelRouter: null, offline: true);
+        var agent = Factory.Agents.AgentFactory.CreateReviewAgent(modelRouter: null, offline: true);
 
         Assert.IsType<OfflineAgent>(agent);
     }
@@ -87,7 +87,7 @@ public sealed class AgentFactoryTests
     public void CreateReviewAgent_Returns_ModelRouterAgent_When_Online_And_Router_Provided()
     {
         var fakeRouter = new FakeModelRouter();
-        var agent = AgentFactory.CreateReviewAgent(fakeRouter, offline: false);
+        var agent = Factory.Agents.AgentFactory.CreateReviewAgent(fakeRouter, offline: false);
 
         Assert.IsType<ModelRouterAgent>(agent);
         var routerAgent = (ModelRouterAgent)agent;
@@ -98,7 +98,7 @@ public sealed class AgentFactoryTests
     [Fact]
     public void CreateVerifyAgent_Returns_OfflineAgent_When_Offline_True()
     {
-        var agent = AgentFactory.CreateVerifyAgent(modelRouter: null, offline: true);
+        var agent = Factory.Agents.AgentFactory.CreateVerifyAgent(modelRouter: null, offline: true);
 
         Assert.IsType<OfflineAgent>(agent);
     }
@@ -107,7 +107,7 @@ public sealed class AgentFactoryTests
     public void CreateVerifyAgent_Returns_ModelRouterAgent_When_Online_And_Router_Provided()
     {
         var fakeRouter = new FakeModelRouter();
-        var agent = AgentFactory.CreateVerifyAgent(fakeRouter, offline: false);
+        var agent = Factory.Agents.AgentFactory.CreateVerifyAgent(fakeRouter, offline: false);
 
         Assert.IsType<ModelRouterAgent>(agent);
         var routerAgent = (ModelRouterAgent)agent;
@@ -118,7 +118,7 @@ public sealed class AgentFactoryTests
     [Fact]
     public void CreateShipAgent_Returns_OfflineAgent_When_Offline_True()
     {
-        var agent = AgentFactory.CreateShipAgent(modelRouter: null, offline: true);
+        var agent = Factory.Agents.AgentFactory.CreateShipAgent(modelRouter: null, offline: true);
 
         Assert.IsType<OfflineAgent>(agent);
     }
@@ -127,7 +127,7 @@ public sealed class AgentFactoryTests
     public void CreateShipAgent_Returns_ModelRouterAgent_When_Online_And_Router_Provided()
     {
         var fakeRouter = new FakeModelRouter();
-        var agent = AgentFactory.CreateShipAgent(fakeRouter, offline: false);
+        var agent = Factory.Agents.AgentFactory.CreateShipAgent(fakeRouter, offline: false);
 
         Assert.IsType<ModelRouterAgent>(agent);
         var routerAgent = (ModelRouterAgent)agent;
@@ -138,7 +138,7 @@ public sealed class AgentFactoryTests
     [Fact]
     public void CreateLearnAgent_Returns_OfflineAgent_When_Offline_True()
     {
-        var agent = AgentFactory.CreateLearnAgent(modelRouter: null, offline: true);
+        var agent = Factory.Agents.AgentFactory.CreateLearnAgent(modelRouter: null, offline: true);
 
         Assert.IsType<OfflineAgent>(agent);
     }
@@ -147,7 +147,7 @@ public sealed class AgentFactoryTests
     public void CreateLearnAgent_Returns_ModelRouterAgent_When_Online_And_Router_Provided()
     {
         var fakeRouter = new FakeModelRouter();
-        var agent = AgentFactory.CreateLearnAgent(fakeRouter, offline: false);
+        var agent = Factory.Agents.AgentFactory.CreateLearnAgent(fakeRouter, offline: false);
 
         Assert.IsType<ModelRouterAgent>(agent);
         var routerAgent = (ModelRouterAgent)agent;
@@ -160,13 +160,13 @@ public sealed class AgentFactoryTests
     {
         var agents = new IAgent[]
         {
-            AgentFactory.CreateSpecAgent(null, true),
-            AgentFactory.CreatePlanAgent(null, true),
-            AgentFactory.CreateBuildAgent(null, true),
-            AgentFactory.CreateReviewAgent(null, true),
-            AgentFactory.CreateVerifyAgent(null, true),
-            AgentFactory.CreateShipAgent(null, true),
-            AgentFactory.CreateLearnAgent(null, true)
+            Factory.Agents.AgentFactory.CreateSpecAgent(null, true),
+            Factory.Agents.AgentFactory.CreatePlanAgent(null, true),
+            Factory.Agents.AgentFactory.CreateBuildAgent(null, true),
+            Factory.Agents.AgentFactory.CreateReviewAgent(null, true),
+            Factory.Agents.AgentFactory.CreateVerifyAgent(null, true),
+            Factory.Agents.AgentFactory.CreateShipAgent(null, true),
+            Factory.Agents.AgentFactory.CreateLearnAgent(null, true)
         };
 
         Assert.All(agents, a => Assert.IsType<OfflineAgent>(a));
@@ -178,13 +178,13 @@ public sealed class AgentFactoryTests
         var fakeRouter = new FakeModelRouter();
         var agents = new IAgent[]
         {
-            AgentFactory.CreateSpecAgent(fakeRouter, false),
-            AgentFactory.CreatePlanAgent(fakeRouter, false),
-            AgentFactory.CreateBuildAgent(fakeRouter, false),
-            AgentFactory.CreateReviewAgent(fakeRouter, false),
-            AgentFactory.CreateVerifyAgent(fakeRouter, false),
-            AgentFactory.CreateShipAgent(fakeRouter, false),
-            AgentFactory.CreateLearnAgent(fakeRouter, false)
+            Factory.Agents.AgentFactory.CreateSpecAgent(fakeRouter, false),
+            Factory.Agents.AgentFactory.CreatePlanAgent(fakeRouter, false),
+            Factory.Agents.AgentFactory.CreateBuildAgent(fakeRouter, false),
+            Factory.Agents.AgentFactory.CreateReviewAgent(fakeRouter, false),
+            Factory.Agents.AgentFactory.CreateVerifyAgent(fakeRouter, false),
+            Factory.Agents.AgentFactory.CreateShipAgent(fakeRouter, false),
+            Factory.Agents.AgentFactory.CreateLearnAgent(fakeRouter, false)
         };
 
         Assert.All(agents, a => Assert.IsType<ModelRouterAgent>(a));

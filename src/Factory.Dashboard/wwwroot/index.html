@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <!-- Ancho fijo de PC: en el celular se ve igual que en la PC y se usa con zoom (pedido de Tomás). -->
-  <meta name="viewport" content="width=1280">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a1b1e">
+  <link rel="manifest" href="/manifest.webmanifest">
   <title>Factory – Panel</title>
   <style>
     :root {
@@ -343,6 +344,80 @@
       color: var(--text-secondary);
     }
 
+    .mode-badge.ticket-mode-badge.is-medida {
+      background: var(--accent-blue-soft);
+      border: 1px solid var(--accent-blue-border);
+      color: var(--accent-blue);
+    }
+
+    .mode-badge.ticket-mode-badge.is-base {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Mode Selector in Modal */
+    .mode-selector {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 12px 16px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+      width: 100%;
+    }
+
+    .mode-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+
+    .mode-btn:focus-visible {
+      outline: none;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 2px var(--accent-blue-soft);
+    }
+
+    .mode-btn.is-active {
+      border-color: var(--accent-blue);
+      background: var(--accent-blue-soft);
+    }
+
+    .mode-btn-label {
+      font-weight: 600;
+    }
+
+    .mode-btn-help {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .mode-btn.is-active .mode-btn-help {
+      color: var(--text-secondary);
+    }
+
     /* 7-Step Horizontal Pipeline */
     .pipeline-section {
       background: var(--bg-surface);
@@ -511,6 +586,34 @@
       background: var(--state-err-soft);
       border-color: var(--state-err);
       color: var(--state-err);
+    }
+
+    .step-node.is-design-awaiting .step-circle {
+      background: var(--state-fixer-soft);
+      border-color: var(--state-fixer);
+      color: var(--state-fixer);
+    }
+
+    .step-node.is-design-awaiting .step-circle::before {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      border: 1.5px solid var(--state-fixer);
+      opacity: 0.45;
+      animation: pulse-ring 1.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    .step-node.is-design-awaiting .step-name {
+      color: var(--state-fixer);
+    }
+
+    .step-node.is-design-awaiting .step-state-text {
+      color: var(--state-fixer);
+    }
+
+    .step-node.is-design-awaiting:not(:last-child)::after {
+      background: var(--state-fixer-border);
     }
 
     @keyframes pulse-ring {
@@ -731,7 +834,325 @@
       line-height: 1.55;
       white-space: pre-wrap;
     }
-
+ 
+    /* Design Phase Card */
+    .design-phase-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 16px;
+    }
+ 
+    .design-audit-summary {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+ 
+    .audit-label {
+      font-weight: 600;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+ 
+    .audit-stats {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+    }
+ 
+    .audit-caidos {
+      color: #f59e0b;
+      font-size: 12px;
+      font-weight: 600;
+    }
+ 
+    .design-audit-findings {
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+ 
+    .audit-findings-summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text-primary);
+      user-select: none;
+    }
+ 
+    .audit-findings-summary:hover {
+      background: var(--bg-hover);
+    }
+ 
+    .audit-findings-list {
+      list-style: none;
+      padding: 0 12px 12px;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+ 
+    .audit-finding {
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--bg-surface);
+    }
+ 
+    .audit-finding.audit-gravedad-grave {
+      border-color: var(--state-err-border);
+      background: var(--state-err-soft);
+    }
+ 
+    .audit-finding.audit-gravedad-media {
+      border-color: var(--state-fixer-border);
+      background: var(--state-fixer-soft);
+    }
+ 
+    .audit-finding.audit-gravedad-leve {
+      border-color: var(--state-ok-border);
+      background: var(--state-ok-soft);
+    }
+ 
+    .audit-finding-gravedad {
+      display: inline-flex;
+      width: 20px;
+      height: 20px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+ 
+    .audit-finding.audit-gravedad-grave .audit-finding-gravedad {
+      background: var(--state-err);
+      color: #fff;
+    }
+ 
+    .audit-finding.audit-gravedad-media .audit-finding-gravedad {
+      background: #f59e0b;
+      color: #fff;
+    }
+ 
+    .audit-finding.audit-gravedad-leve .audit-finding-gravedad {
+      background: var(--state-ok);
+      color: #fff;
+    }
+ 
+    .audit-finding-content {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-left: 28px;
+    }
+ 
+    .audit-finding-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+ 
+    .audit-finding-regla {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+ 
+    .audit-finding-auditor {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-blue-soft);
+      border: 1px solid var(--accent-blue-border);
+      color: var(--accent-blue);
+    }
+ 
+    .audit-finding-caido {
+      color: #f59e0b;
+      font-size: 12px;
+    }
+ 
+    .audit-finding-evidencia,
+    .audit-finding-arreglo {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+ 
+    .audit-finding-arreglo {
+      color: var(--text-muted);
+    }
+ 
+    .design-screens-title,
+    .design-manual-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+ 
+    .design-screens-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+    }
+ 
+    .design-screen-thumb {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 140ms ease, transform 140ms ease;
+    }
+ 
+    .design-screen-thumb:hover {
+      border-color: var(--accent-blue-border);
+      transform: translateY(-2px);
+    }
+ 
+    .design-screen-thumb img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      display: block;
+    }
+ 
+    .design-screen-thumb.is-file {
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-decoration: none;
+      color: var(--text-primary);
+      min-height: 120px;
+    }
+ 
+    .design-screen-thumb.is-file:hover {
+      background: var(--bg-hover);
+    }
+ 
+    .design-screen-name {
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      text-align: center;
+      word-break: break-all;
+      line-height: 1.3;
+    }
+ 
+    .design-manual {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 16px;
+    }
+ 
+    .design-manual-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+ 
+    .design-manual-prompt {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow: auto;
+      margin-bottom: 12px;
+    }
+ 
+    .design-actions {
+      display: flex;
+      gap: 10px;
+      padding-top: 4px;
+    }
+ 
+    .btn-design-changes,
+    .btn-design-approve,
+    .btn-design-copy {
+      height: 40px;
+      padding: 0 20px;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease;
+    }
+ 
+    .btn-design-changes {
+      flex: 1;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+ 
+    .btn-design-changes:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent-blue-border);
+    }
+ 
+    .btn-design-changes:active {
+      transform: scale(0.98);
+    }
+ 
+    .btn-design-approve {
+      flex: 1;
+      border: 1px solid var(--accent-blue);
+      background: var(--accent-blue);
+      color: #ffffff;
+    }
+ 
+    .btn-design-approve:hover {
+      background: #4a4c53;
+      border-color: #4a4c53;
+    }
+ 
+    .btn-design-approve:active {
+      transform: scale(0.98);
+    }
+ 
+    .btn-design-copy {
+      width: 100%;
+      border: 1px solid var(--accent-blue-border);
+      background: var(--bg-elevated);
+      color: var(--accent-blue);
+    }
+ 
+    .btn-design-copy:hover {
+      background: var(--accent-blue-soft);
+      border-color: var(--accent-blue);
+    }
+ 
     /* Bottom Status Strip */
     .status-strip {
       background: var(--bg-surface);
@@ -912,6 +1333,14 @@
       border-color: var(--accent-blue);
     }
 
+    textarea.form-input {
+      height: auto;
+      min-height: 120px;
+      padding: 10px 12px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
     .checkbox-row {
       display: flex;
       align-items: center;
@@ -996,6 +1425,258 @@
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
+
+    .back-to-list {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .back-to-list:hover {
+      background: var(--bg-hover);
+    }
+
+    @media (max-width: 768px) {
+      .workspace {
+        display: flex;
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        border-right: 0;
+        border-bottom: 1px solid var(--border-strong);
+      }
+      .main-panel {
+        display: none;
+        flex-direction: column;
+      }
+      .app-shell.is-detail-open .sidebar {
+        display: none;
+      }
+      .app-shell.is-detail-open .main-panel {
+        display: flex;
+      }
+      .back-to-list {
+        display: inline-flex;
+      }
+      .pipeline-steps {
+        overflow-x: auto;
+        grid-template-columns: repeat(7, minmax(140px, 1fr));
+      }
+      button, input, textarea, select {
+        min-height: 44px;
+      }
+      .modal-dialog {
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        border-radius: 0;
+      }
+
+      /* Referencias section */
+      .sidebar-section {
+        padding-top: 8px;
+      }
+
+      .ref-form {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .ref-input {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        transition: border-color 140ms ease, background-color 140ms ease;
+      }
+
+      .ref-input:focus {
+        outline: none;
+        border-color: var(--accent-blue);
+        background: var(--bg-hover);
+      }
+
+      .ref-input::placeholder {
+        color: var(--text-muted);
+      }
+
+      .input-hint {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+      }
+
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .btn-primary {
+        width: 100%;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: 1px solid var(--accent-blue-border);
+        border-radius: 8px;
+        background: var(--accent-blue);
+        color: #ffffff;
+        font-family: var(--font-sans);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 140ms ease, transform 100ms ease;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-blue);
+      }
+
+      .btn-primary:active:not(:disabled) {
+        transform: scale(0.99);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .ref-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 300px;
+        overflow-y: auto;
+      }
+
+      .ref-item {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+        align-items: start;
+        padding: 10px 12px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+        transition: background-color 140ms ease, border-color 140ms ease;
+      }
+
+      .ref-item:hover {
+        background: var(--bg-hover);
+        border-color: var(--border-strong);
+      }
+
+      .ref-main {
+        min-width: 0;
+      }
+
+      .ref-url {
+        display: block;
+        color: var(--accent-blue);
+        text-decoration: none;
+        font-size: 13px;
+        word-break: break-all;
+        line-height: 1.4;
+        transition: color 140ms ease;
+      }
+
+      .ref-url:hover {
+        color: var(--text-primary);
+        text-decoration: underline;
+      }
+
+      .ref-nota {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--text-secondary);
+        line-height: 1.4;
+      }
+
+      .ref-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 6px;
+        font-size: 11px;
+      }
+
+      .ref-date {
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+      }
+
+      .ref-estado {
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-weight: 500;
+        text-transform: capitalize;
+      }
+
+      .estado-pendiente {
+        background: var(--state-fixer-soft);
+        color: var(--state-fixer);
+        border: 1px solid var(--state-fixer-border);
+      }
+
+      .estado-analizada {
+        background: var(--state-ok-soft);
+        color: var(--state-ok);
+        border: 1px solid var(--state-ok-border);
+      }
+
+      .ref-delete {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 140ms ease, color 140ms ease;
+        flex-shrink: 0;
+      }
+
+      .ref-delete:hover {
+        background: var(--state-err-soft);
+        color: var(--state-err);
+      }
+
+      .ref-empty {
+        padding: 16px;
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 13px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1020,9 +1701,24 @@
         <div class="sidebar-section-label">Tickets recientes</div>
 
         <ul class="ticket-list" id="ticketList"></ul>
+
+        <!-- Referencias (Bandeja de Reels) -->
+        <section id="referenciasSection" class="sidebar-section" aria-label="Bandeja de referencias">
+          <div class="sidebar-section-label">Referencias</div>
+          <div class="ref-form">
+            <label for="refUrlInput" class="visually-hidden">Pegá el link del Reel</label>
+            <input type="url" id="refUrlInput" class="ref-input" placeholder="Pegá el link del Reel" aria-describedby="refUrlHelp">
+            <span id="refUrlHelp" class="input-hint">Instagram, TikTok, YouTube Shorts…</span>
+            <label for="refNotaInput" class="visually-hidden">Nota (opcional)</label>
+            <input type="text" id="refNotaInput" class="ref-input" placeholder="Nota (opcional)" maxlength="200">
+            <button type="button" id="refSaveBtn" class="btn-primary ref-save-btn">Guardar</button>
+          </div>
+          <div class="ref-list" id="refList"></div>
+        </section>
       </aside>
 
       <main class="main-panel">
+        <button type="button" class="back-to-list" id="backToListBtn">← Tickets</button>
         <section class="ticket-header">
           <div class="ticket-header-left">
             <div class="ticket-header-meta">
@@ -1032,7 +1728,10 @@
             <h1 class="ticket-header-title" id="headerTitle">Selecciona un ticket</h1>
             <div class="ticket-header-repo" id="headerRepo"></div>
           </div>
-          <span class="mode-badge" id="headerMode">—</span>
+          <div class="header-badges">
+            <span class="mode-badge" id="headerMode">—</span>
+            <span class="mode-badge ticket-mode-badge" id="headerTicketMode" hidden>—</span>
+          </div>
         </section>
 
         <section class="pipeline-section" aria-label="Progreso del ticket">
@@ -1134,6 +1833,25 @@
             <input class="form-input" id="inputTitle" type="text" placeholder="Ej. Exportación de métricas locales" required>
           </div>
           <div class="form-field">
+            <label class="form-label" for="inputDescription">Descripción</label>
+            <textarea class="form-input" id="inputDescription" rows="6" placeholder="Pegá acá tu pedido completo. Se usa en Spec y Diseño."></textarea>
+            <span class="form-hint">Pegá acá tu pedido completo. Se usa en Spec y Diseño.</span>
+          </div>
+          <div class="form-field">
+            <label class="form-label">Modo</label>
+            <div class="mode-selector" role="group" aria-label="Modo del ticket">
+              <button type="button" class="mode-btn is-active" data-mode="medida" aria-pressed="true">
+                <span class="mode-btn-label">A medida</span>
+                <span class="mode-btn-help">Spec + Plan + Build + Review + Diseño (Stitch) + Verify + Ship + Learn</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="base" aria-pressed="false">
+                <span class="mode-btn-label">Base común</span>
+                <span class="mode-btn-help">Solo Spec + Plan + Build + Review + Verify + Ship + Learn (sin Diseño)</span>
+              </button>
+            </div>
+            <input type="hidden" id="inputMode" name="mode" value="medida">
+          </div>
+          <div class="form-field">
             <label class="form-label" for="inputRepo">Carpeta del proyecto</label>
             <input class="form-input is-mono" id="inputRepo" type="text" placeholder="C:\Users\...\mi-proyecto">
             <span class="form-hint">La factory va a trabajar sobre los archivos de esta carpeta.</span>
@@ -1159,7 +1877,7 @@
 
   <script>
     // ===== CONFIG =====
-    const STEP_ORDER = ["Spec", "Plan", "Build", "Review", "Verify", "Ship", "Learn"];
+    const STEP_ORDER = ["Spec", "Plan", "Design", "Build", "Review", "Verify", "Ship", "Learn"];
     const API_BASE = ""; // Same origin
 
     // ===== STATE =====
@@ -1291,6 +2009,7 @@
           selectedFileName = null;
           await loadTicketDetail(t.id);
           renderMainPanel();
+          document.querySelector(".app-shell").classList.add("is-detail-open");
         });
         li.appendChild(btn);
         list.appendChild(li);
@@ -1305,6 +2024,7 @@
         document.getElementById("headerTitle").textContent = "Selecciona un ticket";
         document.getElementById("headerMode").textContent = "—";
         document.getElementById("headerMode").className = "mode-badge";
+        document.getElementById("headerTicketMode").hidden = true;
         document.getElementById("fixerLoop").hidden = true;
         document.getElementById("pipelineSteps").innerHTML = "";
         document.getElementById("detailStepTitle").textContent = "—";
@@ -1336,6 +2056,13 @@
       const modeEl = document.getElementById("headerMode");
       modeEl.textContent = t.offline ? "Offline (sin IA)" : "Con IA";
       modeEl.className = "mode-badge " + (t.offline ? "is-offline" : "is-ai");
+      
+      const ticketModeEl = document.getElementById("headerTicketMode");
+      const ticketModeLabel = t.mode === "base" ? "Base común" : "A medida";
+      ticketModeEl.textContent = ticketModeLabel;
+      ticketModeEl.className = "mode-badge ticket-mode-badge is-" + t.mode;
+      ticketModeEl.hidden = false;
+      
       document.getElementById("headerRepo").textContent = (t.allowWrites ? "✏️ Puede modificar" : "🔒 Solo lectura") + (t.repo ? " · 📁 " + t.repo : "");
 
       const headerCode = document.getElementById("headerCode");
@@ -1353,9 +2080,10 @@
       STEP_ORDER.forEach((name) => {
         const p = phasesByName[name];
         const state = p ? p.status : "waiting";
+        const isDesignAwaiting = name === "Design" && p && p.status === "running" && p.part === "Esperando aprobación";
         const btn = document.createElement("button");
         btn.type = "button";
-        const cls = `step-node ${stepStateClass(state)}` + (name === activeStepName ? " is-active-step" : "");
+        const cls = `step-node ${stepStateClass(state)}` + (name === activeStepName ? " is-active-step" : "") + (isDesignAwaiting ? " is-design-awaiting" : "");
         btn.className = cls;
         btn.innerHTML = `
           <span class="step-circle">${statusIconSvg(state)}</span>
@@ -1379,6 +2107,7 @@
       const descriptions = {
         Spec: "Define el alcance técnico, restricciones y criterios de aceptación del ticket.",
         Plan: "Descompone los cambios en tareas ordenadas y archivos objetivo.",
+        Design: "Genera pantallas con Stitch, corre auditorías y espera tu aprobación antes de Build.",
         Build: "Implementa los cambios en el repositorio local y compila el artefacto.",
         Review: "Evalúa calidad, seguridad y cobertura mediante agentes revisores.",
         Verify: "Ejecuta pruebas de aceptación y criterios de verificación contra la compilación local.",
@@ -1443,7 +2172,16 @@
         });
         filesList.appendChild(a);
       });
-
+ 
+      // Design phase special rendering
+      if (activeStepName === "Design") {
+        renderDesignPhaseCard(t, activePhase);
+      } else {
+        // Hide design card container if exists
+        const existingDesignCard = document.getElementById("designPhaseCard");
+        if (existingDesignCard) existingDesignCard.remove();
+      }
+ 
       // Status strip
       const statusStrip = document.getElementById("statusStrip");
       const statusText = document.getElementById("statusStripText");
@@ -1478,7 +2216,228 @@
         decisionBox.hidden = true;
       }
     }
+ 
+    // ===== DESIGN PHASE CARD =====
+    async function renderDesignPhaseCard(t, activePhase) {
+      // Remove any existing design card
+      const existingCard = document.getElementById("designPhaseCard");
+      if (existingCard) existingCard.remove();
+ 
+      // Get design info from ticket detail
+      const design = t.design;
+      if (!design) return;
+ 
+      const status = design.status || "generated";
+      const screens = design.screens || [];
+      const images = design.images || [];
+      const graves = design.auditGraves ?? 0;
+      const medias = design.auditMedias ?? 0;
+      const leves = design.auditLeves ?? 0;
+      const caidos = design.caidosAuditors || [];
+      const vueltas = design.auditRounds ?? 1;
+      const auditFindings = design.auditFindings || [];
+ 
+      // Create the design card container
+      const card = document.createElement("section");
+      card.id = "designPhaseCard";
+      card.className = "design-phase-card";
+ 
+      // Build the card HTML
+      let html = "";
+ 
+      // Audit summary line
+      const totalAuditores = (design.auditTotal ?? (graves + medias + leves > 0 ? 4 : 0)); // default 4 auditores if we have findings
+      html += `
+        <div class="design-audit-summary">
+          <span class="audit-label">Auditoría:</span>
+          <span class="audit-stats">${totalAuditores} auditores · ${vueltas} vuelta${vueltas > 1 ? "s" : ""} · ${graves} grave${graves !== 1 ? "s" : ""} / ${medias} media${medias !== 1 ? "s" : ""} / ${leves} leve${leves !== 1 ? "s" : ""}</span>
+          ${caidos.length > 0 ? `<span class="audit-caidos" title="Auditores caídos: ${caidos.join(", ")}">⚠ ${caidos.length} caído${caidos.length > 1 ? "s" : ""}</span>` : ""}
+        </div>
+      `;
+ 
+      // Expandable audit findings
+      if (auditFindings.length > 0) {
+        html += `
+          <details class="design-audit-findings">
+            <summary class="audit-findings-summary">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 11L8 8L11 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Hallazgos (${auditFindings.length})</span>
+            </summary>
+            <ul class="audit-findings-list">
+        `;
+        auditFindings.forEach(f => {
+          const gravedadClass = `audit-gravedad-${f.gravedad}`;
+          const auditorLabel = f.auditor ? `<span class="audit-finding-auditor">${escapeHtml(f.auditor)}</span>` : "";
+          const caidoLabel = caidos.includes(f.auditor) ? `<span class="audit-finding-caido" title="Auditor caído">⚠</span>` : "";
+          html += `
+            <li class="audit-finding ${gravedadClass}">
+              <span class="audit-finding-gravedad">${f.gravedad === "grave" ? "●" : f.gravedad === "media" ? "◆" : "◆"}</span>
+              <div class="audit-finding-content">
+                <div class="audit-finding-header">
+                  <span class="audit-finding-regla">${escapeHtml(f.regla)}</span>
+                  ${auditorLabel}
+                  ${caidoLabel}
+                </div>
+                <div class="audit-finding-evidencia">${escapeHtml(f.evidencia)}</div>
+                <div class="audit-finding-arreglo">${escapeHtml(f.arreglo)}</div>
+              </div>
+            </li>
+          `;
+        });
+        html += `
+            </ul>
+          </details>
+        `;
+      }
+ 
+      // Screenshots / thumbnails
+      const allVisuals = [...screens, ...images];
+      if (allVisuals.length > 0) {
+        html += `
+          <div class="design-screens">
+            <h4 class="design-screens-title">Pantallas generadas</h4>
+            <div class="design-screens-grid">
+        `;
+        allVisuals.forEach((name, idx) => {
+          const ext = name.split(".").pop()?.toLowerCase();
+          const isImage = ["png", "jpg", "jpeg", "svg", "webp", "avif"].includes(ext);
+          const fileUrl = `${API_BASE}/api/tickets/${t.id}/design/files/${encodeURIComponent(name)}`;
+          if (isImage) {
+            html += `
+              <div class="design-screen-thumb">
+                <img src="${fileUrl}" alt="${escapeHtml(name)}" loading="lazy" />
+                <span class="design-screen-name">${escapeHtml(name)}</span>
+              </div>
+            `;
+          } else {
+            html += `
+              <a class="design-screen-thumb is-file" href="${fileUrl}" target="_blank" rel="noopener">
+                <svg width="32" height="32" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="margin-bottom:8px;"><path d="M4 2.5H9.5L12.5 5.5V13.5H4V2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 2.5V5.5H12.5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span class="design-screen-name">${escapeHtml(name)}</span>
+              </a>
+            `;
+          }
+        });
+        html += `
+            </div>
+          </div>
+        `;
+      } else if (status === "manual") {
+        // Manual mode: show prompt and copy button
+        html += `
+          <div class="design-manual">
+            <h4 class="design-manual-title">Modo manual</h4>
+            <p class="design-manual-text">No hay clave de Stitch configurada. Copiá este prompt y pegalo en Stitch manualmente.</p>
+            <div class="design-manual-prompt" id="designManualPrompt"></div>
+            <button type="button" class="btn-design-copy" id="btnCopyDesignPrompt">Copiar prompt para Stitch</button>
+          </div>
+        `;
+      }
+ 
+      // Action buttons (only when awaiting approval)
+      const isAwaiting = activePhase.part === "Esperando aprobación" || activePhase.status === "running";
+      if (isAwaiting && status !== "skipped") {
+        html += `
+          <div class="design-actions">
+            <button type="button" class="btn-design-changes" id="btnDesignChanges">Pedir cambios</button>
+            <button type="button" class="btn-design-approve" id="btnDesignApprove">Aprobar diseño</button>
+          </div>
+        `;
+      }
+ 
+      card.innerHTML = html;
+ 
+      // Insert after the step-detail-card
+      const detailCard = document.querySelector(".step-detail-card");
+      if (detailCard) {
+        detailCard.parentNode.insertBefore(card, detailCard.nextSibling);
+      }
+ 
+      // Bind buttons antes de cualquier await y sobre ESTA card (un re-render durante el fetch no debe cruzar tickets)
+      bindDesignButtons(t.id, card);
 
+      // Load manual prompt if in manual mode
+      if (status === "manual") {
+        try {
+          const res = await fetch(`${API_BASE}/api/tickets/${t.id}/design/files/stitch-prompt.md`);
+          if (res.ok) {
+            const prompt = await res.text();
+            const promptEl = card.querySelector("#designManualPrompt");
+            if (promptEl) promptEl.textContent = prompt;
+          }
+        } catch { /* ignore */ }
+      }
+    }
+ 
+    function bindDesignButtons(ticketId, root = document) {
+      const approveBtn = root.querySelector("#btnDesignApprove");
+      const changesBtn = root.querySelector("#btnDesignChanges");
+      const copyBtn = root.querySelector("#btnCopyDesignPrompt");
+ 
+      if (approveBtn) {
+        approveBtn.onclick = async () => {
+          try {
+            const res = await fetch(`${API_BASE}/api/tickets/${ticketId}/design/approve`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "same-origin",
+              body: "{}"
+            });
+            if (res.ok) {
+              await loadTicketDetail(ticketId);
+              renderMainPanel();
+            } else if (res.status === 409) {
+              alert("El ticket no está esperando aprobación de diseño.");
+            } else {
+              alert("Error al aprobar: " + res.status);
+            }
+          } catch (err) {
+            alert("Error: " + err.message);
+          }
+        };
+      }
+ 
+      if (changesBtn) {
+        changesBtn.onclick = async () => {
+          const comment = prompt("Comentario para el diseñador:");
+          if (comment === null) return; // cancelled
+          try {
+            const res = await fetch(`${API_BASE}/api/tickets/${ticketId}/design/changes`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "same-origin",
+              body: JSON.stringify({ comment })
+            });
+            if (res.ok) {
+              await loadTicketDetail(ticketId);
+              renderMainPanel();
+            } else if (res.status === 409) {
+              alert("El ticket no está esperando aprobación de diseño.");
+            } else {
+              alert("Error al pedir cambios: " + res.status);
+            }
+          } catch (err) {
+            alert("Error: " + err.message);
+          }
+        };
+      }
+ 
+      if (copyBtn) {
+        copyBtn.onclick = async () => {
+          const promptEl = document.getElementById("designManualPrompt");
+          if (!promptEl) return;
+          const text = promptEl.textContent;
+          try {
+            await navigator.clipboard.writeText(text);
+            copyBtn.textContent = "¡Copiado!";
+            setTimeout(() => { copyBtn.textContent = "Copiar prompt para Stitch"; }, 2000);
+          } catch {
+            alert("No se pudo copiar al portapapeles.");
+          }
+        };
+      }
+    }
+ 
     async function renderAll() {
       await loadTickets();
       if (activeTicketId) {
@@ -1512,10 +2471,62 @@
       if (e.target === modal) modal.hidden = true;
     });
 
+    // ===== MODE SELECTOR =====
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => {
+          b.classList.remove("is-active");
+          b.setAttribute("aria-pressed", "false");
+        });
+        btn.classList.add("is-active");
+        btn.setAttribute("aria-pressed", "true");
+        document.getElementById("inputMode").value = btn.dataset.mode;
+      });
+    });
+
+    // Reset modal on close
+    function resetModal() {
+      document.getElementById("inputCode").value = "";
+      document.getElementById("inputTitle").value = "";
+      document.getElementById("inputDescription").value = "";
+      document.getElementById("inputRepo").value = "";
+      document.getElementById("inputOffline").checked = true;
+      document.getElementById("inputAllowWrites").checked = false;
+      document.getElementById("modalError").hidden = true;
+      // Reset mode selector to "medida"
+      document.querySelectorAll(".mode-btn").forEach(b => {
+        b.classList.remove("is-active");
+        b.setAttribute("aria-pressed", "false");
+      });
+      const medidaBtn = document.querySelector('.mode-btn[data-mode="medida"]');
+      if (medidaBtn) {
+        medidaBtn.classList.add("is-active");
+        medidaBtn.setAttribute("aria-pressed", "true");
+      }
+      document.getElementById("inputMode").value = "medida";
+    }
+
+    document.getElementById("cancelModalBtn").addEventListener("click", () => {
+      modal.hidden = true;
+      resetModal();
+    });
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) {
+        modal.hidden = true;
+        resetModal();
+      }
+    });
+
+    document.getElementById("backToListBtn").addEventListener("click", () => {
+      document.querySelector(".app-shell").classList.remove("is-detail-open");
+    });
+
     document.getElementById("newTicketForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const code = document.getElementById("inputCode").value.trim();
       const title = document.getElementById("inputTitle").value.trim();
+      const description = document.getElementById("inputDescription").value.trim();
+      const mode = document.getElementById("inputMode").value;
       const offline = document.getElementById("inputOffline").checked;
       const allowWrites = document.getElementById("inputAllowWrites").checked;
       const repo = document.getElementById("inputRepo").value.trim();
@@ -1525,11 +2536,10 @@
       if (!code || !title) return;
 
       try {
-        const res = await apiPost("/api/tickets", { ticket: code, title, offline, repo, allowWrites });
+        const res = await apiPost("/api/tickets", { ticket: code, title, description, mode, offline, repo, allowWrites });
         if (repo) localStorage.setItem("factory.lastRepo", repo);
         modal.hidden = true;
-        document.getElementById("inputCode").value = "";
-        document.getElementById("inputTitle").value = "";
+        resetModal();
         activeTicketId = res.id;
         activeStepName = "Spec";
         selectedFileName = null;
@@ -1582,6 +2592,8 @@
       try {
         await renderAll();
         startRefresh();
+        initReferencias();
+        registerServiceWorker();
       } catch (err) {
         console.error("Init error:", err);
         document.getElementById("headerTitle").textContent = "Error de conexión";
@@ -1590,6 +2602,127 @@
     }
 
     init();
+
+    // ===== SERVICE WORKER =====
+    function registerServiceWorker() {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch((err) => {
+          console.warn("SW registration failed:", err);
+        });
+      }
+    }
+
+    // ===== REFERENCIAS (Bandeja de Reels) =====
+    async function initReferencias() {
+      const section = document.getElementById("referenciasSection");
+      if (!section) return;
+
+      const urlInput = document.getElementById("refUrlInput");
+      const notaInput = document.getElementById("refNotaInput");
+      const saveBtn = document.getElementById("refSaveBtn");
+      const listEl = document.getElementById("refList");
+
+      async function loadReferencias() {
+        try {
+          const res = await apiGet("/api/referencias");
+          renderReferenciasList(res);
+        } catch (err) {
+          console.error("Error cargando referencias:", err);
+          listEl.innerHTML = `<div class="ref-empty">Error al cargar: ${err.message}</div>`;
+        }
+      }
+
+      function renderReferenciasList(items) {
+        if (!items || items.length === 0) {
+          listEl.innerHTML = '<div class="ref-empty">Sin referencias guardadas. Pegá un link arriba.</div>';
+          return;
+        }
+
+        listEl.innerHTML = items.map(item => `
+          <div class="ref-item" data-id="${item.id}">
+            <div class="ref-main">
+              <a class="ref-url" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.url)}</a>
+              ${item.nota ? `<div class="ref-nota">${escapeHtml(item.nota)}</div>` : ""}
+              <div class="ref-meta">
+                <span class="ref-date">${formatDateTime(item.guardadoEn)}</span>
+                <span class="ref-estado estado-${item.estado}">${escapeHtml(item.estado)}</span>
+              </div>
+            </div>
+            <button type="button" class="ref-delete" aria-label="Eliminar" data-id="${item.id}">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.5 4.5h9M5.5 4.5v8M10.5 4.5v8M7.5 3.5V2.5h1v1h-1z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+        `).join("");
+
+        // Bind delete buttons
+        listEl.querySelectorAll(".ref-delete").forEach(btn => {
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.id;
+            try {
+              await fetch(`${API_BASE}/api/referencias/${id}`, { method: "DELETE", credentials: "same-origin" });
+              await loadReferencias();
+            } catch (err) {
+              alert("Error al eliminar: " + err.message);
+            }
+          });
+        });
+      }
+
+      saveBtn.addEventListener("click", async () => {
+        const url = urlInput.value.trim();
+        const nota = notaInput.value.trim();
+        if (!url) {
+          urlInput.focus();
+          return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Guardando...";
+
+        try {
+          await apiPost("/api/referencias", { url, nota: nota || undefined });
+          urlInput.value = "";
+          notaInput.value = "";
+          await loadReferencias();
+        } catch (err) {
+          alert("Error al guardar: " + err.message);
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Guardar";
+        }
+      });
+
+      // Allow Enter in inputs to save
+      [urlInput, notaInput].forEach(input => {
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            saveBtn.click();
+          }
+        });
+      });
+
+      await loadReferencias();
+    }
+
+    function formatDateTime(iso) {
+      if (!iso) return "—";
+      try {
+        const d = new Date(iso);
+        return d.toLocaleString([], { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      } catch {
+        return "—";
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
 
     // Cleanup on unload
     window.addEventListener("beforeunload", stopRefresh);

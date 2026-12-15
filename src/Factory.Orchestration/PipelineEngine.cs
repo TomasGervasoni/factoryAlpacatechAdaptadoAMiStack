@@ -106,6 +106,7 @@ public class PipelineEngine
             RunPhase.Verify => run with { VerifyPath = path },
             RunPhase.Ship => run with { ShipPath = path },
             RunPhase.Learn => run with { LearnPath = path },
+            RunPhase.Design => run with { SpecPath = path }, // Reuse SpecPath for design output
             _ => run
         };
     }

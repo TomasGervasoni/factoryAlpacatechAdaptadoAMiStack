@@ -69,7 +69,7 @@ public sealed class BuildCommand : BaseCommand<BuildSettings>
             }
 
             // Create build agent
-            var buildAgent = AgentFactory.CreateBuildAgent(modelRouter, settings.Offline);
+            var buildAgent = Factory.Agents.AgentFactory.CreateBuildAgent(modelRouter, settings.Offline);
 
             // Create and run build phase
             var buildRunner = new BuildPhaseRunner(buildAgent, artifactStore, policyEngine, loggerFactory.CreateLogger<BuildPhaseRunner>(), settings.MaxParallel);

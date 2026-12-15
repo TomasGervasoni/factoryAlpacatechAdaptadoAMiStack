@@ -1,0 +1,10 @@
+Fase 10, tarea a — Bandeja de Reels desde el celular. Repo seniority-factory (.NET, xUnit). Implementá SOLO la "Task 15 (p10a)" del plan docs/superpowers/plans/2026-12-13-p9-diseno-plan.md (leé esa sección y la de Global Constraints; NO hagas otras tasks). Archivos permitidos: los de su bloque Files. NO explores de más. TDD: tests primero, verlos fallar, implementar.
+
+Notas:
+- La carpeta de datos del panel está en DashboardPaths (src/Factory.Dashboard/DashboardState.cs); usá esa misma raíz para `<data>/referencias/bandeja.json`. Escribí el JSON de forma atómica (archivo temporal + reemplazo) y con un lock para pedidos simultáneos.
+- index.html es grande: NO lo leas entero. Agregá la sección Referencias como un bloque nuevo en la barra lateral, debajo de la lista de tickets (buscá `id="ticketList"`), con: input "Pegá el link del Reel", input "Nota (opcional)", botón "Guardar" y la lista (link, nota, fecha, estado). Usá las variables CSS existentes (paleta gris). Agregá en <head>: `<link rel="manifest" href="/manifest.webmanifest">`, `<meta name="theme-color" content="#1a1b1e">` y el registro de `/sw.js`.
+- Íconos PNG: generalos con un script de PowerShell/System.Drawing o node (cuadrado gris #55575e con una "F" blanca), 192x192 y 512x512.
+- docs/CELULAR.md en español rioplatense, paso a paso, para Android e iPhone.
+
+Verificá: dotnet build Factory.sln --artifacts-path .artifacts/p10a (0 errores), dotnet test Factory.sln --artifacts-path .artifacts/p10a (todo verde), y node --check del JS de index.html (mismo método que logs/agents/p9a.txt) y de src/Factory.Dashboard/wwwroot/sw.js. NO hagas commit.
+Al final imprimí: VEREDICTO: OK|FALLA, evidencia:, EXIT <código>.

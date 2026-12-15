@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 
 const string dashboardUrl = "http://127.0.0.1:5080";
 
@@ -18,11 +19,14 @@ var paths = DashboardPaths.Create(builder.Environment.ContentRootPath);
 Directory.CreateDirectory(paths.DataDirectory);
 Directory.CreateDirectory(paths.RunsDirectory);
 Directory.CreateDirectory(paths.DocsRoot);
+// Referencias inbox data directory
+Directory.CreateDirectory(Path.Combine(paths.DataDirectory, "referencias"));
 
 var repo = new RepoContext(paths.RepositoryRoot);
 builder.Services.AddSingleton(paths);
 builder.Services.AddSingleton<TicketStore>();
 builder.Services.AddSingleton<TicketPipeline>();
+builder.Services.AddSingleton<ReferenceInbox>();
 DashboardServiceRegistrar.AddFactoryServices(builder.Services, paths, repo, builder.Configuration);
 
 var app = builder.Build();
@@ -35,6 +39,17 @@ app.MapPost("/api/tickets", CreateTicket);
 app.MapGet("/api/tickets", (TicketStore tickets) => tickets.List());
 app.MapGet("/api/tickets/{id}", GetTicket);
 app.MapGet("/api/tickets/{id}/files/{**name}", GetFileAsync);
+
+// Design approval endpoints
+app.MapPost("/api/tickets/{id}/design/approve", ApproveDesign);
+app.MapPost("/api/tickets/{id}/design/changes", RequestDesignChanges);
+app.MapGet("/api/tickets/{id}/design/files/{**name}", GetDesignFileAsync);
+
+// Referencias (bandeja de Reels)
+app.MapPost("/api/referencias", ReferenceInboxEndpoints.CreateReference);
+app.MapGet("/api/referencias", ReferenceInboxEndpoints.ListReferences);
+app.MapDelete("/api/referencias/{id}", ReferenceInboxEndpoints.DeleteReference);
+app.MapGet("/compartir", ReferenceInboxEndpoints.ShareTarget);
 
 app.Run();
 
@@ -59,7 +74,14 @@ static IResult CreateTicket(
         return Results.BadRequest(new { error = $"La carpeta del proyecto no existe: {repoPath}" });
     }
 
-    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites);
+    // Validate mode
+    var mode = string.IsNullOrWhiteSpace(request.Mode) ? "medida" : request.Mode.Trim().ToLowerInvariant();
+    if (mode != "medida" && mode != "base")
+    {
+        return Results.BadRequest(new { error = "Modo inválido" });
+    }
+
+    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode);
     _ = Task.Run(() => pipeline.RunAsync(ticket, lifetime.ApplicationStopping));
 
     return Results.Ok(new { id = ticket.Id });
@@ -97,6 +119,113 @@ static async Task<IResult> GetFileAsync(
     var content = await File.ReadAllTextAsync(filePath, cancellationToken);
     return Results.Text(content, "text/plain; charset=utf-8");
 }
+
+static IResult ApproveDesign(
+    string id,
+    TicketStore tickets,
+    TicketPipeline pipeline)
+{
+    if (!tickets.TryGet(id, out var ticket))
+    {
+        return Results.NotFound();
+    }
+
+    var detail = ticket.Detail();
+    if (detail.Current.Phase != "Design" || detail.Current.Part != "Esperando aprobación")
+    {
+        return Results.StatusCode(409);
+    }
+
+    ticket.ResolveDesignWaiter(new DesignDecision(true, null));
+    return Results.Ok(new { approved = true });
+}
+
+static IResult RequestDesignChanges(
+    string id,
+    DesignChangesRequest request,
+    TicketStore tickets,
+    TicketPipeline pipeline)
+{
+    if (!tickets.TryGet(id, out var ticket))
+    {
+        return Results.NotFound();
+    }
+
+    var detail = ticket.Detail();
+    if (detail.Current.Phase != "Design" || detail.Current.Part != "Esperando aprobación")
+    {
+        return Results.StatusCode(409);
+    }
+
+    ticket.ResolveDesignWaiter(new DesignDecision(false, request.Comment));
+    return Results.Ok(new { changesRequested = true, comment = request.Comment });
+}
+
+static async Task<IResult> GetDesignFileAsync(
+    string id,
+    string? name,
+    TicketStore tickets,
+    DashboardPaths paths,
+    CancellationToken cancellationToken)
+{
+    if (!tickets.TryGet(id, out _))
+    {
+        return Results.NotFound();
+    }
+
+    if (string.IsNullOrWhiteSpace(name) || Path.IsPathRooted(name) || name.Contains(':', StringComparison.Ordinal))
+    {
+        return Results.BadRequest();
+    }
+
+    // Only allow files from the design folder
+    var segments = name.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+    if (segments.Length == 0 || segments.Any(segment => segment is "." or ".."))
+    {
+        return Results.BadRequest();
+    }
+
+    var ticketDirectory = Path.GetFullPath(paths.GetTicketDirectory(id));
+    var designDirectory = Path.Combine(ticketDirectory, "design");
+    
+    if (!Directory.Exists(designDirectory))
+    {
+        return Results.NotFound();
+    }
+
+    var candidate = Path.GetFullPath(Path.Combine(designDirectory, Path.Combine(segments)));
+    var prefix = designDirectory.EndsWith(Path.DirectorySeparatorChar)
+        ? designDirectory
+        : designDirectory + Path.DirectorySeparatorChar;
+
+    if (!candidate.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+    {
+        return Results.BadRequest();
+    }
+
+    if (!File.Exists(candidate))
+    {
+        return Results.NotFound();
+    }
+
+    var content = await File.ReadAllTextAsync(candidate, cancellationToken);
+    
+    var extension = Path.GetExtension(candidate).ToLowerInvariant();
+    var contentType = extension switch
+    {
+        ".html" => "text/html; charset=utf-8",
+        ".css" => "text/css; charset=utf-8",
+        ".js" => "application/javascript; charset=utf-8",
+        ".png" => "image/png",
+        ".jpg" or ".jpeg" => "image/jpeg",
+        ".svg" => "image/svg+xml",
+        _ => "text/plain; charset=utf-8"
+    };
+
+    return Results.Text(content, contentType);
+}
+
+internal sealed record DesignChangesRequest(string? Comment);
 
 internal sealed class AllowAllPolicyEngine : IPolicyEngine
 {

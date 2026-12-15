@@ -6,5 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Factory.Core\Factory.Core.csproj" />
     <ProjectReference Include="..\Factory.Agents\Factory.Agents.csproj" />
+    <ProjectReference Include="..\Factory.Integrations\Factory.Integrations.csproj" />
+    <ProjectReference Include="..\Factory.Review\Factory.Review.csproj" />
   </ItemGroup>
 </Project>

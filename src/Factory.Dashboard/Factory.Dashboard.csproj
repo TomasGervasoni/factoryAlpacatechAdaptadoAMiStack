@@ -5,6 +5,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>Factory.Integration.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Factory.CLI\Factory.CLI.csproj" />
     <ProjectReference Include="..\Factory.Core\Factory.Core.csproj" />
     <ProjectReference Include="..\Factory.Git\Factory.Git.csproj" />

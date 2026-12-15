@@ -58,7 +58,7 @@ public sealed class PlanCommand : BaseCommand<PlanSettings>
             }
 
             // Create plan agent
-            var planAgent = AgentFactory.CreatePlanAgent(modelRouter, settings.Offline);
+            var planAgent = Factory.Agents.AgentFactory.CreatePlanAgent(modelRouter, settings.Offline);
 
             // Create and run plan phase
             var planRunner = new PlanPhaseRunner(planAgent, artifactStore, loggerFactory.CreateLogger<PlanPhaseRunner>());

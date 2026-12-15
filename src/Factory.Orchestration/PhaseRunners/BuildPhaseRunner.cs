@@ -3,6 +3,7 @@ namespace Factory.Orchestration.PhaseRunners;
 using Factory.Core;
 using Factory.Core.Abstractions;
 using Factory.Core.Models;
+using Factory.Core.Services;
 using Factory.Orchestration;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
@@ -15,10 +16,11 @@ public class BuildPhaseRunner : IPhaseRunner
     private readonly ILogger<BuildPhaseRunner> _logger;
     private readonly int _maxParallelism;
     private readonly RepoContext _repo;
+    private readonly PromptLibrary _prompts;
 
     public RunPhase Phase => RunPhase.Build;
 
-    public BuildPhaseRunner(IAgent buildAgent, IArtifactStore artifactStore, IPolicyEngine policyEngine, ILogger<BuildPhaseRunner> logger, int maxParallelism = 4, RepoContext? repo = null)
+    public BuildPhaseRunner(IAgent buildAgent, IArtifactStore artifactStore, IPolicyEngine policyEngine, ILogger<BuildPhaseRunner> logger, int maxParallelism = 4, RepoContext? repo = null, PromptLibrary? prompts = null)
     {
         _buildAgent = buildAgent;
         _artifactStore = artifactStore;
@@ -26,6 +28,7 @@ public class BuildPhaseRunner : IPhaseRunner
         _logger = logger;
         _maxParallelism = maxParallelism;
         _repo = repo ?? new RepoContext(Directory.GetCurrentDirectory());
+        _prompts = prompts ?? new PromptLibrary(PromptLibrary.FindRoot(Directory.GetCurrentDirectory()));
     }
 
     public async Task<PhaseResult> ExecuteAsync(Run run, CancellationToken ct)
@@ -199,6 +202,33 @@ public class BuildPhaseRunner : IPhaseRunner
             ["spec_slice"] = ExtractSpecSlice(spec, task),
             ["completed_tasks"] = completedTasks.ToArray()
         };
+
+        // Add design rules for frontend tasks
+        var systemPromptParts = new List<string>();
+        
+        if (RuleSelector.IsFrontTask(task.Type, task.Files))
+        {
+            var designRules = _prompts.Load("skills/reglas-diseno.md");
+            if (!string.IsNullOrWhiteSpace(designRules))
+            {
+                systemPromptParts.Add(designRules);
+            }
+        }
+
+        // Add payment rules if spec mentions payments
+        if (RuleSelector.MentionsPayments(spec))
+        {
+            var paymentRules = _prompts.Load("reglas/pagos-mercadopago.md");
+            if (!string.IsNullOrWhiteSpace(paymentRules))
+            {
+                systemPromptParts.Add(paymentRules);
+            }
+        }
+
+        if (systemPromptParts.Count > 0)
+        {
+            taskContext["system_prompt"] = string.Join("\n\n---\n\n", systemPromptParts);
+        }
 
         var prompt = $@"You are a Senior Developer implementing a single atomic task.
 Task: {task.Title}

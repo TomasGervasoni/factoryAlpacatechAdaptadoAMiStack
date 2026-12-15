@@ -88,7 +88,7 @@ internal sealed class TicketStore
         _paths = paths;
     }
 
-    public TicketJob Create(string ticket, string title, bool offline, string repo, bool allowWrites)
+    public TicketJob Create(string ticket, string title, bool offline, string repo, bool allowWrites, string? description = null, string? mode = null)
     {
         var baseId = NormalizeId(ticket);
 
@@ -100,7 +100,7 @@ internal sealed class TicketStore
                 continue;
             }
 
-            var job = new TicketJob(id, ticket, title, offline, repo, allowWrites);
+            var job = new TicketJob(id, ticket, title, offline, repo, allowWrites, description, mode);
             if (_tickets.TryAdd(id, job))
             {
                 return job;
@@ -128,7 +128,7 @@ internal sealed class TicketStore
 
 internal sealed class TicketJob
 {
-    private static readonly string[] PhaseNames = ["Spec", "Plan", "Build", "Review", "Verify", "Ship", "Learn"];
+    private static readonly string[] PhaseNames = ["Spec", "Plan", "Design", "Build", "Review", "Verify", "Ship", "Learn"];
     private readonly object _gate = new();
     private readonly Dictionary<string, TicketPhase> _phases = PhaseNames.ToDictionary(
         phase => phase,
@@ -138,8 +138,9 @@ internal sealed class TicketJob
     private string _status = "running";
     private string _currentPhase = "Spec";
     private string _currentPart = "En cola";
+    private TaskCompletionSource<DesignDecision>? _designWaiter;
 
-    public TicketJob(string id, string ticket, string title, bool offline, string repo, bool allowWrites)
+    public TicketJob(string id, string ticket, string title, bool offline, string repo, bool allowWrites, string? description = null, string? mode = null)
     {
         Id = id;
         Ticket = ticket;
@@ -148,6 +149,8 @@ internal sealed class TicketJob
         Repo = repo;
         AllowWrites = allowWrites;
         StartedAt = DateTime.UtcNow;
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        Mode = string.IsNullOrWhiteSpace(mode) ? "medida" : mode.Trim().ToLowerInvariant();
     }
 
     public string Id { get; }
@@ -157,6 +160,8 @@ internal sealed class TicketJob
     public string Repo { get; }
     public bool AllowWrites { get; }
     public DateTime StartedAt { get; }
+    public string? Description { get; }
+    public string Mode { get; }
 
     public string? RunId
     {
@@ -219,11 +224,48 @@ internal sealed class TicketJob
         }
     }
 
+    public void SetAwaitingDesign()
+    {
+        lock (_gate)
+        {
+            _status = "awaiting_design";
+            _currentPhase = "Design";
+            _currentPart = "Esperando aprobación";
+            _phases["Design"] = new TicketPhase("awaiting", "Esperando aprobación", null, null, []);
+            _designWaiter = new TaskCompletionSource<DesignDecision>(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+    }
+
+    public Task<DesignDecision> WaitForDesignAsync(CancellationToken cancellationToken)
+    {
+        TaskCompletionSource<DesignDecision>? waiter;
+        lock (_gate)
+        {
+            waiter = _designWaiter;
+        }
+        if (waiter is null)
+        {
+            return Task.FromResult(new DesignDecision(false, "No design approval pending"));
+        }
+
+        cancellationToken.Register(() => waiter.TrySetCanceled(cancellationToken));
+        return waiter.Task;
+    }
+
+    public void ResolveDesignWaiter(DesignDecision decision)
+    {
+        lock (_gate)
+        {
+            _designWaiter?.TrySetResult(decision);
+            _designWaiter = null;
+        }
+    }
+
     public TicketListItem Summary()
     {
         lock (_gate)
         {
-            return new TicketListItem(Id, Ticket, Title, Offline, _currentPhase, _status, StartedAt, Repo, AllowWrites);
+            return new TicketListItem(Id, Ticket, Title, Offline, _currentPhase, _status, StartedAt, Repo, AllowWrites, Description, Mode);
         }
     }
 
@@ -234,6 +276,19 @@ internal sealed class TicketJob
             var phases = PhaseNames
                 .Select(name => _phases[name].Snapshot(name))
                 .ToArray();
+            
+            DesignInfo? designInfo = null;
+            if (_phases.TryGetValue("Design", out var designPhase))
+            {
+                // Try to get manifest status from artifact store if available
+                // For now, use phase status but note that manifest may have different status
+                designInfo = new DesignInfo(
+                    designPhase.Status,
+                    designPhase.Files.Where(f => f.EndsWith(".html")).ToArray(),
+                    designPhase.Files.Where(f => f.EndsWith(".png") || f.EndsWith(".jpg") || f.EndsWith(".jpeg")).ToArray(),
+                    null, null, null, []);
+            }
+            
             return new TicketDetail(
                 Id,
                 Ticket,
@@ -243,7 +298,28 @@ internal sealed class TicketJob
                 new TicketCurrent(_currentPhase, _currentPart),
                 phases,
                 Repo,
-                AllowWrites);
+                AllowWrites,
+                Description,
+                Mode,
+                designInfo);
+        }
+    }
+
+    // Called by pipeline after design phase completes to update design info with manifest status
+    public void UpdateDesignInfoFromManifest(string manifestStatus, string[] screens, string[] images, int? graves, int? medias, int? leves, string[] caidosAuditors)
+    {
+        lock (_gate)
+        {
+            if (_phases.TryGetValue("Design", out var designPhase))
+            {
+                // Update the phase status to match manifest for skipped/manual statuses
+                string phaseStatus = designPhase.Status;
+                if (manifestStatus == "skipped" || manifestStatus == "manual")
+                {
+                    phaseStatus = manifestStatus;
+                }
+                _phases["Design"] = new TicketPhase(phaseStatus, designPhase.Part, designPhase.DurationMs, designPhase.Error, designPhase.Files);
+            }
         }
     }
 
@@ -251,6 +327,7 @@ internal sealed class TicketJob
     {
         "Spec" => "Generando especificación",
         "Plan" => "Armando plan",
+        "Design" => "Generando diseño",
         "Build" => "Ejecutando tareas",
         "Review" => "Revisando cambios",
         "Verify" => "Verificando criterios",
@@ -265,8 +342,10 @@ internal sealed class TicketJob
     }
 }
 
-internal sealed record CreateTicketRequest(string? Ticket, string? Title, bool Offline, string? Repo, bool AllowWrites = false);
-internal sealed record TicketListItem(string Id, string Ticket, string Title, bool Offline, string CurrentPhase, string Status, DateTime StartedAt, string Repo, bool AllowWrites);
-internal sealed record TicketDetail(string Id, string Ticket, string Title, bool Offline, DateTime StartedAt, TicketCurrent Current, IReadOnlyList<TicketPhaseDetail> Phases, string Repo, bool AllowWrites);
+internal sealed record CreateTicketRequest(string? Ticket, string? Title, bool Offline, string? Repo, bool AllowWrites = false, string? Description = null, string? Mode = null);
+internal sealed record TicketListItem(string Id, string Ticket, string Title, bool Offline, string CurrentPhase, string Status, DateTime StartedAt, string Repo, bool AllowWrites, string? Description, string? Mode);
+internal sealed record TicketDetail(string Id, string Ticket, string Title, bool Offline, DateTime StartedAt, TicketCurrent Current, IReadOnlyList<TicketPhaseDetail> Phases, string Repo, bool AllowWrites, string? Description, string? Mode, DesignInfo? Design);
 internal sealed record TicketCurrent(string Phase, string Part);
 internal sealed record TicketPhaseDetail(string Name, string Status, string Part, long? DurationMs, string? Error, IReadOnlyList<string> Files);
+internal sealed record DesignDecision(bool Approved, string? Comment);
+internal sealed record DesignInfo(string Status, string[] Screens, string[] Images, int? AuditGraves, int? AuditMedias, int? AuditLeves, string[] CaidosAuditors);

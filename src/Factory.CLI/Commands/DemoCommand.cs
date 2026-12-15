@@ -87,12 +87,13 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
             }
 
             // Run all phases sequentially
+            var prompts = scope.ServiceProvider.GetRequiredService<PromptLibrary>();
             var phases = new (RunPhase Phase, string Name, Func<PhaseResult> Func)[]
             {
-                (RunPhase.Spec, "Spec", () => RunSpecPhase(run, artifactStore, modelRouter, loggerFactory, offline)),
+                (RunPhase.Spec, "Spec", () => RunSpecPhase(run, artifactStore, modelRouter, loggerFactory, offline, prompts)),
                 (RunPhase.Plan, "Plan", () => RunPlanPhase(run, artifactStore, modelRouter, loggerFactory, offline)),
                 (RunPhase.Build, "Build", () => RunBuildPhase(run, artifactStore, modelRouter, policyEngine, loggerFactory, offline)),
-                (RunPhase.Review, "Review", () => RunReviewPhase(run, artifactStore, modelRouter, policyEngine, loggerFactory, offline)),
+                (RunPhase.Review, "Review", () => RunReviewPhase(run, artifactStore, modelRouter, policyEngine, loggerFactory, offline, prompts)),
                 (RunPhase.Verify, "Verify", () => RunVerifyPhase(run, artifactStore, loggerFactory, offline, repoContext)),
                 (RunPhase.Ship, "Ship", () => RunShipPhase(run, artifactStore, gitService, modelRouter, loggerFactory, offline)),
                 (RunPhase.Learn, "Learn", () => RunLearnPhase(run, artifactStore, modelRouter, loggerFactory, offline)),
@@ -205,28 +206,28 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
         AnsiConsole.MarkupLine("[green]✓[/] Demo reset complete");
     }
 
-    private PhaseResult RunSpecPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, ILoggerFactory loggerFactory, bool offline)
+    private PhaseResult RunSpecPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, ILoggerFactory loggerFactory, bool offline, PromptLibrary prompts)
     {
-        var specAgent = AgentFactory.CreateSpecAgent(modelRouter, offline);
-        var runner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>());
+        var specAgent = Factory.Agents.AgentFactory.CreateSpecAgent(modelRouter, offline);
+        var runner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         return runner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
     }
 
     private PhaseResult RunPlanPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, ILoggerFactory loggerFactory, bool offline)
     {
-        var planAgent = AgentFactory.CreatePlanAgent(modelRouter, offline);
+        var planAgent = Factory.Agents.AgentFactory.CreatePlanAgent(modelRouter, offline);
         var runner = new PlanPhaseRunner(planAgent, artifactStore, loggerFactory.CreateLogger<PlanPhaseRunner>());
         return runner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
     }
 
     private PhaseResult RunBuildPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, IPolicyEngine policyEngine, ILoggerFactory loggerFactory, bool offline)
     {
-        var buildAgent = AgentFactory.CreateBuildAgent(modelRouter, offline);
+        var buildAgent = Factory.Agents.AgentFactory.CreateBuildAgent(modelRouter, offline);
         var runner = new BuildPhaseRunner(buildAgent, artifactStore, policyEngine, loggerFactory.CreateLogger<BuildPhaseRunner>(), 2);
         return runner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
     }
 
-    private PhaseResult RunReviewPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, IPolicyEngine policyEngine, ILoggerFactory loggerFactory, bool offline)
+    private PhaseResult RunReviewPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, IPolicyEngine policyEngine, ILoggerFactory loggerFactory, bool offline, PromptLibrary prompts)
     {
         // Generate a fake diff for the demo
         var fakeDiff = @"--- a/src/Demo/Example.cs
@@ -315,7 +316,8 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
                 modelRouter,
                 artifactStore,
                 policyEngine,
-                loggerFactory.CreateLogger<AdversarialReviewEngine>());
+                loggerFactory.CreateLogger<AdversarialReviewEngine>(),
+                prompts);
             var review = reviewEngine.ExecuteAsync(run.Id, run.FeatureId, CancellationToken.None).GetAwaiter().GetResult();
 
             var reviewJson = JsonSerializer.Serialize(review, new JsonSerializerOptions { WriteIndented = true });

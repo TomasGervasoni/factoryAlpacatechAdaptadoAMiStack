@@ -21,10 +21,17 @@ public class PlanPhaseTests
         _testDataPath = Path.Combine(Path.GetTempPath(), "factory_test_" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(_testDataPath);
         Directory.CreateDirectory(Path.Combine(_testDataPath, "runs"));
+        
+        // Create prompts directory for PromptLibrary
+        var promptsDir = Path.Combine(_testDataPath, "prompts");
+        Directory.CreateDirectory(Path.Combine(promptsDir, "spec"));
+        File.WriteAllText(Path.Combine(promptsDir, "spec", "system.md"), "TEST SYSTEM PROMPT");
+        
         var services = new ServiceCollection();
         services.AddSingleton<IStateStore>(_ => new SqliteStateStore(Path.Combine(_testDataPath, "factory.db")));
         services.AddSingleton<IArtifactStore>(_ => new FileArtifactStore(Path.Combine(_testDataPath, "runs")));
         services.AddSingleton<IPolicyEngine, TestNullPolicyEngine>();
+        services.AddSingleton(new PromptLibrary(promptsDir));
         services.AddLogging();
         _services = services.BuildServiceProvider();
         
@@ -43,13 +50,14 @@ public class PlanPhaseTests
         var run = await stateStore.CreateRunAsync(featureId);
         
         // Run spec phase first
-        var specAgent = new OfflineAgent();
-        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>());
+        var specAgent = new Factory.Core.Services.OfflineAgent();
+        var prompts = _services.GetRequiredService<PromptLibrary>();
+        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         var specResult = await specRunner.ExecuteAsync(run, CancellationToken.None);
         await stateStore.SavePhaseResultAsync(run.Id, RunPhase.Spec, specResult);
 
         // Act - First plan run
-        var planAgent = new OfflineAgent();
+        var planAgent = new Factory.Core.Services.OfflineAgent();
         var planRunner = new PlanPhaseRunner(planAgent, artifactStore, loggerFactory.CreateLogger<PlanPhaseRunner>());
         var result1 = await planRunner.ExecuteAsync(run, CancellationToken.None);
 
@@ -105,13 +113,14 @@ public class PlanPhaseTests
         var run = await stateStore.CreateRunAsync(featureId);
         
         // Run spec phase first
-        var specAgent = new OfflineAgent();
-        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>());
+        var specAgent = new Factory.Core.Services.OfflineAgent();
+        var prompts = _services.GetRequiredService<PromptLibrary>();
+        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         var specResult = await specRunner.ExecuteAsync(run, CancellationToken.None);
         await stateStore.SavePhaseResultAsync(run.Id, RunPhase.Spec, specResult);
 
         // Act
-        var planAgent = new OfflineAgent();
+        var planAgent = new Factory.Core.Services.OfflineAgent();
         var planRunner = new PlanPhaseRunner(planAgent, artifactStore, loggerFactory.CreateLogger<PlanPhaseRunner>());
         var result = await planRunner.ExecuteAsync(run, CancellationToken.None);
 
@@ -148,13 +157,14 @@ public class PlanPhaseTests
         var run = await stateStore.CreateRunAsync(featureId);
         
         // Run spec phase first
-        var specAgent = new OfflineAgent();
-        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>());
+        var specAgent = new Factory.Core.Services.OfflineAgent();
+        var prompts = _services.GetRequiredService<PromptLibrary>();
+        var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         var specResult = await specRunner.ExecuteAsync(run, CancellationToken.None);
         await stateStore.SavePhaseResultAsync(run.Id, RunPhase.Spec, specResult);
 
         // Act
-        var planAgent = new OfflineAgent();
+        var planAgent = new Factory.Core.Services.OfflineAgent();
         var planRunner = new PlanPhaseRunner(planAgent, artifactStore, loggerFactory.CreateLogger<PlanPhaseRunner>());
         var result = await planRunner.ExecuteAsync(run, CancellationToken.None);
 

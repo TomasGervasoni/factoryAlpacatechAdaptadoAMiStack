@@ -5,10 +5,12 @@ using Factory.Core.Abstractions;
 using Factory.Core.Services;
 using Factory.Git;
 using Factory.Integrations;
+using Factory.Integrations.Stitch;
 using Factory.Learn;
 using Factory.Orchestration;
 using Factory.Orchestration.PhaseRunners;
 using Factory.Review;
+using Factory.Review.Audit;
 using Factory.Ship;
 using Factory.Verify;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +18,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Spectre.Console.Cli;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 // Parse --repo before Spectre.Console.Cli sees it
@@ -60,6 +63,23 @@ builder.Services.AddSingleton<IModelRouter>(sp => new ModelRouter(builder.Config
 builder.Services.AddHttpClient<IGitHubClient, GitHubClient>();
 builder.Services.AddHttpClient<ILinearClient, LinearClient>();
 
+// Stitch client
+var stitchApiKey = builder.Configuration["STITCH_API_KEY"] ?? builder.Configuration["Factory:StitchApiKey"];
+builder.Services.AddSingleton<IStitchClient>(_ => new StitchCliClient(
+    stitchApiKey,
+    (psi, ct) =>
+    {
+        using var process = Process.Start(psi);
+        if (process == null) return Task.FromResult((Exit: -1, Out: "", Err: "Failed to start process"));
+        
+        var outTask = process.StandardOutput.ReadToEndAsync();
+        var errTask = process.StandardError.ReadToEndAsync();
+        var waitTask = process.WaitForExitAsync(ct);
+        
+        Task.WaitAll(outTask, errTask, waitTask);
+        return Task.FromResult((Exit: process.ExitCode, Out: outTask.Result, Err: errTask.Result));
+    }));
+
 // Phase runners
 builder.Services.AddTransient<SpecPhaseRunner>();
 builder.Services.AddTransient<PlanPhaseRunner>();
@@ -85,6 +105,7 @@ builder.Services.AddTransient<RunCommand>();
 builder.Services.AddTransient<StatusCommand>();
 builder.Services.AddTransient<ResumeCommand>();
 builder.Services.AddTransient<DemoCommand>();
+builder.Services.AddTransient<DesignCommand>();
 
 var app = builder.Build();
 
@@ -132,6 +153,9 @@ commandApp.Configure(config =>
 
     config.AddCommand<DemoCommand>("demo")
         .WithDescription("Run end-to-end demo pipeline in offline mode");
+
+    config.AddCommand<DesignCommand>("design")
+        .WithDescription("Run design phase (Stitch + audit) for a feature");
 });
 
 return commandApp.Run(argsArray);
