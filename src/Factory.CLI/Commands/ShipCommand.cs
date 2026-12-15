@@ -217,6 +217,7 @@ public sealed class ShipCommand : BaseCommand<ShipSettings>
             qaSb.AppendLine($"- ⚠️ {finding.Title} ({finding.File}:{finding.Line})");
         }
         qaSb.AppendLine();
+        qaSb.AppendLine(ManualTestGuide.Build(artifactStore.LoadAsync(run.Id, "spec", "criteria.json", CancellationToken.None).GetAwaiter().GetResult()));
         qaSb.AppendLine("## Rollback Steps");
         qaSb.AppendLine("1. Revert PR merge commit");
         qaSb.AppendLine("2. Run database migrations down if any");

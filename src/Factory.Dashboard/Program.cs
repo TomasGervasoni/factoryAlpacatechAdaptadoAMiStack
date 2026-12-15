@@ -280,6 +280,20 @@ internal static class DashboardServiceRegistrar
         services.AddSingleton<IModelRouter>(_ => new ModelRouter(config));
         services.AddHttpClient<IGitHubClient, GitHubClient>();
         services.AddHttpClient<ILinearClient, LinearClient>();
+
+        // Sin esto la fase Design fallaba en el dashboard ("No service for type IStitchClient").
+        var stitchApiKey = config["STITCH_API_KEY"] ?? config["Factory:StitchApiKey"];
+        services.AddSingleton<Factory.Integrations.Stitch.IStitchClient>(_ => new Factory.Integrations.Stitch.StitchCliClient(
+            stitchApiKey,
+            (psi, ct) =>
+            {
+                using var process = System.Diagnostics.Process.Start(psi);
+                if (process == null) return Task.FromResult((Exit: -1, Out: "", Err: "Failed to start process"));
+                var outTask = process.StandardOutput.ReadToEndAsync();
+                var errTask = process.StandardError.ReadToEndAsync();
+                Task.WaitAll(outTask, errTask, process.WaitForExitAsync(ct));
+                return Task.FromResult((Exit: process.ExitCode, Out: outTask.Result, Err: errTask.Result));
+            }));
     }
 }
 
