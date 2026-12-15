@@ -14,6 +14,8 @@ public sealed class ManualTestGuideTests
         Assert.Contains("Qué escribir", g);
         Assert.Contains("Qué deberías ver: Ver el stock", g);
         Assert.Contains("Anduvo", g);
+        Assert.Contains("Search Console", g);
+        Assert.Contains("Seguridad:ForzarHttps", g);
     }
 
     [Fact]

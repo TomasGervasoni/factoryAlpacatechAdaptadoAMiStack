@@ -49,6 +49,16 @@ public static class ManualTestGuide
             sb.AppendLine("No hay criterios de aceptación guardados: probá a mano las funciones del pedido original y anotá qué ves.");
         }
 
+        sb.AppendLine("### Antes de entregar: pasos de publicación (los hacés vos)");
+        sb.AppendLine("1. HTTPS: en tu hosting activá el certificado gratis (Let's Encrypt, o el que da Cloudflare/Vercel/Netlify) para el dominio del cliente.");
+        sb.AppendLine("2. HTTPS: en la configuración del sistema poné `Seguridad:ForzarHttps` en `true` y reiniciá. Probá que `http://dominio` te lleve a `https://dominio`.");
+        sb.AppendLine("3. Velocidad: ejecutá `node scripts/verificar-web.mjs https://dominio --lcp` y confirmá que la carga en celular sea menor a 2,5 segundos.");
+        sb.AppendLine("4. Search Console: entrá a https://search.google.com/search-console, tocá \"Agregar propiedad\" y elegí \"Prefijo de la URL\" con la dirección del sitio.");
+        sb.AppendLine("5. Search Console: elegí el método \"Archivo HTML\", copiá el nombre del archivo (empieza con `google` y termina en `.html`) y ponelo en `SearchConsole:ArchivoVerificacion`. Reiniciá el sistema.");
+        sb.AppendLine("6. Search Console: volvé y tocá \"Verificar\". Después, en \"Sitemaps\", escribí `sitemap.xml` y tocá \"Enviar\".");
+        sb.AppendLine("7. Favicon e imagen al compartir: reemplazá `favicon.ico` y `og-image.png` (1200×630) en `src/Web/public/shared/assets/` por los del cliente.");
+        sb.AppendLine();
+
         return sb.ToString();
     }
 }

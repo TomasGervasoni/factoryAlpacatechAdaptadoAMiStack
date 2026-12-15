@@ -1,0 +1,56 @@
+namespace Factory.Verify.Tests;
+
+using Xunit;
+
+public sealed class WebChecklistTests
+{
+    private static string Repo(bool completo)
+    {
+        var r = Path.Combine(Path.GetTempPath(), "web-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(r, "src", "Web", "tienda"));
+        Directory.CreateDirectory(Path.Combine(r, "src", "Web", "public"));
+        Directory.CreateDirectory(Path.Combine(r, "src", "Api"));
+        var head = "<meta name=\"viewport\" content=\"width=device-width\"><link rel=\"icon\" href=\"/f.ico\">";
+        var seo = "<title>Tienda online | Catálogo</title><meta name=\"description\" content=\"Catálogo completo con envío y retiro, pagá online de forma segura\"><meta property=\"og:title\" content=\"t\"><meta property=\"og:description\" content=\"d\"><meta property=\"og:image\" content=\"/o.png\">";
+        File.WriteAllText(Path.Combine(r, "src", "Web", "tienda", "index.html"), "<html><head>" + head + (completo ? seo : "") + "</head></html>");
+        if (completo)
+        {
+            File.WriteAllText(Path.Combine(r, "src", "Web", "public", "404.html"), "<html></html>");
+            File.WriteAllText(Path.Combine(r, "src", "Api", "P.cs"), "UseHttpsRedirection 404.html /sitemap.xml /robots.txt SearchConsole:ArchivoVerificacion");
+        }
+
+        return r;
+    }
+
+    [Fact]
+    public void CompleteSystem_PassesAllItems() =>
+        Assert.All(WebChecklist.Check(Repo(true)), i => Assert.True(i.Passed, i.Name + ": " + i.Detail));
+
+    [Fact]
+    public void MissingSeo_FailsAndNamesWhatIsMissing()
+    {
+        var failed = WebChecklist.Check(Repo(false)).Where(i => !i.Passed).Select(i => i.Name).ToArray();
+        Assert.Contains(failed, n => n.Contains("Open Graph"));
+        Assert.Contains(failed, n => n.Contains("404"));
+        Assert.Contains(failed, n => n.Contains("sitemap"));
+    }
+
+    [Fact]
+    public void NoWebFolder_DoesNotApply() =>
+        Assert.False(WebChecklist.Applies(Path.GetTempPath() + "no-web-" + Guid.NewGuid()));
+
+    [Fact]
+    public void RealEnlatadoLimpio_PassesIfPresent()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !Directory.Exists(Path.Combine(dir, "EnlatadoLimpio")))
+        {
+            dir = Path.GetDirectoryName(dir);
+        }
+
+        if (dir is null) return; // no está en esta máquina
+        var path = Path.Combine(dir, "EnlatadoLimpio");
+        if (!WebChecklist.Applies(path)) return;
+        Assert.All(WebChecklist.Check(path), i => Assert.True(i.Passed, i.Name + ": " + i.Detail));
+    }
+}
