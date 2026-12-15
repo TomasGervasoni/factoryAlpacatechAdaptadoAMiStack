@@ -22,13 +22,20 @@ public static class WebChecklist
             && Read("tienda", "main.js").Contains("moduloActivo");
     }
 
+    // Se mira la ruta relativa a src/Web: así un repo que vive en una carpeta llamada "public" no descarta todas las páginas.
+    private static bool EsPaginaPropia(string web, string archivo)
+    {
+        var partes = Path.GetRelativePath(web, archivo).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return !partes.Contains("node_modules") && partes[0] != "public";
+    }
+
     public static bool Applies(string repo) => Directory.Exists(Path.Combine(repo, "src", "Web"));
 
     public static IReadOnlyList<WebCheckItem> Check(string repo)
     {
         var web = Path.Combine(repo, "src", "Web");
         var pages = Directory.GetFiles(web, "index.html", SearchOption.AllDirectories)
-            .Where(f => !f.Contains("node_modules") && !f.Contains(Path.Combine("public", "")) ).ToArray();
+            .Where(f => EsPaginaPropia(web, f)).ToArray();
         var publicPages = pages.Where(f => !File.ReadAllText(f).Contains("noindex", StringComparison.OrdinalIgnoreCase)).ToArray();
         var api = Directory.Exists(Path.Combine(repo, "src", "Api"))
             ? string.Join("\n", Directory.GetFiles(Path.Combine(repo, "src", "Api"), "*.cs", SearchOption.AllDirectories)

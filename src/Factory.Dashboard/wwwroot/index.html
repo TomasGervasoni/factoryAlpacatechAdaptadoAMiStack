@@ -2516,6 +2516,7 @@
     const CAMPOS_ETIQUETA = { codigo: "Código", nombre: "Nombre", descripcion: "Descripción", precio: "Precio", stock: "Stock", foto: "Foto" };
 
     function resetMapeo() {
+      pedidoColumnas++; // invalida una lectura en curso
       mapeoAceptado = null;
       document.getElementById("mapeoBox").hidden = true;
       document.getElementById("mapeoTabla").innerHTML = "";
@@ -2524,8 +2525,10 @@
 
     function esc(t) { return String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
+    let pedidoColumnas = 0; // descarta respuestas viejas si cambió la carpeta mientras cargaba
     async function verColumnas() {
       resetMapeo();
+      const miPedido = ++pedidoColumnas;
       const err = document.getElementById("mapeoError");
       err.hidden = true;
       const carpeta = document.getElementById("inputDatos").value.trim();
@@ -2533,12 +2536,14 @@
       if (!carpeta) { err.textContent = "Escribí primero la carpeta con la planilla."; err.hidden = false; return; }
       try {
         const r = await apiPost("/api/datos/columnas", { carpeta });
+        if (miPedido !== pedidoColumnas || carpeta !== document.getElementById("inputDatos").value.trim()) return;
         document.getElementById("mapeoArchivo").textContent = "Planilla: " + r.archivo + ". Elegí qué es cada columna (mínimo: código, nombre y precio).";
         const opciones = sel => '<option value="">No usar</option>' + r.campos.map(c => `<option value="${c}"${c === sel ? " selected" : ""}>${CAMPOS_ETIQUETA[c] || c}</option>`).join("");
         document.getElementById("mapeoTabla").innerHTML =
           "<thead><tr><th>Columna del cliente</th><th>Es…</th><th>Ejemplos</th></tr></thead><tbody>" +
           r.columnas.map(c => `<tr><td>${esc(c.nombre)}</td><td><select data-col="${esc(c.nombre)}">${opciones(c.sugerido)}</select></td><td>${c.ejemplos.map(esc).join(" · ")}</td></tr>`).join("") + "</tbody>";
       } catch (e) {
+        if (miPedido !== pedidoColumnas) return;
         err.textContent = e.message || "No pude leer la planilla."; err.hidden = false;
       }
     }
@@ -2567,7 +2572,7 @@
     function leerArchivo(id) {
       const f = document.getElementById(id).files[0];
       if (!f) return Promise.resolve([null, null]);
-      return new Promise(res => { const r = new FileReader(); r.onload = () => res([r.result, f.name]); r.readAsDataURL(f); });
+      return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res([r.result, f.name]); r.onerror = () => rej(new Error("No se pudo leer el archivo " + f.name)); r.readAsDataURL(f); });
     }
     async function archivosMarca() {
       const [faviconBase64, faviconNombre] = await leerArchivo("inputFavicon");

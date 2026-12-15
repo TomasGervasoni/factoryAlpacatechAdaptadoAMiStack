@@ -72,4 +72,14 @@ public sealed class WebChecklistTests
         if (!WebChecklist.Applies(path)) return;
         Assert.All(WebChecklist.Check(path), i => Assert.True(i.Passed, i.Name + ": " + i.Detail));
     }
+
+    [Fact]
+    public void RepoInsideFolderNamedPublic_StillFindsItsPages()
+    {
+        var raiz = Path.Combine(Path.GetTempPath(), "public_html-" + Guid.NewGuid().ToString("N"));
+        var r = Path.Combine(raiz, "repo");
+        Directory.CreateDirectory(Path.Combine(r, "src", "Web", "tienda"));
+        File.WriteAllText(Path.Combine(r, "src", "Web", "tienda", "index.html"), "<meta name=\"viewport\" content=\"width=device-width\">");
+        Assert.True(WebChecklist.Check(r).Single(i => i.Name.Contains("iewport", StringComparison.OrdinalIgnoreCase)).Passed);
+    }
 }

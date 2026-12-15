@@ -17,6 +17,20 @@ public static class PlanillaLector
                 .OrderBy(f => f, StringComparer.OrdinalIgnoreCase).FirstOrDefault()
             : null;
 
+    // Cuenta separadores fuera de comillas: un ';' dentro de un campo entrecomillado no cambia el separador.
+    private static char Separador(string cabecera)
+    {
+        int comas = 0, puntoYComa = 0; var entre = false;
+        foreach (var c in cabecera)
+        {
+            if (c == '"') entre = !entre;
+            else if (!entre && c == ',') comas++;
+            else if (!entre && c == ';') puntoYComa++;
+        }
+
+        return puntoYComa > comas ? ';' : ',';
+    }
+
     public static Vista? Leer(string carpeta, int filasEjemplo = 3)
     {
         var archivo = Buscar(carpeta);
@@ -24,7 +38,7 @@ public static class PlanillaLector
 
         // Los CSV de Excel en español usan ';' como separador.
         var config = archivo.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)
-            ? new MiniExcelLibs.Csv.CsvConfiguration { Seperator = (File.ReadLines(archivo).FirstOrDefault() ?? "").Contains(';') ? ';' : ',' }
+            ? new MiniExcelLibs.Csv.CsvConfiguration { Seperator = Separador(File.ReadLines(archivo).FirstOrDefault() ?? "") == ';' ? ';' : ',' }
             : null;
         var filas = MiniExcel.Query(archivo, useHeaderRow: true, configuration: config).Cast<IDictionary<string, object>>().Take(filasEjemplo).ToList();
         string[] nombres;

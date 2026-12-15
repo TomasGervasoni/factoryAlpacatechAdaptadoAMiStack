@@ -37,7 +37,7 @@ public static class EnlatadoBase
         string[] hallazgos = [];
         foreach (var c in combos.Where(c => c.PalabrasClave.Length > 0))
         {
-            var hits = c.PalabrasClave.Where(k => texto.Contains(k.ToLowerInvariant())).ToArray();
+            var hits = c.PalabrasClave.Where(k => System.Text.RegularExpressions.Regex.IsMatch(texto, $@"\b{System.Text.RegularExpressions.Regex.Escape(k.ToLowerInvariant())}")).ToArray();
             if (hits.Length > hallazgos.Length)
             {
                 mejor = c;
@@ -94,7 +94,7 @@ public static class EnlatadoBase
 
     public static void AplicarModulos(string appsettingsPath, string[] desactivados)
     {
-        var root = File.Exists(appsettingsPath) ? JsonNode.Parse(File.ReadAllText(appsettingsPath)) as JsonObject ?? new JsonObject() : new JsonObject();
+        var root = File.Exists(appsettingsPath) ? JsonNode.Parse(File.ReadAllText(appsettingsPath), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject ?? new JsonObject() : new JsonObject();
         root["Modulos"] = new JsonObject { ["Desactivados"] = new JsonArray(desactivados.Select(m => (JsonNode?)JsonValue.Create(m)).ToArray()) };
         Directory.CreateDirectory(Path.GetDirectoryName(appsettingsPath)!);
         File.WriteAllText(appsettingsPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
