@@ -162,7 +162,44 @@ public static class EnlatadoBase
         if (!string.IsNullOrWhiteSpace(marca.DatosPath) && Directory.Exists(marca.DatosPath))
         {
             CopiarCarpeta(marca.DatosPath, Path.Combine(destino, "datos-cliente"));
+            EscribirMapeoSugerido(Path.Combine(destino, "datos-cliente"));
         }
+    }
+
+    private static readonly Dictionary<string, string[]> Sinonimos = new()
+    {
+        ["codigo"] = ["codigo", "código", "sku", "cod", "id", "articulo", "artículo", "sku_art", "referencia"],
+        ["nombre"] = ["nombre", "producto", "descripcion corta", "desc_corta", "titulo", "título", "detalle", "denominacion"],
+        ["descripcion"] = ["descripcion", "descripción", "desc", "desc_larga", "observaciones"],
+        ["precio"] = ["precio", "pvp", "precio_venta", "precio lista", "price", "importe"],
+        ["stock"] = ["stock", "existencia", "existencias", "cantidad", "qty", "saldo"],
+        ["foto"] = ["foto", "imagen", "img", "fotografia", "image", "archivo_foto"],
+    };
+
+    /// <summary>Adivina qué columna del export del cliente corresponde a cada campo del enlatado (solo CSV). Siempre hay que revisarlo.</summary>
+    public static Dictionary<string, string> SugerirMapeo(string[] columnas)
+    {
+        var res = new Dictionary<string, string>();
+        foreach (var (campo, sins) in Sinonimos)
+        {
+            var hit = columnas.FirstOrDefault(c => sins.Contains(c.Trim().ToLowerInvariant()))
+                      ?? columnas.FirstOrDefault(c => sins.Any(x => c.Trim().ToLowerInvariant().Contains(x) && x.Length > 3));
+            if (hit is not null) res[campo] = hit.Trim();
+        }
+
+        return res;
+    }
+
+    private static void EscribirMapeoSugerido(string carpetaDatos)
+    {
+        var destino = Path.Combine(carpetaDatos, "mapeo.json");
+        var csv = Directory.GetFiles(carpetaDatos, "*.csv", SearchOption.TopDirectoryOnly).FirstOrDefault();
+        if (File.Exists(destino) || csv is null) return;
+        var cabecera = File.ReadLines(csv).FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(cabecera)) return;
+        var sep = cabecera.Contains(';') ? ';' : ',';
+        var mapeo = SugerirMapeo(cabecera.Split(sep));
+        File.WriteAllText(destino, JsonSerializer.Serialize(mapeo, new JsonSerializerOptions { WriteIndented = true }));
     }
 
     private static string SafeExt(string? ext, string porDefecto)

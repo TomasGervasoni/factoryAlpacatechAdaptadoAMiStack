@@ -118,4 +118,27 @@ public sealed class EnlatadoBaseTests
         Assert.True(File.Exists(Path.Combine(root, "datos-cliente", "fotos", "a.jpg")));
         Assert.True(File.Exists(Path.Combine(root, "src", "Web", "public", "shared", "assets", "favicon-cliente.png")));
     }
+
+    [Fact]
+    public void SugerirMapeo_GuessesForeignColumnsBySynonym()
+    {
+        var m = EnlatadoBase.SugerirMapeo(["sku_art", "desc_corta", "pvp", "existencia", "imagen"]);
+        Assert.Equal("sku_art", m["codigo"]);
+        Assert.Equal("desc_corta", m["nombre"]);
+        Assert.Equal("pvp", m["precio"]);
+        Assert.Equal("existencia", m["stock"]);
+        Assert.Equal("imagen", m["foto"]);
+    }
+
+    [Fact]
+    public void AplicarMarca_WritesSuggestedMapeoNextToClientCsv()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "mapeo-" + Guid.NewGuid().ToString("N"));
+        var datos = Path.Combine(root, "in");
+        Directory.CreateDirectory(datos);
+        File.WriteAllText(Path.Combine(datos, "export.csv"), "sku_art;desc_corta;pvp;existencia\nA;B;1;2\n");
+        EnlatadoBase.AplicarMarca(root, new EnlatadoBase.MarcaCliente(null, null, null, null, null, null, datos));
+        var json = File.ReadAllText(Path.Combine(root, "datos-cliente", "mapeo.json"));
+        Assert.Contains("\"codigo\": \"sku_art\"", json);
+    }
 }

@@ -18,6 +18,7 @@ public sealed class ManualTestGuideTests
         Assert.Contains("Seguridad:ForzarHttps", g);
         Assert.Contains("https://<dominio-del-cliente>/sitemap.xml", g);
         Assert.Contains("importar-datos", g);
+        Assert.Contains("mapeo.json", g);
     }
 
     [Fact]

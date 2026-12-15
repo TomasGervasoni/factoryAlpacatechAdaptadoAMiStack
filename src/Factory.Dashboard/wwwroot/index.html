@@ -1842,9 +1842,13 @@
             <input class="form-input" id="inputFavicon" type="file" accept=".ico,.png,.svg">
             <label class="form-label" for="inputOg">Imagen al compartir el sitio, 1200×630 (opcional)</label>
             <input class="form-input" id="inputOg" type="file" accept=".png,.jpg,.jpeg,.webp">
+            <label class="form-label" for="inputTituloSeo">Título para Google (opcional, máx. 60)</label>
+            <input class="form-input" id="inputTituloSeo" type="text" maxlength="60" placeholder="Ej. Ferretería López | Herramientas en Córdoba">
+            <label class="form-label" for="inputDescSeo">Descripción para Google (opcional, máx. 155)</label>
+            <input class="form-input" id="inputDescSeo" type="text" maxlength="155" placeholder="Ej. Comprá herramientas online con envío a todo el país.">
             <label class="form-label" for="inputDatos">Carpeta con la planilla de productos y las fotos (opcional)</label>
             <input class="form-input is-mono" id="inputDatos" type="text" placeholder="C:\Users\...\datos-del-cliente">
-            <span class="form-hint">El título y la descripción para Google se sacan del texto de requerimientos. La planilla puede ser Excel o CSV con columnas: codigo, nombre, descripcion, precio, stock, foto.</span>
+            <span class="form-hint">Si dejás vacíos el título y la descripción para Google, se sacan del texto de requerimientos. La planilla puede ser Excel o CSV con columnas: codigo, nombre, descripcion, precio, stock, foto.</span>
           </div>
           <div class="form-field">
             <label class="form-label">Enlatado base</label>
@@ -2507,7 +2511,7 @@
     async function archivosMarca() {
       const [faviconBase64, faviconNombre] = await leerArchivo("inputFavicon");
       const [ogBase64, ogNombre] = await leerArchivo("inputOg");
-      return { faviconBase64, faviconNombre, ogBase64, ogNombre, datosPath: document.getElementById("inputDatos").value.trim() || null };
+      return { faviconBase64, faviconNombre, ogBase64, ogNombre, datosPath: document.getElementById("inputDatos").value.trim() || null, tituloSeo: document.getElementById("inputTituloSeo").value.trim() || null, descripcionSeo: document.getElementById("inputDescSeo").value.trim() || null };
     }
 
     // ===== MODAL =====
@@ -2561,6 +2565,8 @@
       document.getElementById("inputMode").value = "medida";
       ["inputFavicon", "inputOg"].forEach(i => document.getElementById(i).value = "");
       document.getElementById("inputDatos").value = "";
+      document.getElementById("inputTituloSeo").value = "";
+      document.getElementById("inputDescSeo").value = "";
       comboElegidoPorUsuario = false;
       pintarCombos(combosCache, "completo");
       document.getElementById("comboWhy").textContent = "Se copia el enlatado como punto de partida, con solo los módulos elegidos.";

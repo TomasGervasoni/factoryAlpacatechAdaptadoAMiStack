@@ -108,7 +108,8 @@ static IResult CreateTicket(
     var marca = new EnlatadoBase.MarcaCliente(
         Decode(request.FaviconBase64), Path.GetExtension(request.FaviconNombre ?? ""),
         Decode(request.OgBase64), Path.GetExtension(request.OgNombre ?? ""),
-        metaTitulo, metaDesc, string.IsNullOrWhiteSpace(request.DatosPath) ? null : Path.GetFullPath(request.DatosPath));
+        string.IsNullOrWhiteSpace(request.TituloSeo) ? metaTitulo : request.TituloSeo.Trim(),
+        string.IsNullOrWhiteSpace(request.DescripcionSeo) ? metaDesc : request.DescripcionSeo.Trim(), string.IsNullOrWhiteSpace(request.DatosPath) ? null : Path.GetFullPath(request.DatosPath));
 
     var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode, combo, marca);
     _ = Task.Run(() => pipeline.RunAsync(ticket, lifetime.ApplicationStopping));

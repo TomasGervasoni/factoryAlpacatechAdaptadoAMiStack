@@ -65,6 +65,13 @@ public static class ManualTestGuide
         sb.AppendLine("3. Ejecutá `dotnet run --project src/Api importar-datos`. Las fotos se convierten solas a WebP y quedan en `media/productos/<número>/`; el cliente puede reemplazarlas ahí o desde el panel (Productos > Editar > Foto).");
         sb.AppendLine("4. Abrí un producto en la tienda, tocá WhatsApp en \"Compartir\" y confirmá que la vista previa muestra la foto del producto.");
         sb.AppendLine();
+        sb.AppendLine("### Si el cliente ya tiene su propia base de datos o sistema");
+        sb.AppendLine("1. No se conecta su base al sistema: el esquema es otro. Se importa una sola vez.");
+        sb.AppendLine("2. Pedile al cliente (o a su proveedor) un export a CSV con al menos: código, nombre, precio, stock y nombre de archivo de la foto. Ponelo en `datos-cliente`, junto a la carpeta de fotos.");
+        sb.AppendLine("3. Abrí `datos-cliente/mapeo.json` (si no está, copiá este ejemplo): a la izquierda el campo del sistema, a la derecha el nombre de la columna del cliente. Ejemplo: `{\"codigo\":\"sku_art\",\"nombre\":\"desc_corta\",\"precio\":\"pvp\",\"stock\":\"existencia\",\"foto\":\"imagen\"}`.");
+        sb.AppendLine("4. Revisá que cada columna esté bien asignada (factory la adivina por el nombre, pero puede equivocarse) y ejecutá `importar-datos` como se explicó arriba. Probá con pocas filas primero.");
+        sb.AppendLine("5. Si el cliente te pasó un diagrama de clases o la lista de campos de su base, adjuntalo en los requerimientos: sirve para armar este mapeo.");
+        sb.AppendLine();
         sb.AppendLine("### Al final: sitemap y Search Console");
         sb.AppendLine("1. La dirección del sitemap es `https://<dominio-del-cliente>/sitemap.xml`. Abrila en el navegador y confirmá que lista las páginas.");
         sb.AppendLine("2. Entrá a https://search.google.com/search-console, elegí la propiedad del sitio, tocá \"Sitemaps\" en el menú de la izquierda, escribí `sitemap.xml` y tocá \"Enviar\".");
