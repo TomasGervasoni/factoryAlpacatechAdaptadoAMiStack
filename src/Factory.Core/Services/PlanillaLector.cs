@@ -17,6 +17,7 @@ public static class PlanillaLector
         Directory.Exists(carpeta)
             ? Directory.EnumerateFiles(carpeta, "*", SearchOption.TopDirectoryOnly)
                 .Where(f => f.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+                .Where(f => !Path.GetFileName(f).StartsWith("~$")) // archivo temporal de Excel mientras la planilla está abierta
                 .Where(f => Path.GetFileName(f).StartsWith("clientes", StringComparison.OrdinalIgnoreCase) == clientes)
                 .OrderBy(f => f, StringComparer.OrdinalIgnoreCase).FirstOrDefault()
             : null;
