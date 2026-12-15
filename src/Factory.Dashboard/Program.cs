@@ -47,9 +47,14 @@ app.MapPost("/api/datos/columnas", (ColumnasRequest? req) =>
     try
     {
         var vista = PlanillaLector.Leer(req.Carpeta);
-        return vista is null
+        var clientes = PlanillaLector.Leer(req.Carpeta, clientes: true);
+        return vista is null && clientes is null
             ? Results.BadRequest(new { error = "No encontré una planilla .xlsx o .csv en esa carpeta." })
-            : Results.Ok(new { vista.Archivo, campos = EnlatadoBase.CamposDestino, columnas = vista.Columnas });
+            : Results.Ok(new
+            {
+                productos = vista is null ? null : new { vista.Archivo, campos = EnlatadoBase.CamposDestino, columnas = vista.Columnas },
+                clientes = clientes is null ? null : new { clientes.Archivo, campos = EnlatadoBase.CamposClientes, columnas = clientes.Columnas },
+            });
     }
     catch (Exception ex)
     {
@@ -126,6 +131,15 @@ static IResult CreateTicket(
             return Results.BadRequest(new { error = "El mapeo necesita al menos código, nombre y precio." });
     }
 
+    var mapeoClientes = request.MapeoClientes is null ? null : PlanillaLector.InvertirMapeo(request.MapeoClientes, clientes: true);
+    if (!string.IsNullOrWhiteSpace(request.DatosPath) && PlanillaLector.Buscar(request.DatosPath, clientes: true) is not null)
+    {
+        // Igual que productos: la base de clientes no se importa sin un mapeo aceptado con nombre y email.
+        if (mapeoClientes is null) return Results.BadRequest(new { error = "Revisá y aceptá el mapeo de columnas de la planilla de clientes antes de crear el ticket." });
+        if (!mapeoClientes.ContainsKey("nombre") || !mapeoClientes.ContainsKey("email"))
+            return Results.BadRequest(new { error = "El mapeo de clientes necesita al menos nombre y email." });
+    }
+
     if ((!string.IsNullOrWhiteSpace(request.FaviconBase64) && Decode(request.FaviconBase64) is null) ||
         (!string.IsNullOrWhiteSpace(request.OgBase64) && Decode(request.OgBase64) is null))
     {
@@ -137,7 +151,7 @@ static IResult CreateTicket(
         Decode(request.FaviconBase64), Path.GetExtension(request.FaviconNombre ?? ""),
         Decode(request.OgBase64), Path.GetExtension(request.OgNombre ?? ""),
         string.IsNullOrWhiteSpace(request.TituloSeo) ? metaTitulo : request.TituloSeo.Trim(),
-        string.IsNullOrWhiteSpace(request.DescripcionSeo) ? metaDesc : request.DescripcionSeo.Trim(), string.IsNullOrWhiteSpace(request.DatosPath) ? null : Path.GetFullPath(request.DatosPath), mapeoAceptado);
+        string.IsNullOrWhiteSpace(request.DescripcionSeo) ? metaDesc : request.DescripcionSeo.Trim(), string.IsNullOrWhiteSpace(request.DatosPath) ? null : Path.GetFullPath(request.DatosPath), mapeoAceptado, mapeoClientes);
 
     var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode, combo, marca);
     _ = Task.Run(() => pipeline.RunAsync(ticket, lifetime.ApplicationStopping));

@@ -101,7 +101,7 @@ public static class EnlatadoBase
     }
 
     /// <summary>Lo que el cliente aporta al cargar los requerimientos (todo opcional).</summary>
-    public sealed record MarcaCliente(byte[]? Favicon, string? FaviconExt, byte[]? OgImage, string? OgExt, string? Titulo, string? Descripcion, string? DatosPath, Dictionary<string, string>? Mapeo = null);
+    public sealed record MarcaCliente(byte[]? Favicon, string? FaviconExt, byte[]? OgImage, string? OgExt, string? Titulo, string? Descripcion, string? DatosPath, Dictionary<string, string>? Mapeo = null, Dictionary<string, string>? MapeoClientes = null);
 
     /// <summary>Título (máx 60) y descripción (máx 155) para Google, sacados del texto de requerimientos.</summary>
     public static (string Titulo, string Descripcion) MetasDesdeRequerimientos(string titulo, string? requerimientos)
@@ -162,7 +162,8 @@ public static class EnlatadoBase
         if (!string.IsNullOrWhiteSpace(marca.DatosPath) && Directory.Exists(marca.DatosPath))
         {
             CopiarCarpeta(marca.DatosPath, Path.Combine(destino, "datos-cliente"));
-            EscribirMapeo(Path.Combine(destino, "datos-cliente"), marca.Mapeo);
+            EscribirMapeo(Path.Combine(destino, "datos-cliente"), marca.Mapeo, clientes: false);
+            EscribirMapeo(Path.Combine(destino, "datos-cliente"), marca.MapeoClientes, clientes: true);
         }
     }
 
@@ -178,11 +179,24 @@ public static class EnlatadoBase
         ["foto"] = ["foto", "imagen", "img", "fotografia", "image", "archivo_foto"],
     };
 
-    /// <summary>Adivina qué columna del export del cliente corresponde a cada campo del enlatado (solo CSV). Siempre hay que revisarlo.</summary>
-    public static Dictionary<string, string> SugerirMapeo(string[] columnas)
+    /// <summary>Campos de la base de clientes del negocio. Nunca se traen contraseñas: cada cliente activa su cuenta con un enlace.</summary>
+    public static readonly string[] CamposClientes = ["documento", "nombre", "email", "telefono", "direccion", "fecha_nacimiento"];
+
+    private static readonly Dictionary<string, string[]> SinonimosClientes = new()
+    {
+        ["documento"] = ["documento", "dni", "cuit", "cuil", "doc", "nro_doc", "nro documento", "tax id"],
+        ["nombre"] = ["nombre", "cliente", "razon social", "razón social", "nombre y apellido", "apellido y nombre", "name"],
+        ["email"] = ["email", "e-mail", "mail", "correo", "correo electronico", "correo electrónico"],
+        ["telefono"] = ["telefono", "teléfono", "tel", "celular", "movil", "móvil", "whatsapp", "phone"],
+        ["direccion"] = ["direccion", "dirección", "domicilio", "calle", "address"],
+        ["fecha_nacimiento"] = ["fecha_nacimiento", "fecha de nacimiento", "nacimiento", "cumpleaños", "cumpleanos", "birthday"],
+    };
+
+    /// <summary>Adivina qué columna del export del cliente corresponde a cada campo del enlatado. Siempre hay que revisarlo.</summary>
+    public static Dictionary<string, string> SugerirMapeo(string[] columnas, bool clientes = false)
     {
         var res = new Dictionary<string, string>();
-        foreach (var (campo, sins) in Sinonimos)
+        foreach (var (campo, sins) in clientes ? SinonimosClientes : Sinonimos)
         {
             var libres = columnas.Where(c => !res.ContainsValue(c.Trim())).ToArray(); // una columna no puede ser dos campos
             var hit = libres.FirstOrDefault(c => sins.Contains(c.Trim().ToLowerInvariant()))
@@ -194,10 +208,10 @@ public static class EnlatadoBase
     }
 
     /// <summary>Guarda el mapeo que Tomás aceptó en pantalla; sin eso, deja el sugerido (planilla Excel o CSV).</summary>
-    private static void EscribirMapeo(string carpetaDatos, Dictionary<string, string>? aceptado)
+    private static void EscribirMapeo(string carpetaDatos, Dictionary<string, string>? aceptado, bool clientes)
     {
-        var destino = Path.Combine(carpetaDatos, "mapeo.json");
-        var mapeo = aceptado ?? (File.Exists(destino) ? null : PlanillaLector.Leer(carpetaDatos, 0) is { } v
+        var destino = Path.Combine(carpetaDatos, clientes ? "mapeo-clientes.json" : "mapeo.json");
+        var mapeo = aceptado ?? (File.Exists(destino) ? null : PlanillaLector.Leer(carpetaDatos, 0, clientes) is { } v
             ? v.Columnas.Where(c => c.Sugerido is not null).ToDictionary(c => c.Sugerido!, c => c.Nombre) : null);
         if (mapeo is null) return;
         File.WriteAllText(destino, JsonSerializer.Serialize(mapeo, new JsonSerializerOptions { WriteIndented = true }));
