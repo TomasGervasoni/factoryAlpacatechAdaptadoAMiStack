@@ -1,6 +1,5 @@
 namespace Factory.Integration.Tests;
 
-using Factory.Agents;
 using Factory.Core.Abstractions;
 using Factory.Core.Models;
 using Factory.Core.Services;
@@ -103,7 +102,7 @@ public class PipelineIntegrationTests
         // Act - Execute full pipeline: Spec -> Plan -> Build -> Review -> Verify -> Ship -> Learn
 
         // Phase 1: Spec
-        var specAgent = new OfflineAgent();
+        var specAgent = new Factory.Core.Services.OfflineAgent();
         var prompts = _services.GetRequiredService<PromptLibrary>();
         var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         var specResult = await specRunner.ExecuteAsync(run, CancellationToken.None);
@@ -111,14 +110,14 @@ public class PipelineIntegrationTests
         run = await stateStore.GetRunAsync(runId, CancellationToken.None) ?? run;
 
         // Phase 2: Plan
-        var planAgent = new OfflineAgent();
+        var planAgent = new Factory.Core.Services.OfflineAgent();
         var planRunner = new PlanPhaseRunner(planAgent, artifactStore, loggerFactory.CreateLogger<PlanPhaseRunner>());
         var planResult = await planRunner.ExecuteAsync(run, CancellationToken.None);
         await stateStore.SavePhaseResultAsync(runId, RunPhase.Plan, planResult);
         run = await stateStore.GetRunAsync(runId, CancellationToken.None) ?? run;
 
         // Phase 3: Build
-        var buildAgent = new OfflineAgent();
+        var buildAgent = new Factory.Core.Services.OfflineAgent();
         var buildRunner = new BuildPhaseRunner(
             buildAgent,
             artifactStore,
@@ -368,16 +367,16 @@ public class PipelineIntegrationTests
         var runId = run.Id;
 
         // Run through Build phase
-        var specAgent = new OfflineAgent();
+        var specAgent = new Factory.Core.Services.OfflineAgent();
         var prompts = _services.GetRequiredService<PromptLibrary>();
         var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         await stateStore.SavePhaseResultAsync(runId, RunPhase.Spec, await specRunner.ExecuteAsync(run, CancellationToken.None));
 
-        var planAgent = new OfflineAgent();
+        var planAgent = new Factory.Core.Services.OfflineAgent();
         var planRunner = new PlanPhaseRunner(planAgent, artifactStore, loggerFactory.CreateLogger<PlanPhaseRunner>());
         await stateStore.SavePhaseResultAsync(runId, RunPhase.Plan, await planRunner.ExecuteAsync(run, CancellationToken.None));
 
-        var buildAgent = new OfflineAgent();
+        var buildAgent = new Factory.Core.Services.OfflineAgent();
         var buildRunner = new BuildPhaseRunner(
             buildAgent,
             artifactStore,
@@ -486,16 +485,16 @@ public class PipelineIntegrationTests
         var runId = run.Id;
 
         // Run full pipeline quickly
-        var specAgent = new OfflineAgent();
+        var specAgent = new Factory.Core.Services.OfflineAgent();
         var prompts = _services.GetRequiredService<PromptLibrary>();
         var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         await stateStore.SavePhaseResultAsync(runId, RunPhase.Spec, await specRunner.ExecuteAsync(run, CancellationToken.None));
 
-        var planAgent = new OfflineAgent();
+        var planAgent = new Factory.Core.Services.OfflineAgent();
         var planRunner = new PlanPhaseRunner(planAgent, artifactStore, loggerFactory.CreateLogger<PlanPhaseRunner>());
         await stateStore.SavePhaseResultAsync(runId, RunPhase.Plan, await planRunner.ExecuteAsync(run, CancellationToken.None));
 
-        var buildAgent = new OfflineAgent();
+        var buildAgent = new Factory.Core.Services.OfflineAgent();
         var buildRunner = new BuildPhaseRunner(
             buildAgent,
             artifactStore,

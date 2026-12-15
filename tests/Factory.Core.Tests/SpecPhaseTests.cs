@@ -48,7 +48,7 @@ public class SpecPhaseTests
         var loggerFactory = _services.GetRequiredService<ILoggerFactory>();
 
         var run = await stateStore.CreateRunAsync(featureId);
-        var offlineAgent = new OfflineAgent();
+        var offlineAgent = new Factory.Core.Services.OfflineAgent();
         var prompts = _services.GetRequiredService<PromptLibrary>();
         var runner = new SpecPhaseRunner(offlineAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
 
@@ -103,7 +103,7 @@ public class SpecPhaseTests
         var loggerFactory = _services.GetRequiredService<ILoggerFactory>();
 
         var run = await stateStore.CreateRunAsync(featureId);
-        var offlineAgent = new OfflineAgent();
+        var offlineAgent = new Factory.Core.Services.OfflineAgent();
         var prompts = _services.GetRequiredService<PromptLibrary>();
         var runner = new SpecPhaseRunner(offlineAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
 

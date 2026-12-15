@@ -2,8 +2,8 @@ namespace Factory.Review.Tests;
 
 using Factory.Agents;
 using Factory.Core.Abstractions;
+using Factory.Core.Models;
 using Factory.Core.Services;
-using Factory.Review.Audit;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Text.Json;
@@ -59,12 +59,12 @@ public sealed class AuditPanelTests
             ("skills/impeccable/auditor.md", AuditorPrompt),
             ("skills/taste-skill/auditor.md", AuditorPrompt),
             ("design/juez.md", JudgePrompt));
-        var panel = new AuditPanel(modelRouter, prompts, maxParallel: 3, offline: false);
+        var panel = new Factory.Core.Services.AuditPanel(modelRouter, prompts, maxParallel: 3, offline: false);
 
         var auditors = new[]
         {
-            new AuditorSpec("auditor1", "skills/impeccable/auditor.md"),
-            new AuditorSpec("auditor2", "skills/taste-skill/auditor.md"),
+            new Factory.Core.Models.AuditorSpec("auditor1", "skills/impeccable/auditor.md"),
+            new Factory.Core.Models.AuditorSpec("auditor2", "skills/taste-skill/auditor.md"),
         };
 
         // Act
@@ -119,9 +119,9 @@ public sealed class AuditPanelTests
         var auditorPrompts = Enumerable.Range(0, 6).Select(i => ($"skills/test{i}/auditor.md", AuditorPrompt)).ToArray();
         var allPrompts = auditorPrompts.Concat(new[] { ("design/juez.md", JudgePrompt) }).ToArray();
         var prompts = CreatePromptLibraryWithAuditors(allPrompts);
-        var panel = new AuditPanel(modelRouter, prompts, maxParallel: 3, offline: false);
+        var panel = new Factory.Core.Services.AuditPanel(modelRouter, prompts, maxParallel: 3, offline: false);
 
-        var auditors = Enumerable.Range(0, 6).Select(i => new AuditorSpec($"auditor{i}", $"skills/test{i}/auditor.md")).ToArray();
+        var auditors = Enumerable.Range(0, 6).Select(i => new Factory.Core.Models.AuditorSpec($"auditor{i}", $"skills/test{i}/auditor.md")).ToArray();
 
         // Act
         var task = panel.RunAsync(auditors, "test material", CancellationToken.None);
@@ -163,14 +163,14 @@ public sealed class AuditPanelTests
         var prompts = CreatePromptLibraryWithAuditors(
             ("skills/test/auditor.md", AuditorPrompt),
             ("design/juez.md", JudgePrompt));
-        var panel = new AuditPanel(
+        var panel = new Factory.Core.Services.AuditPanel(
             modelRouter,
             prompts,
             maxParallel: 3,
             retryDelay: a => { delays.Add(TimeSpan.FromMilliseconds(10 * a)); return TimeSpan.FromMilliseconds(10 * a); },
             offline: false);
 
-        var auditors = new[] { new AuditorSpec("auditor1", "skills/test/auditor.md") };
+        var auditors = new[] { new Factory.Core.Models.AuditorSpec("auditor1", "skills/test/auditor.md") };
 
         // Act
         var report = await panel.RunAsync(auditors, "test material", CancellationToken.None);
@@ -207,12 +207,12 @@ public sealed class AuditPanelTests
             ("skills/good/auditor.md", AuditorPrompt),
             ("skills/bad/auditor.md", AuditorPrompt),
             ("design/juez.md", JudgePrompt));
-        var panel = new AuditPanel(modelRouter, prompts, maxParallel: 3, offline: false);
+        var panel = new Factory.Core.Services.AuditPanel(modelRouter, prompts, maxParallel: 3, offline: false);
 
         var auditors = new[]
         {
-            new AuditorSpec("good-auditor", "skills/good/auditor.md"),
-            new AuditorSpec("bad-auditor", "skills/bad/auditor.md"),
+            new Factory.Core.Models.AuditorSpec("good-auditor", "skills/good/auditor.md"),
+            new Factory.Core.Models.AuditorSpec("bad-auditor", "skills/bad/auditor.md"),
         };
 
         // Act
@@ -242,12 +242,12 @@ public sealed class AuditPanelTests
         var prompts = CreatePromptLibraryWithAuditors(
             ("skills/a1/auditor.md", AuditorPrompt),
             ("design/juez.md", JudgePrompt));
-        var panel = new AuditPanel(modelRouter, prompts, maxParallel: 3, offline: false);
+        var panel = new Factory.Core.Services.AuditPanel(modelRouter, prompts, maxParallel: 3, offline: false);
 
         // Single auditor that returns duplicate findings
         var auditors = new[]
         {
-            new AuditorSpec("auditor1", "skills/a1/auditor.md"),
+            new Factory.Core.Models.AuditorSpec("auditor1", "skills/a1/auditor.md"),
         };
 
         // Act
@@ -277,9 +277,9 @@ public sealed class AuditPanelTests
         var prompts = CreatePromptLibraryWithAuditors(
             ("skills/test/auditor.md", AuditorPrompt),
             ("design/juez.md", JudgePrompt));
-        var panel = new AuditPanel(modelRouter, prompts, maxParallel: 3, offline: false);
+        var panel = new Factory.Core.Services.AuditPanel(modelRouter, prompts, maxParallel: 3, offline: false);
 
-        var auditors = new[] { new AuditorSpec("auditor1", "skills/test/auditor.md") };
+        var auditors = new[] { new Factory.Core.Models.AuditorSpec("auditor1", "skills/test/auditor.md") };
 
         // Act
         var report = await panel.RunAsync(auditors, "test material", CancellationToken.None);
@@ -297,7 +297,7 @@ public sealed class AuditPanelTests
         // Arrange
         var modelRouter = new FakeModelRouter(async _ => throw new InvalidOperationException("Should not be called"));
         var prompts = CreatePromptLibraryWithAuditors();
-        var panel = new AuditPanel(modelRouter, prompts, offline: false);
+        var panel = new Factory.Core.Services.AuditPanel(modelRouter, prompts, offline: false);
 
         // Act
         var report = await panel.RunAsync([], "test material", CancellationToken.None);
@@ -325,9 +325,9 @@ public sealed class AuditPanelTests
         var prompts = CreatePromptLibraryWithAuditors(
             ("skills/test/auditor.md", AuditorPrompt),
             ("design/juez.md", JudgePrompt));
-        var panel = new AuditPanel(modelRouter, prompts, offline: false);
+        var panel = new Factory.Core.Services.AuditPanel(modelRouter, prompts, offline: false);
 
-        var auditors = new[] { new AuditorSpec("auditor1", "skills/test/auditor.md") };
+        var auditors = new[] { new Factory.Core.Models.AuditorSpec("auditor1", "skills/test/auditor.md") };
 
         // Act
         var report = await panel.RunAsync(auditors, "test material", CancellationToken.None);
@@ -343,9 +343,9 @@ public sealed class AuditPanelTests
         // Arrange
         var modelRouter = new FakeModelRouter(async _ => "[{\"gravedad\":\"grave\",\"regla\":\"Rule\",\"evidencia\":\"E\",\"arreglo\":\"F\"}]");
         var prompts = CreatePromptLibraryWithAuditors(); // No auditor prompts
-        var panel = new AuditPanel(modelRouter, prompts, offline: false);
+        var panel = new Factory.Core.Services.AuditPanel(modelRouter, prompts, offline: false);
 
-        var auditors = new[] { new AuditorSpec("auditor1", "nonexistent/auditor.md") };
+        var auditors = new[] { new Factory.Core.Models.AuditorSpec("auditor1", "nonexistent/auditor.md") };
 
         // Act
         var report = await panel.RunAsync(auditors, "test material", CancellationToken.None);

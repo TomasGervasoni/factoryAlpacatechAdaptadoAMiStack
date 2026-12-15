@@ -15,7 +15,6 @@
     <ProjectReference Include="..\Factory.Core\Factory.Core.csproj" />
     <ProjectReference Include="..\Factory.Orchestration\Factory.Orchestration.csproj" />
     <ProjectReference Include="..\Factory.Agents\Factory.Agents.csproj" />
-    <ProjectReference Include="..\Factory.Review\Factory.Review.csproj" />
     <ProjectReference Include="..\Factory.Verify\Factory.Verify.csproj" />
     <ProjectReference Include="..\Factory.Ship\Factory.Ship.csproj" />
     <ProjectReference Include="..\Factory.Learn\Factory.Learn.csproj" />

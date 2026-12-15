@@ -56,20 +56,20 @@ public class ShipLearnOfflineTests
         var run = await stateStore.CreateRunAsync(featureId);
         
         // Run spec phase
-        var specAgent = new OfflineAgent();
+        var specAgent = new Factory.Core.Services.OfflineAgent();
         var prompts = _services.GetRequiredService<PromptLibrary>();
         var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         var specResult = await specRunner.ExecuteAsync(run, CancellationToken.None);
         await stateStore.SavePhaseResultAsync(run.Id, RunPhase.Spec, specResult);
 
         // Run plan phase
-        var planAgent = new OfflineAgent();
+        var planAgent = new Factory.Core.Services.OfflineAgent();
         var planRunner = new PlanPhaseRunner(planAgent, artifactStore, loggerFactory.CreateLogger<PlanPhaseRunner>());
         var planResult = await planRunner.ExecuteAsync(run, CancellationToken.None);
         await stateStore.SavePhaseResultAsync(run.Id, RunPhase.Plan, planResult);
 
         // Run build phase (need a fake diff for review)
-        var buildAgent = new OfflineAgent();
+        var buildAgent = new Factory.Core.Services.OfflineAgent();
         var buildRunner = new BuildPhaseRunner(buildAgent, artifactStore, _services.GetRequiredService<IPolicyEngine>(), loggerFactory.CreateLogger<BuildPhaseRunner>(), 2);
         var buildResult = await buildRunner.ExecuteAsync(run, CancellationToken.None);
         
@@ -177,16 +177,16 @@ public class ShipLearnOfflineTests
         var run = await stateStore.CreateRunAsync(featureId);
         
         // Run through all phases quickly (spec, plan, build, review, verify, ship)
-        var specAgent = new OfflineAgent();
+        var specAgent = new Factory.Core.Services.OfflineAgent();
         var prompts = _services.GetRequiredService<PromptLibrary>();
         var specRunner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         await stateStore.SavePhaseResultAsync(run.Id, RunPhase.Spec, await specRunner.ExecuteAsync(run, CancellationToken.None));
 
-        var planAgent = new OfflineAgent();
+        var planAgent = new Factory.Core.Services.OfflineAgent();
         var planRunner = new PlanPhaseRunner(planAgent, artifactStore, loggerFactory.CreateLogger<PlanPhaseRunner>());
         await stateStore.SavePhaseResultAsync(run.Id, RunPhase.Plan, await planRunner.ExecuteAsync(run, CancellationToken.None));
 
-        var buildAgent = new OfflineAgent();
+        var buildAgent = new Factory.Core.Services.OfflineAgent();
         var buildRunner = new BuildPhaseRunner(buildAgent, artifactStore, _services.GetRequiredService<IPolicyEngine>(), loggerFactory.CreateLogger<BuildPhaseRunner>(), 2);
         var buildResult = await buildRunner.ExecuteAsync(run, CancellationToken.None);
         var fakeDiff = @"--- a/src/Test/Example.cs

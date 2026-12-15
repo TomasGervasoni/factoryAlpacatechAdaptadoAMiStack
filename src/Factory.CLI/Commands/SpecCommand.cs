@@ -73,7 +73,7 @@ public sealed class SpecCommand : BaseCommand<SpecSettings>
             AnsiConsole.MarkupLine($"[green]✓[/] Created run: {run.Id}");
 
             // Create spec agent
-            var specAgent = AgentFactory.CreateSpecAgent(modelRouter, settings.Offline);
+            var specAgent = Factory.Agents.AgentFactory.CreateSpecAgent(modelRouter, settings.Offline);
 
             // Create and run spec phase with PromptLibrary from DI
             var prompts = scope.ServiceProvider.GetRequiredService<PromptLibrary>();

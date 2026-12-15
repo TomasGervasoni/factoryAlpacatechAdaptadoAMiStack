@@ -208,21 +208,21 @@ public sealed class DemoCommand : BaseCommand<DemoSettings>
 
     private PhaseResult RunSpecPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, ILoggerFactory loggerFactory, bool offline, PromptLibrary prompts)
     {
-        var specAgent = AgentFactory.CreateSpecAgent(modelRouter, offline);
+        var specAgent = Factory.Agents.AgentFactory.CreateSpecAgent(modelRouter, offline);
         var runner = new SpecPhaseRunner(specAgent, artifactStore, loggerFactory.CreateLogger<SpecPhaseRunner>(), prompts);
         return runner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
     }
 
     private PhaseResult RunPlanPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, ILoggerFactory loggerFactory, bool offline)
     {
-        var planAgent = AgentFactory.CreatePlanAgent(modelRouter, offline);
+        var planAgent = Factory.Agents.AgentFactory.CreatePlanAgent(modelRouter, offline);
         var runner = new PlanPhaseRunner(planAgent, artifactStore, loggerFactory.CreateLogger<PlanPhaseRunner>());
         return runner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
     }
 
     private PhaseResult RunBuildPhase(Run run, IArtifactStore artifactStore, IModelRouter? modelRouter, IPolicyEngine policyEngine, ILoggerFactory loggerFactory, bool offline)
     {
-        var buildAgent = AgentFactory.CreateBuildAgent(modelRouter, offline);
+        var buildAgent = Factory.Agents.AgentFactory.CreateBuildAgent(modelRouter, offline);
         var runner = new BuildPhaseRunner(buildAgent, artifactStore, policyEngine, loggerFactory.CreateLogger<BuildPhaseRunner>(), 2);
         return runner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
     }

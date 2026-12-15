@@ -10,7 +10,8 @@ public enum RunPhase
     Ship,
     Learn,
     Completed,
-    Failed
+    Failed,
+    Design
 }
 
 public enum RunStatus
