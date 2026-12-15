@@ -1838,6 +1838,11 @@
             <span class="form-hint">Pegá acá tu pedido completo. Se usa en Spec y Diseño.</span>
           </div>
           <div class="form-field">
+            <label class="form-label">Enlatado base</label>
+            <div id="comboList" role="radiogroup" aria-label="Enlatado base"></div>
+            <span class="form-hint" id="comboWhy">Se copia el enlatado como punto de partida, con solo los módulos elegidos.</span>
+          </div>
+          <div class="form-field">
             <label class="form-label">Modo</label>
             <div class="mode-selector" role="group" aria-label="Modo del ticket">
               <button type="button" class="mode-btn is-active" data-mode="medida" aria-pressed="true">
@@ -2455,6 +2460,36 @@
       renderMainPanel();
     }
 
+
+    // ===== COMBOS DE ENLATADO =====
+    let comboElegidoPorUsuario = false;
+    function pintarCombos(combos, seleccionado) {
+      const box = document.getElementById("comboList");
+      const opciones = [...combos, { id: "", nombre: "Sin enlatado (empezar de cero)", descripcion: "No se copia ninguna base." }];
+      box.innerHTML = opciones.map(c => `
+        <label class="checkbox-row"><input type="radio" name="combo" value="${c.id}" ${c.id === seleccionado ? "checked" : ""}>
+        <span><strong>${c.nombre}</strong><br><span class="form-hint">${c.descripcion}</span></span></label>`).join("");
+      box.querySelectorAll("input").forEach(r => r.addEventListener("change", () => {
+        comboElegidoPorUsuario = true;
+        document.getElementById("comboWhy").textContent = "Elegido por vos.";
+      }));
+    }
+    let combosCache = [];
+    async function cargarCombos() {
+      try { combosCache = await apiGet("/api/enlatado/combos"); } catch { combosCache = []; }
+      pintarCombos(combosCache, "completo");
+    }
+    async function sugerirCombo() {
+      if (comboElegidoPorUsuario) return;
+      const texto = document.getElementById("inputDescription").value;
+      try {
+        const s = await apiPost("/api/enlatado/sugerir", { texto });
+        pintarCombos(combosCache, s.id);
+        document.getElementById("comboWhy").textContent = "Sugerido: " + s.porque + " Podés elegir otro.";
+      } catch { /* queda el completo */ }
+    }
+    document.getElementById("inputDescription").addEventListener("blur", sugerirCombo);
+    cargarCombos();
     // ===== MODAL =====
     const modal = document.getElementById("newTicketModal");
     document.getElementById("openModalBtn").addEventListener("click", () => {
@@ -2504,6 +2539,9 @@
         medidaBtn.setAttribute("aria-pressed", "true");
       }
       document.getElementById("inputMode").value = "medida";
+      comboElegidoPorUsuario = false;
+      pintarCombos(combosCache, "completo");
+      document.getElementById("comboWhy").textContent = "Se copia el enlatado como punto de partida, con solo los módulos elegidos.";
     }
 
     document.getElementById("cancelModalBtn").addEventListener("click", () => {
@@ -2536,7 +2574,7 @@
       if (!code || !title) return;
 
       try {
-        const res = await apiPost("/api/tickets", { ticket: code, title, description, mode, offline, repo, allowWrites });
+        const res = await apiPost("/api/tickets", { ticket: code, title, description, mode, offline, repo, allowWrites, combo: (document.querySelector('input[name="combo"]:checked') || {}).value || null });
         if (repo) localStorage.setItem("factory.lastRepo", repo);
         modal.hidden = true;
         resetModal();

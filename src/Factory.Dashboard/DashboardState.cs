@@ -4,11 +4,16 @@ using System.Collections.Concurrent;
 
 internal sealed class DashboardPaths
 {
+    public string CombosManifest { get; }
+
+    public string DefaultEnlatadoPath => Path.GetFullPath(Path.Combine(RepositoryRoot, "..", "..", "EnlatadoLimpio"));
+
     private DashboardPaths(string repositoryRoot)
     {
         RepositoryRoot = repositoryRoot;
         DataDirectory = Path.Combine(repositoryRoot, "data");
         RunsDirectory = Path.Combine(DataDirectory, "runs");
+        CombosManifest = Path.Combine(repositoryRoot, "templates", "enlatado-combos.json");
         DatabasePath = Path.Combine(DataDirectory, "factory.db");
         DocsRoot = Path.Combine(repositoryRoot, "docs", "factory");
     }
@@ -88,7 +93,7 @@ internal sealed class TicketStore
         _paths = paths;
     }
 
-    public TicketJob Create(string ticket, string title, bool offline, string repo, bool allowWrites, string? description = null, string? mode = null)
+    public TicketJob Create(string ticket, string title, bool offline, string repo, bool allowWrites, string? description = null, string? mode = null, string? combo = null)
     {
         var baseId = NormalizeId(ticket);
 
@@ -100,7 +105,7 @@ internal sealed class TicketStore
                 continue;
             }
 
-            var job = new TicketJob(id, ticket, title, offline, repo, allowWrites, description, mode);
+            var job = new TicketJob(id, ticket, title, offline, repo, allowWrites, description, mode, combo);
             if (_tickets.TryAdd(id, job))
             {
                 return job;
@@ -140,7 +145,7 @@ internal sealed class TicketJob
     private string _currentPart = "En cola";
     private TaskCompletionSource<DesignDecision>? _designWaiter;
 
-    public TicketJob(string id, string ticket, string title, bool offline, string repo, bool allowWrites, string? description = null, string? mode = null)
+    public TicketJob(string id, string ticket, string title, bool offline, string repo, bool allowWrites, string? description = null, string? mode = null, string? combo = null)
     {
         Id = id;
         Ticket = ticket;
@@ -150,6 +155,7 @@ internal sealed class TicketJob
         AllowWrites = allowWrites;
         StartedAt = DateTime.UtcNow;
         Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        Combo = string.IsNullOrWhiteSpace(combo) ? null : combo.Trim();
         Mode = string.IsNullOrWhiteSpace(mode) ? "medida" : mode.Trim().ToLowerInvariant();
     }
 
@@ -162,6 +168,7 @@ internal sealed class TicketJob
     public DateTime StartedAt { get; }
     public string? Description { get; }
     public string Mode { get; }
+    public string? Combo { get; }
 
     public string? RunId
     {
@@ -342,7 +349,7 @@ internal sealed class TicketJob
     }
 }
 
-internal sealed record CreateTicketRequest(string? Ticket, string? Title, bool Offline, string? Repo, bool AllowWrites = false, string? Description = null, string? Mode = null);
+internal sealed record CreateTicketRequest(string? Ticket, string? Title, bool Offline, string? Repo, bool AllowWrites = false, string? Description = null, string? Mode = null, string? Combo = null);
 internal sealed record TicketListItem(string Id, string Ticket, string Title, bool Offline, string CurrentPhase, string Status, DateTime StartedAt, string Repo, bool AllowWrites, string? Description, string? Mode);
 internal sealed record TicketDetail(string Id, string Ticket, string Title, bool Offline, DateTime StartedAt, TicketCurrent Current, IReadOnlyList<TicketPhaseDetail> Phases, string Repo, bool AllowWrites, string? Description, string? Mode, DesignInfo? Design);
 internal sealed record TicketCurrent(string Phase, string Part);

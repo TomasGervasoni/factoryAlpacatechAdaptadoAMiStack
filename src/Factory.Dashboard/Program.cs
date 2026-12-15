@@ -36,6 +36,12 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.MapPost("/api/tickets", CreateTicket);
+app.MapGet("/api/enlatado/combos", (DashboardPaths paths) => Results.Ok(EnlatadoBase.Cargar(paths.CombosManifest)));
+app.MapPost("/api/enlatado/sugerir", (SugerirRequest? req, DashboardPaths paths) =>
+{
+    var s = EnlatadoBase.Sugerir(EnlatadoBase.Cargar(paths.CombosManifest), req?.Texto);
+    return Results.Ok(new { id = s.Combo.Id, porque = s.Porque });
+});
 app.MapGet("/api/tickets", (TicketStore tickets) => tickets.List());
 app.MapGet("/api/tickets/{id}", GetTicket);
 app.MapGet("/api/tickets/{id}/files/{**name}", GetFileAsync);
@@ -81,7 +87,13 @@ static IResult CreateTicket(
         return Results.BadRequest(new { error = "Modo inválido" });
     }
 
-    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode);
+    var combo = string.IsNullOrWhiteSpace(request.Combo) ? null : request.Combo.Trim();
+    if (combo is not null && !EnlatadoBase.Cargar(paths.CombosManifest).Any(c => c.Id == combo))
+    {
+        return Results.BadRequest(new { error = "Combo de enlatado inválido" });
+    }
+
+    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode, combo);
     _ = Task.Run(() => pipeline.RunAsync(ticket, lifetime.ApplicationStopping));
 
     return Results.Ok(new { id = ticket.Id });
@@ -270,3 +282,5 @@ internal static class DashboardServiceRegistrar
         services.AddHttpClient<ILinearClient, LinearClient>();
     }
 }
+
+internal sealed record SugerirRequest(string? Texto);
