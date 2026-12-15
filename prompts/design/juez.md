@@ -31,13 +31,11 @@ Más la lista de `auditores_caidos` (los que fallaron/timeout/429 tras retries).
 - `leves`: count de hallazgos únicos con gravedad "leve"
 
 ### 4. Veredicto de envío a producción
-- **SHIP** (aprobado): `graves == 0`
+- **SHIP** (aprobado): `graves == 0`, `caidos` vacío y sin hallazgos de claridad (ver abajo)
 - **DO-NOT-SHIP** (bloqueado): `graves > 0`
-- Los hallazgos `media` y `leve` no bloquean, pero se reportan para próxima iteración.
-- **Auditoría incompleta** (`caidos` no vacío): `graves == 0` solo no alcanza. Decidí según qué tan necesaria es la auditoría que faltó:
-  - Crítica (pagos, seguridad, datos de usuarios): `DO-NOT-SHIP`, aunque no haya graves.
-  - No crítica (diseño, estilo, accesibilidad menor, docs): `SHIP`, pero el `resumen` debe nombrar la auditoría que faltó (ej. "SHIP (sin auditoría de estilo): ...").
-  - Si dudás de si es crítica, tratala como crítica.
+- Salvo los de claridad, los hallazgos `media` y `leve` no bloquean, pero se reportan para próxima iteración.
+- **Auditoría incompleta** (`caidos` no vacío): `DO-NOT-SHIP` siempre, sea crítica o no (pagos, seguridad, diseño, estilo, textos, documentación). Se revisa todo antes de entregar. El `resumen` nombra qué auditoría faltó.
+- **Claridad para el cliente**: el software tiene que ser intuitivo y fácil de explicar. Un hallazgo `media` o `grave` de diseño, textos o documentación que lo haga confuso (flujo poco claro, texto ambiguo, instrucción que no se entiende) también bloquea: `DO-NOT-SHIP`.
 
 ## Salida obligatoria
 Devuelve **solo** un objeto JSON con esta forma exacta:
@@ -70,7 +68,8 @@ Devuelve **solo** un objeto JSON con esta forma exacta:
 - `caidos` = lista tal cual recibiste (nombres de auditores que fallaron).
 - `resumen` en **español rioplatense**, una o dos frases, tono directo.
 - Si `veredicto` = "DO-NOT-SHIP", el resumen debe empezar con "NO SHIP: ".
-- Si `caidos` incluye un auditor crítico (pagos, seguridad, datos de usuarios), `veredicto` = "DO-NOT-SHIP" y el resumen empieza con "NO SHIP: Falta auditoría crítica (<nombre>). ". Si solo cayeron auditores no críticos y no hay graves, `veredicto` = "SHIP" y el resumen nombra los que faltaron.
+- Si `caidos` no está vacío, `veredicto` = "DO-NOT-SHIP" y el resumen empieza con "NO SHIP: Falta auditoría (<nombres>). ".
+- Si hay un hallazgo `media` o `grave` de claridad (confuso para el cliente), `veredicto` = "DO-NOT-SHIP" y el resumen lo menciona.
 - Si todos los auditores cayeron (`caidos` tiene todos y `hallazgos` vacío), `veredicto` = "DO-NOT-SHIP" y `resumen` = "NO SHIP: Todos los auditores fallaron. Revisar logs."
 
 ## Ejemplo de resumen
