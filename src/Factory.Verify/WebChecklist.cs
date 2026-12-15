@@ -36,7 +36,7 @@ public static class WebChecklist
         var web = Path.Combine(repo, "src", "Web");
         var pages = Directory.GetFiles(web, "index.html", SearchOption.AllDirectories)
             .Where(f => EsPaginaPropia(web, f)).ToArray();
-        var publicPages = pages.Where(f => !Regex.IsMatch(File.ReadAllText(f), @"<meta[^>]*robots[^>]*noindex|<meta[^>]*noindex[^>]*robots", RegexOptions.IgnoreCase)).ToArray();
+        var publicPages = pages.Where(f => !Regex.IsMatch(File.ReadAllText(f), @"<meta(?=[^>]*name=[""'](robots|googlebot|bingbot)[""'])(?=[^>]*content=[""'][^""']*noindex)[^>]*>", RegexOptions.IgnoreCase)).ToArray();
         var api = Directory.Exists(Path.Combine(repo, "src", "Api"))
             ? string.Join("\n", Directory.GetFiles(Path.Combine(repo, "src", "Api"), "*.cs", SearchOption.AllDirectories)
                 .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
@@ -48,7 +48,7 @@ public static class WebChecklist
 
         var imgs = Directory.GetFiles(web, "*.*", SearchOption.AllDirectories)
             .Where(f => !f.Contains("node_modules") && Regex.IsMatch(f, @"\.(jpe?g|png)$", RegexOptions.IgnoreCase)
-                        && !Path.GetFileName(f).StartsWith("og-image") && !Regex.IsMatch(Path.GetFileNameWithoutExtension(f), @"^(favicon|icon|apple-touch-icon)([-_]\d+(x\d+)?)?$", RegexOptions.IgnoreCase))
+                        && !Path.GetFileName(f).StartsWith("og-image") && !Regex.IsMatch(Path.GetFileNameWithoutExtension(f), @"^(favicon|icon|apple-touch-icon)([-_.][a-z0-9]+)*$", RegexOptions.IgnoreCase))
             .Where(f => new FileInfo(f).Length > 150_000).ToArray();
 
         return

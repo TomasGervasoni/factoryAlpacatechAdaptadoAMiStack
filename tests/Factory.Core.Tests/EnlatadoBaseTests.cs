@@ -133,9 +133,12 @@ public sealed class EnlatadoBaseTests
     [Fact]
     public void SugerirMapeo_MatchesWholeWordsOnly()
     {
-        var m = EnlatadoBase.SugerirMapeo(["codigo", "descuento", "desc larga"]);
+        var m = EnlatadoBase.SugerirMapeo(["codigo", "descuento", "desc larga", "PrecioVenta", "StockActual"]);
         Assert.Equal("desc larga", m["descripcion"]);
+        Assert.Equal("PrecioVenta", m["precio"]);
+        Assert.Equal("StockActual", m["stock"]);
         Assert.DoesNotContain("descuento", m.Values);
+        Assert.Equal("SKU_ART_2", EnlatadoBase.SugerirMapeo(["SKU_ART_2"])["codigo"]);
     }
 
     [Fact]

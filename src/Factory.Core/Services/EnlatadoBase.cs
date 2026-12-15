@@ -188,14 +188,19 @@ public static class EnlatadoBase
         {
             var libres = columnas.Where(c => !res.ContainsValue(c.Trim())).ToArray(); // una columna no puede ser dos campos
             var hit = libres.FirstOrDefault(c => sins.Contains(c.Trim().ToLowerInvariant()))
-                      ?? libres.FirstOrDefault(c => Palabras(c).Any(p => p.Length > 3 && sins.Contains(p))); // palabra entera: "descuento" no es "desc"
+                      ?? libres.FirstOrDefault(c => sins.Any(x => x.Length > 3 && ContienePalabras(Palabras(c), Palabras(x)))); // palabras enteras: "descuento" no es "desc"
             if (hit is not null) res[campo] = hit.Trim();
         }
 
         return res;
     }
 
-    private static string[] Palabras(string columna) => Regex.Split(columna.Trim().ToLowerInvariant(), @"[^\p{L}\p{N}]+");
+    // "PrecioVenta", "precio_venta" y "precio venta" dan ["precio", "venta"].
+    private static string[] Palabras(string texto) =>
+        Regex.Split(Regex.Replace(texto.Trim(), @"(\p{Ll})(\p{Lu})", "$1 $2").ToLowerInvariant(), @"[^\p{L}\p{N}]+").Where(p => p.Length > 0).ToArray();
+
+    private static bool ContienePalabras(string[] columna, string[] sinonimo) =>
+        Enumerable.Range(0, Math.Max(0, columna.Length - sinonimo.Length + 1)).Any(i => columna.Skip(i).Take(sinonimo.Length).SequenceEqual(sinonimo));
 
     /// <summary>Guarda el mapeo que Tomás aceptó en pantalla; sin eso, deja el sugerido (planilla Excel o CSV).</summary>
     private static void EscribirMapeo(string carpetaDatos, Dictionary<string, string>? aceptado)
