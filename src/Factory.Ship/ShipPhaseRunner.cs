@@ -177,6 +177,8 @@ public class ShipPhaseRunner : IPhaseRunner
         }
         sb.AppendLine();
 
+        sb.AppendLine(Factory.Core.Services.ManualTestGuide.Build(await _artifactStore.LoadAsync(run.Id, "spec", "criteria.json", ct)));
+
         sb.AppendLine("## Rollback Steps");
         sb.AppendLine("1. Revert PR merge commit");
         sb.AppendLine("2. Run database migrations down if any");
