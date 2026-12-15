@@ -23,6 +23,10 @@ public sealed class VerifySettings : BaseSettings
     [CommandOption("--dry-run")]
     [Description("Show what would be verified without executing")]
     public bool DryRun { get; set; }
+
+    [CommandOption("--no-coderabbit")]
+    [Description("No correr la revisión de CodeRabbit antes del veredicto de producción")]
+    public bool NoCodeRabbit { get; set; }
 }
 
 public sealed class VerifyCommand : BaseCommand<VerifySettings>
@@ -77,6 +81,28 @@ public sealed class VerifyCommand : BaseCommand<VerifySettings>
             var repoContext = scope.ServiceProvider.GetRequiredService<RepoContext>();
             var verifyRunner = new VerifyPhaseRunner(artifactStore, loggerFactory.CreateLogger<VerifyPhaseRunner>(), repoContext);
             var result = verifyRunner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
+
+            // Paso previo al veredicto de producción: CodeRabbit revisa, factory corrige critical/major y re-revisa.
+            if (result.Success && !settings.Offline && !settings.NoCodeRabbit)
+            {
+                var modelRouter = scope.ServiceProvider.GetService<IModelRouter>();
+                var gate = new CodeRabbitGate(
+                    CodeRabbitRunners.Review(repoContext, Environment.GetEnvironmentVariable("CODERABBIT_BASE") ?? "main"),
+                    CodeRabbitRunners.Fix(Factory.Agents.AgentFactory.CreateBuildAgent(modelRouter, false), repoContext));
+                var outcome = gate.RunAsync(CancellationToken.None).GetAwaiter().GetResult();
+                AnsiConsole.MarkupLine(outcome.Passed ? $"[green]✓[/] {Markup.Escape(outcome.Message)}" : $"[red]✗[/] {Markup.Escape(outcome.Message)}");
+                foreach (var f in outcome.Remaining)
+                {
+                    AnsiConsole.MarkupLine($"  [red]{Markup.Escape(f.Severity)}[/] {Markup.Escape(f.File)}: {Markup.Escape(f.Title)}");
+                }
+
+                artifactStore.SaveAsync(run.Id, "verify", "coderabbit.json", JsonSerializer.Serialize(outcome, new JsonSerializerOptions { WriteIndented = true }), CancellationToken.None).GetAwaiter().GetResult();
+                if (!outcome.Passed)
+                {
+                    // DO-NOT-SHIP: hallazgos sin resolver o auditoría caída bloquean igual.
+                    result = result with { Success = false, ErrorMessage = outcome.Message };
+                }
+            }
 
             // Save test-results.json and gaps.json as files
             SaveVerificationArtifacts(run, artifactStore, result);
