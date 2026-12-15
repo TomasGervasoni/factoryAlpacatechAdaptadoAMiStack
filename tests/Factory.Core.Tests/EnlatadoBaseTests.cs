@@ -131,6 +131,27 @@ public sealed class EnlatadoBaseTests
     }
 
     [Fact]
+    public void SugerirMapeo_MatchesWholeWordsOnly()
+    {
+        var m = EnlatadoBase.SugerirMapeo(["codigo", "descuento", "desc larga"]);
+        Assert.Equal("desc larga", m["descripcion"]);
+        Assert.DoesNotContain("descuento", m.Values);
+    }
+
+    [Fact]
+    public void AplicarModulos_KeepsOtherModulosSettings()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "mod-" + Guid.NewGuid().ToString("N"), "appsettings.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "{\"Modulos\":{\"Otro\":true,\"Desactivados\":[\"x\"]}}");
+        EnlatadoBase.AplicarModulos(path, ["arca"]);
+        var json = File.ReadAllText(path);
+        Assert.Contains("\"Otro\": true", json);
+        Assert.Contains("arca", json);
+        Assert.DoesNotContain("\"x\"", json);
+    }
+
+    [Fact]
     public void AplicarMarca_WritesSuggestedMapeoNextToClientCsv()
     {
         var root = Path.Combine(Path.GetTempPath(), "mapeo-" + Guid.NewGuid().ToString("N"));

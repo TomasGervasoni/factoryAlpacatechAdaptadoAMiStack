@@ -2497,14 +2497,16 @@
     }
     let combosCache = [];
     async function cargarCombos() {
-      try { combosCache = await apiGet("/api/enlatado/combos"); } catch { combosCache = []; }
-      pintarCombos(combosCache, "completo");
+      try { combosCache = await apiGet("/api/enlatado/combos"); }
+      catch { combosCache = []; document.getElementById("comboWhy").textContent = "No se pudieron cargar los enlatados. Recargá la página antes de crear el ticket."; }
+      pintarCombos(combosCache, combosCache.length ? "completo" : "");
     }
     async function sugerirCombo() {
       if (comboElegidoPorUsuario) return;
       const texto = document.getElementById("inputDescription").value;
       try {
         const s = await apiPost("/api/enlatado/sugerir", { texto });
+        if (comboElegidoPorUsuario) return; // eligió a mano mientras esperaba la sugerencia
         pintarCombos(combosCache, s.id);
         document.getElementById("comboWhy").textContent = "Sugerido: " + s.porque + " Podés elegir otro.";
       } catch { /* queda el completo */ }
@@ -2667,6 +2669,11 @@
       errorEl.hidden = true;
 
       if (!code || !title) return;
+      if (document.getElementById("inputDatos").value.trim() && !mapeoAceptado) {
+        errorEl.textContent = "Revisá y aceptá el mapeo de columnas antes de crear el ticket.";
+        errorEl.hidden = false;
+        return;
+      }
 
       try {
         const res = await apiPost("/api/tickets", { ticket: code, title, description, mode, offline, repo, allowWrites, ...(await archivosMarca()), combo: (document.querySelector('input[name="combo"]:checked') || {}).value || null });
