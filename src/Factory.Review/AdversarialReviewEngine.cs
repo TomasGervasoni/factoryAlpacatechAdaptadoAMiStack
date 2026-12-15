@@ -3,6 +3,7 @@ namespace Factory.Review;
 using Factory.Core.Abstractions;
 using Factory.Core.Models;
 using Factory.Core.Services;
+using Factory.Review.Audit;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
 
@@ -74,19 +75,23 @@ public class AdversarialReviewEngine
 
         var severityClassified = ClassifySeverity(finalFindings);
 
-        var worklist = GenerateWorklist(severityClassified);
+        // Run design audit if design phase exists and was generated/approved
+        var designFindings = await RunDesignAuditAsync(runId, spec, ct);
+        var combinedFindings = severityClassified.Concat(designFindings).ToArray();
+
+        var worklist = GenerateWorklist(combinedFindings);
 
         var summary = new ReviewSummary(
-            Blockers: severityClassified.Count(f => f.Severity == Severity.Blocker),
-            Concerns: severityClassified.Count(f => f.Severity == Severity.Concern),
-            Nits: severityClassified.Count(f => f.Severity == Severity.Nit),
-            Total: severityClassified.Length
+            Blockers: combinedFindings.Count(f => f.Severity == Severity.Blocker),
+            Concerns: combinedFindings.Count(f => f.Severity == Severity.Concern),
+            Nits: combinedFindings.Count(f => f.Severity == Severity.Nit),
+            Total: combinedFindings.Length
         );
 
         var review = new Review(
             RunId: runId,
             FeatureId: featureId,
-            Findings: severityClassified,
+            Findings: combinedFindings,
             Summary: summary,
             Worklist: worklist,
             AdversarialConsensus: CalculateConsensus(adversarialVerdicts),
@@ -152,18 +157,23 @@ Output: findings_test.json")
         promptBuilder.AppendLine();
         promptBuilder.AppendLine($"Diff to review:\n{diff[..Math.Min(10000, diff.Length)]}");
         promptBuilder.AppendLine();
-        promptBuilder.AppendLine(@"Output ONLY valid JSON array of findings with this schema:
-[{
-  ""id"": ""finding-{category.Key}-{{guid}}"",
-  ""file"": ""path/to/file.cs"",
-  ""line"": 42,
-  ""severity"": ""Blocker|Concern|Nit"",
-  ""category"": ""{category.Key}"",
-  ""title"": ""Brief title"",
-  ""evidence"": ""Specific code evidence"",
-  ""suggested_fix"": ""Concrete fix description"",
-  ""pattern_ref"": ""patterns/{category.Key}-{{slug}}.md""
-}]");
+
+        // Build JSON schema with proper escaping
+        var schema = "Output ONLY valid JSON array of findings with this schema:\n" +
+            "[\n" +
+            "  {\n" +
+            $"    \"id\": \"finding-{category.Key}-{{guid}}\",\n" +
+            "    \"file\": \"path/to/file.cs\",\n" +
+            "    \"line\": 42,\n" +
+            "    \"severity\": \"Blocker|Concern|Nit\",\n" +
+            $"    \"category\": \"{category.Key}\",\n" +
+            "    \"title\": \"Brief title\",\n" +
+            "    \"evidence\": \"Specific code evidence\",\n" +
+            "    \"suggested_fix\": \"Concrete fix description\",\n" +
+            $"    \"pattern_ref\": \"patterns/{category.Key}-{{slug}}.md\"\n" +
+            "  }\n" +
+            "]";
+        promptBuilder.AppendLine(schema);
 
         var prompt = promptBuilder.ToString();
 
@@ -260,6 +270,155 @@ Output ONLY a valid JSON array of verdicts, one per finding, for example: [""Con
         }).ToArray();
     }
 
+    private async Task<Finding[]> RunDesignAuditAsync(string runId, string spec, CancellationToken ct)
+    {
+        // Check if design phase exists and has generated/approved status
+        var manifestJson = await _artifactStore.LoadAsync(runId, "design", "manifest.json", ct);
+        if (string.IsNullOrWhiteSpace(manifestJson))
+        {
+            return [];
+        }
+
+        DesignManifest? manifest;
+        try
+        {
+            manifest = JsonSerializer.Deserialize<DesignManifest>(manifestJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (manifest == null || (manifest.Status != "generated" && manifest.Status != "approved"))
+            {
+                return [];
+            }
+        }
+        catch
+        {
+            return [];
+        }
+
+        // Build material from design artifacts (HTML/CSS/JS + approved screens)
+        var material = await BuildDesignMaterialAsync(runId, manifest, ct);
+        if (string.IsNullOrWhiteSpace(material))
+        {
+            return [];
+        }
+
+        // Define design auditors
+        var designAuditors = new List<AuditorSpec>
+        {
+            new("impeccable", "skills/impeccable/auditor.md"),
+            new("taste-skill", "skills/taste-skill/auditor.md"),
+            new("ui-ux-pro-max", "skills/ui-ux-pro-max/auditor.md"),
+            new("referencias", "skills/referencias/auditor.md"),
+        };
+
+        // Check for movimiento auditor
+        var movimientoPrompt = _prompts.Load("skills/movimiento/auditor.md");
+        if (!string.IsNullOrWhiteSpace(movimientoPrompt))
+        {
+            designAuditors.Add(new AuditorSpec("movimiento", "skills/movimiento/auditor.md"));
+        }
+
+        // Add payment auditor if spec mentions payments
+        if (RuleSelector.MentionsPayments(spec))
+        {
+            designAuditors.Add(new AuditorSpec("pagos", "reglas/pagos-auditor.md"));
+        }
+
+        // Create audit panel
+        var auditPanel = new Factory.Core.Services.AuditPanel(
+            _modelRouter,
+            _prompts,
+            maxParallel: 3,
+            offline: false);
+
+        // Run audit
+        var auditReport = await auditPanel.RunAsync(designAuditors, material, ct);
+
+        // Convert audit findings to review findings
+        return ConvertAuditFindingsToReviewFindings(auditReport.Findings);
+    }
+
+    private async Task<string> BuildDesignMaterialAsync(string runId, DesignManifest manifest, CancellationToken ct)
+    {
+        var materialParts = new List<string>();
+
+        // Add spec context
+        var spec = await _artifactStore.LoadAsync(runId, "spec", "spec.md", ct);
+        if (!string.IsNullOrWhiteSpace(spec))
+        {
+            materialParts.Add($"=== SPEC ===\n{spec[..Math.Min(5000, spec.Length)]}");
+        }
+
+        // Add design screens (HTML)
+        foreach (var screen in manifest.Screens)
+        {
+            var screenContent = await _artifactStore.LoadAsync(runId, "design", screen, ct);
+            if (!string.IsNullOrWhiteSpace(screenContent))
+            {
+                materialParts.Add($"=== SCREEN: {screen} ===\n{screenContent[..Math.Min(10000, screenContent.Length)]}");
+            }
+        }
+
+        // Add stitch prompt if available
+        var stitchPrompt = await _artifactStore.LoadAsync(runId, "design", "stitch-prompt.md", ct);
+        if (!string.IsNullOrWhiteSpace(stitchPrompt))
+        {
+            materialParts.Add($"=== STITCH PROMPT ===\n{stitchPrompt[..Math.Min(5000, stitchPrompt.Length)]}");
+        }
+
+        return string.Join("\n\n", materialParts);
+    }
+
+    private Finding[] ConvertAuditFindingsToReviewFindings(IReadOnlyList<AuditFinding> auditFindings)
+    {
+        var findings = new List<Finding>();
+
+        foreach (var af in auditFindings)
+        {
+            var severity = MapGravedadToSeverity(af.Gravedad);
+            var category = MapAuditorToCategory(af.Auditor);
+
+            var finding = new Finding(
+                Id: $"finding-design-{af.Auditor}-{Guid.NewGuid():N}",
+                File: "design/screens",
+                Line: 0,
+                Severity: severity,
+                Category: category,
+                Title: af.Regla,
+                Evidence: af.Evidencia,
+                SuggestedFix: af.Arreglo,
+                PatternRef: $"patterns/design-{af.Auditor}-{af.Regla.ToLowerInvariant().Replace(" ", "-")}.md",
+                AdversarialVerdict: AdversarialVerdict.Confirmed);
+
+            findings.Add(finding);
+        }
+
+        return findings.ToArray();
+    }
+
+    private static Severity MapGravedadToSeverity(string gravedad)
+    {
+        return gravedad.ToLowerInvariant() switch
+        {
+            "grave" => Severity.Blocker,
+            "media" => Severity.Concern,
+            "leve" => Severity.Nit,
+            _ => Severity.Concern
+        };
+    }
+
+    private static Category MapAuditorToCategory(string auditor)
+    {
+        return auditor.ToLowerInvariant() switch
+        {
+            "impeccable" => Category.Architecture,
+            "taste-skill" => Category.Architecture,
+            "ui-ux-pro-max" => Category.Architecture,
+            "movimiento" => Category.Performance,
+            "referencias" => Category.Reuse,
+            "pagos" => Category.Security,
+            _ => Category.Correctness
+        };
+    }
+
     private WorklistItem[] GenerateWorklist(Finding[] findings)
     {
         return findings
@@ -283,5 +442,13 @@ Output ONLY a valid JSON array of verdicts, one per finding, for example: [""Con
             >= 0.6 => "medium",
             _ => "low"
         };
+    }
+
+    private sealed class DesignManifest
+    {
+        public string Status { get; set; } = "";
+        public string[] Screens { get; set; } = [];
+        public string[] Images { get; set; } = [];
+        public string? Error { get; set; }
     }
 }
