@@ -133,6 +133,7 @@
 - **HTML/CSS/JS plano** — sin frameworks (React, Vue, Svelte, etc.) salvo que el spec lo exija explícitamente.
 - **CSS propio con custom properties** (`--token-name`) — tokens de Design System.
 - **Sin Tailwind por CDN** — ni en HTML, ni en JS, ni en build.
+- **Librerías de UI**: solo elementos de Uiverse (HTML/CSS, MIT) adaptados a los tokens, según `referencias/uiverse.md`. Vengeance UI, Animate UI, Forge UI y UI Lora son solo referencia visual.
 - **Archivos chicos** — un CSS por componente/sección si ayuda, o `styles.css` único < 50KB gzipped.
 - **Comentarios del por qué** — en CSS: `/* --accent-blue: panel primary button, no azul genérico */`, en HTML: `<!-- hero entrance per taste-skill rule 5 -->`.
 - **Imágenes**: WebP/AVIF con fallback; `loading="lazy"` below fold; `width`/`height` explícitos (anti-CLS).

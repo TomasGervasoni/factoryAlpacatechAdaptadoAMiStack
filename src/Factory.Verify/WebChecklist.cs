@@ -46,6 +46,16 @@ public static class WebChecklist
         bool All(Func<string, bool> p) => pages.Length > 0 && pages.All(f => p(File.ReadAllText(f)));
         bool AllPublic(Func<string, bool> p) => publicPages.Length > 0 && publicPages.All(f => p(File.ReadAllText(f)));
 
+        // Tienda online (enlatado): solo aplica si existe src/Web/tienda.
+        var tiendaDir = Path.Combine(web, "tienda");
+        var tienda = Directory.Exists(tiendaDir)
+            ? string.Join("\n", Directory.GetFiles(tiendaDir, "*.*", SearchOption.AllDirectories)
+                .Where(f => Regex.IsMatch(f, @"\.(js|html)$") && !f.Contains("node_modules") && !f.Contains(".test."))
+                .Select(File.ReadAllText))
+            : null;
+        var marca = Path.Combine(web, "public", "shared", "marca.json");
+        var compose = Path.Combine(repo, "docker-compose.yml");
+
         var imgs = Directory.GetFiles(web, "*.*", SearchOption.AllDirectories)
             .Where(f => !f.Contains("node_modules") && Regex.IsMatch(f, @"\.(jpe?g|png)$", RegexOptions.IgnoreCase)
                         && !Path.GetFileName(f).StartsWith("og-image") && !Regex.IsMatch(Path.GetFileNameWithoutExtension(f), @"^(favicon|icon|apple-touch-icon)([-_.][a-z0-9]+)*$", RegexOptions.IgnoreCase))
@@ -65,6 +75,13 @@ public static class WebChecklist
             new("Fotos a WebP en carpeta por producto", !api.Contains("ImagenService") || api.Contains("/imagen") && api.Contains("principal.webp"), "El sistema convierte fotos pero falta la subida /imagen o la carpeta por producto."),
             new("Compartir producto con su foto (Open Graph)", !api.Contains("/compartir/producto") || api.Contains("og:image"), "Falta og:image en la página de compartir producto."),
             new("10 Search Console (archivo de verificación)", api.Contains("SearchConsole:ArchivoVerificacion"), "Falta soportar SearchConsole:ArchivoVerificacion."),
+            new("Servidor: compresión y HSTS", api.Contains("UseResponseCompression") && api.Contains("UseHsts"), "Falta app.UseResponseCompression o app.UseHsts (con Seguridad:ForzarHttps)."),
+            new("Producción en docker-compose", !File.Exists(compose) || File.ReadAllText(compose).Contains("Production"), "docker-compose.yml tiene que levantar con ASPNETCORE_ENVIRONMENT=Production."),
+            new("Límites en checkout y webhook", (!api.Contains("\"/checkout\"") || api.Contains("RequireRateLimiting(\"checkout\")")) && (!api.Contains("\"/webhook") || api.Contains("RequireRateLimiting(\"webhook\")")), "El checkout y los webhooks necesitan RequireRateLimiting."),
+            new("Carga con skeletons", tienda is null || tienda.Contains("skeleton"), "La tienda tiene que mostrar skeletons mientras carga catálogo y producto."),
+            new("Fotos de producto con alt", tienda is null || !Regex.IsMatch(tienda, "<img[^>]*alt=\"\""), "Hay fotos de la tienda con alt vacío: poné el nombre del producto."),
+            new("Legales y botón de arrepentimiento", tienda is null || (tienda.Contains("/arrepentimiento") && tienda.Contains("/terminos") && tienda.Contains("/privacidad")), "Faltan términos, privacidad o el botón de arrepentimiento en la tienda."),
+            new("Datos de contacto del comercio", tienda is null || File.Exists(marca) && File.ReadAllText(marca).Contains("\"contacto\""), "public/shared/marca.json necesita la sección contacto (razón social, CUIT, dirección, teléfono, email)."),
         ];
     }
 }

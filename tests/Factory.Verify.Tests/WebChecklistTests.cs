@@ -16,7 +16,10 @@ public sealed class WebChecklistTests
         if (completo)
         {
             File.WriteAllText(Path.Combine(r, "src", "Web", "public", "404.html"), "<html></html>");
-            File.WriteAllText(Path.Combine(r, "src", "Api", "P.cs"), "UseHttpsRedirection 404.html /sitemap.xml /robots.txt SearchConsole:ArchivoVerificacion");
+            File.WriteAllText(Path.Combine(r, "src", "Api", "P.cs"), "UseHttpsRedirection 404.html /sitemap.xml /robots.txt SearchConsole:ArchivoVerificacion UseResponseCompression UseHsts");
+            File.WriteAllText(Path.Combine(r, "src", "Web", "tienda", "main.js"), "skeleton #/arrepentimiento #/terminos #/privacidad");
+            Directory.CreateDirectory(Path.Combine(r, "src", "Web", "public", "shared"));
+            File.WriteAllText(Path.Combine(r, "src", "Web", "public", "shared", "marca.json"), "{\"contacto\":{}}");
         }
 
         return r;
@@ -64,6 +67,19 @@ public sealed class WebChecklistTests
         var items = WebChecklist.Check(r);
         Assert.True(items.Single(i => i.Name.StartsWith("6 ")).Passed); // la página sigue siendo pública
         Assert.False(items.Single(i => i.Name.StartsWith("3 ")).Passed);
+    }
+
+    [Fact]
+    public void Tienda_WithoutLegalesSkeletonsOrLimits_Fails()
+    {
+        var r = Repo(true);
+        File.WriteAllText(Path.Combine(r, "src", "Web", "tienda", "main.js"), "<img src=\"a.jpg\" alt=\"\">");
+        File.WriteAllText(Path.Combine(r, "src", "Api", "C.cs"), "MapPost(\"/checkout\", X)");
+        var failed = WebChecklist.Check(r).Where(i => !i.Passed).Select(i => i.Name).ToArray();
+        Assert.Contains("Carga con skeletons", failed);
+        Assert.Contains("Fotos de producto con alt", failed);
+        Assert.Contains("Legales y botón de arrepentimiento", failed);
+        Assert.Contains("Límites en checkout y webhook", failed);
     }
 
     [Fact]

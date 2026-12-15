@@ -213,7 +213,13 @@ public class BuildPhaseRunner : IPhaseRunner
             {
                 systemPromptParts.Add(designRules);
             }
+
+            systemPromptParts.Add(_prompts.Load("reglas/checklist-web.md"));
         }
+
+        // Seguridad y lógica de negocio van en todo ticket.
+        systemPromptParts.Add(_prompts.Load("reglas/seguridad-web.md"));
+        systemPromptParts.Add(_prompts.Load("reglas/negocio-y-calidad.md"));
 
         // Add payment rules if spec mentions payments
         if (RuleSelector.MentionsPayments(spec))
@@ -225,6 +231,7 @@ public class BuildPhaseRunner : IPhaseRunner
             }
         }
 
+        systemPromptParts.RemoveAll(string.IsNullOrWhiteSpace);
         if (systemPromptParts.Count > 0)
         {
             taskContext["system_prompt"] = string.Join("\n\n---\n\n", systemPromptParts);

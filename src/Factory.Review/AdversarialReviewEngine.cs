@@ -56,6 +56,9 @@ public class AdversarialReviewEngine
             paymentRules = _prompts.Load("reglas/pagos-mercadopago.md");
         }
 
+        // Seguridad y lógica de negocio se revisan en todo ticket.
+        paymentRules = string.Join("\n\n---\n\n", new[] { paymentRules, _prompts.Load("reglas/seguridad-web.md"), _prompts.Load("reglas/negocio-y-calidad.md") }.Where(r => !string.IsNullOrWhiteSpace(r)));
+
         var allFindings = new List<Finding>();
 
         var reviewerTasks = ReviewerCategories.Select(category =>
@@ -143,9 +146,9 @@ Output: findings_test.json")
 
         if (!string.IsNullOrWhiteSpace(paymentRules))
         {
-            promptBuilder.AppendLine("--- PAYMENT RULES ---");
+            promptBuilder.AppendLine("--- PROJECT RULES (payments, security, business logic) ---");
             promptBuilder.AppendLine(paymentRules);
-            promptBuilder.AppendLine("--- END PAYMENT RULES ---");
+            promptBuilder.AppendLine("--- END PROJECT RULES ---");
             promptBuilder.AppendLine();
         }
 

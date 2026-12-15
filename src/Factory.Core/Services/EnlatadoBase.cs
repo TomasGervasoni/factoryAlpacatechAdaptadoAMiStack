@@ -90,6 +90,54 @@ public static class EnlatadoBase
         }
 
         AplicarModulos(Path.Combine(destino, "src", "Api", "appsettings.json"), combo.Desactivados);
+        GenerarSecretos(destino);
+    }
+
+    /// <summary>
+    /// Claves propias de cada cliente en secrets/ (carpeta ignorada por git): contraseñas de la base y del admin,
+    /// par RSA para JWT y par VAPID para avisos push. Nunca se reusan entre clientes ni se suben al repo.
+    /// El certificado de ARCA lo aporta el cliente. Devuelve los archivos creados (no pisa los que ya existen).
+    /// </summary>
+    public static IReadOnlyList<string> GenerarSecretos(string destino)
+    {
+        var dir = Path.Combine(destino, "secrets");
+        Directory.CreateDirectory(dir);
+        var gitignore = Path.Combine(destino, ".gitignore");
+        var ignorado = File.Exists(gitignore) && File.ReadAllLines(gitignore).Any(l => l.Trim() is "secrets/" or "/secrets/" or "secrets");
+        if (!ignorado)
+        {
+            File.AppendAllText(gitignore, Environment.NewLine + "secrets/" + Environment.NewLine);
+        }
+
+        using var rsa = System.Security.Cryptography.RSA.Create(3072);
+        using var ec = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        var p = ec.ExportParameters(includePrivateParameters: true);
+        static string B64Url(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        static string Clave() => B64Url(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
+
+        var archivos = new Dictionary<string, Func<string>>
+        {
+            ["db_password.txt"] = Clave,
+            ["db_app_password.txt"] = Clave,
+            ["admin_password.txt"] = Clave,
+            ["jwt_private_key.pem"] = rsa.ExportPkcs8PrivateKeyPem,
+            ["jwt_public_key.pem"] = rsa.ExportSubjectPublicKeyInfoPem,
+            ["vapid_private_key.txt"] = () => B64Url(p.D!),
+            ["vapid_public_key.txt"] = () => B64Url([0x04, .. p.Q.X!, .. p.Q.Y!]),
+        };
+
+        var creados = new List<string>();
+        foreach (var (nombre, valor) in archivos)
+        {
+            var f = Path.Combine(dir, nombre);
+            if (!File.Exists(f))
+            {
+                File.WriteAllText(f, valor());
+                creados.Add(nombre);
+            }
+        }
+
+        return creados;
     }
 
     public static void AplicarModulos(string appsettingsPath, string[] desactivados)
