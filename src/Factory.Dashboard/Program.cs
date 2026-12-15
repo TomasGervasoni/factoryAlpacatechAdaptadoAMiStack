@@ -14,6 +14,10 @@ const string dashboardUrl = "http://127.0.0.1:5080";
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls(dashboardUrl);
+// Seguridad (DNS rebinding): el panel no tiene login y puede escribir en tu disco, así que solo acepta
+// pedidos dirigidos a 127.0.0.1 o localhost. Una página web con otro dominio que apunte a 127.0.0.1
+// manda "Host: su-dominio" y ASP.NET Core la rechaza con 400 (filtro de hosts que viene incluido).
+builder.Configuration["AllowedHosts"] = "127.0.0.1;localhost";
 
 var paths = DashboardPaths.Create(builder.Environment.ContentRootPath);
 Directory.CreateDirectory(paths.DataDirectory);
