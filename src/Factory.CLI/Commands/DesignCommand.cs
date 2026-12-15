@@ -110,7 +110,7 @@ public sealed class DesignCommand : BaseCommand<DesignSettings>
             if (result.Success)
             {
                 // Update run with design path
-                run = run with { CurrentPhase = RunPhase.Design, SpecPath = result.OutputPath };
+                run = run with { CurrentPhase = RunPhase.Design, SpecPath = result.OutputPath, Status = RunStatus.Running, CompletedAt = null };
                 stateStore.UpdateRunAsync(run, CancellationToken.None).GetAwaiter().GetResult();
                 stateStore.SavePhaseResultAsync(run.Id, RunPhase.Design, result, CancellationToken.None).GetAwaiter().GetResult();
 

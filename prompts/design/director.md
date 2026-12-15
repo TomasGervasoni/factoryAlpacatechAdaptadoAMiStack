@@ -32,7 +32,7 @@ Fichas técnicas: <array de strings>  // ej. ["React 18 + Vite", "Tailwind CSS",
 
 1. **Analiza el spec**: entiende qué se construye (landing, dashboard, checkout, app, etc.), para quién, acción principal.
 2. **Selecciona del Design System**: toma los tokens, componentes, patrones, motion dials que aplican a este spec.
-3. **Aplica reglas de diseño**: enforza HTML/CSS/JS plano, CSS variables, sin Tailwind CDN, paleta gris del panel si es admin, etc.
+3. **Aplica reglas de diseño**: enforza HTML/CSS/JS plano, CSS variables, sin Tailwind CDN, paleta gris solo si es admin dashboard (si no, paleta de la spec), etc.
 4. **Aplica reglas de pagos** (si menciona pagos): backend-only amounts, webhook signature, env vars, idempotencia, test cards.
 5. **Estructura en pantallas numeradas**: cada pantalla = un viewport/estado clave. Piensa en móvil (390), tablet (768/820), desktop (1440).
 6. **Escribe prompt para Stitch en inglés**: claro, específico, con referencias visuales (figma.com, x.ai, taste-skill level).
@@ -49,7 +49,7 @@ Design a <tipo: landing page | dashboard | checkout flow | mobile app screen | e
 - Tech stack: <HTML/CSS/JS vanilla, CSS custom properties, no frameworks, no Tailwind CDN>
 
 ## Design System (MUST FOLLOW)
-### Color Palette
+### Color Palette (paleta gris SOLO para admin dashboards; otros productos: paleta de la spec)
 - Background: #1a1b1e (canvas), #222326 (surface), #2a2b2f (elevated)
 - Borders: #303236 (subtle), #404247 (strong)
 - Text: #ececee (primary), #b4b6bc (secondary), #9a9ca3 (muted)
@@ -126,6 +126,6 @@ Design a <tipo: landing page | dashboard | checkout flow | mobile app screen | e
 - **Móvil first en pensamiento**, desktop en spec (Stitch genera responsive).
 - **Tokens obligatorios**: cada color, spacing, font = variable CSS.
 - **Sin Tailwind CDN**. CSS propio.
-- **Paleta gris del panel** si es área admin/dashboard interno.
+- **Paleta gris** solo en admin dashboard/área interna; en productos públicos u otros, usar la paleta de la spec.
 - **Inglés** para Stitch (mejor resultados).
 - **Máx 8-10 pantallas** por spec típico.

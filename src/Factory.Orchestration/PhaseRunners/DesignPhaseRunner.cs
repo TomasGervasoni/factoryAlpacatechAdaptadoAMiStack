@@ -96,8 +96,9 @@ public sealed class DesignPhaseRunner : IPhaseRunner
                 _logger.LogInformation("Design round {Round} for run {RunId}", round, run.Id);
 
                 // Call Stitch
+                // ReadOnly: no escribir en el repo ni en el cwd, usar el directorio de artefactos del run.
                 var designOutDir = _repoContext.ReadOnly
-                    ? Path.Combine("design", run.Id)
+                    ? Path.GetDirectoryName(Path.GetFullPath(await _artifactStore.SaveAsync(run.Id, "design", ".outdir", string.Empty, ct)))!
                     : Path.Combine(_repoContext.RepoPath, "design", run.Id);
 
                 Directory.CreateDirectory(designOutDir);
@@ -134,7 +135,7 @@ public sealed class DesignPhaseRunner : IPhaseRunner
                 }
 
                 // Step 3: Run audit panel
-                var material = BuildAuditMaterial(stitchResult, briefMarkdown);
+                var material = BuildAuditMaterial(stitchResult, briefMarkdown, designOutDir);
                 var auditors = GetDefaultAuditors();
                 var auditReport = await _auditPanelRunner(auditors, material, ct);
                 lastAuditReport = auditReport;
@@ -259,7 +260,7 @@ public sealed class DesignPhaseRunner : IPhaseRunner
         return result?.StitchPrompt ?? "Design a modern web interface based on the brief.";
     }
 
-    private string BuildAuditMaterial(StitchResult stitchResult, string briefMarkdown)
+    private string BuildAuditMaterial(StitchResult stitchResult, string briefMarkdown, string outDir)
     {
         var sb = new System.Text.StringBuilder();
         sb.AppendLine("=== DESIGN BRIEF ===");
@@ -272,6 +273,22 @@ public sealed class DesignPhaseRunner : IPhaseRunner
         {
             sb.AppendLine($"Error: {stitchResult.Error}");
         }
+
+        // Los auditores deben ver el contenido generado, no solo los nombres de archivo.
+        foreach (var screen in stitchResult.Screens)
+        {
+            var path = Path.IsPathRooted(screen) ? screen : Path.Combine(outDir, screen);
+            if (!File.Exists(path))
+            {
+                continue;
+            }
+
+            var html = File.ReadAllText(path);
+            sb.AppendLine();
+            sb.AppendLine($"=== SCREEN {screen} ===");
+            sb.AppendLine(html.Length > 12000 ? html[..12000] + "\n[...truncado]" : html);
+        }
+
         return sb.ToString();
     }
 

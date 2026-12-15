@@ -18,7 +18,7 @@
 **Regla**: Webhook/notificación de pago aprobado **solo** se procesa si la **firma** valida contra el **webhook secret** de la aplicación. No confiar en `status=approved` del body sin verificar firma.
 
 **Headers requeridos**: `x-signature`, `x-request-id`, `data.id` (payment ID).
-**Validación**: HMAC SHA256 del `x-request-id` + `data.id` con el webhook secret, comparado contra `x-signature`. O usar `mercadopago.webhook.verify()` del SDK oficial.
+**Validación**: construir el manifest `id:<data.id>;request-id:<x-request-id>;ts:<ts de x-signature>;`, calcular HMAC-SHA256 con el webhook secret y comparar con el valor `v1` de `x-signature` (no con el header completo). O usar `mercadopago.webhook.verify()` del SDK oficial.
 
 **Verificación en Review**:
 - Código del webhook handler: debe rechazar (401/400) si headers faltan o firma inválida.
@@ -29,14 +29,14 @@
 
 ## 3. Claves en variables de entorno
 **Regla**: Estas claves **solo** en variables de entorno (`.env` local, secrets manager en prod, CI/CD secrets):
-- `MERCADOPAGO_ACCESS_TOKEN` (access token de la app)
-- `MERCADOPAGO_PUBLIC_KEY` (public key para frontend SDK)
-- `MERCADOPAGO_WEBHOOK_SECRET` (secret para firmar webhooks)
+- `MERCADOPAGO_ACCESS_TOKEN` (access token de la app) — solo backend
+- `MERCADOPAGO_WEBHOOK_SECRET` (secret para firmar webhooks) — solo backend
+- `MERCADOPAGO_PUBLIC_KEY` (public key) — **puede** ir al frontend (MercadoPago.js la necesita), leída desde env var y nunca hardcodeada
 
 **Nunca** en:
 - Código fuente (`.cs`, `.js`, `.ts`, `.json`, `.yml`, `.config`)
 - Archivos commiteados (`appsettings.json`, `package.json`, `docker-compose.yml`)
-- Frontend (bundle JS, `window.__ENV__`, meta tags)
+- Frontend (bundle JS, `window.__ENV__`, meta tags) para access token ni webhook secret
 - Logs, error messages, Sentry, Datadog, etc.
 
 **Verificación en Review**:
@@ -51,12 +51,13 @@
 
 **Implementación**:
 - Tabla `pagos_procesados` (`payment_id` PK/UNIQUE) **O** columna `mercadopago_payment_id` UNIQUE en `ordenes`.
-- Check-atómico **antes** de cumplir orden/emitir factura/enviar email:
-  - `INSERT INTO pagos_procesados (payment_id, procesado_en) VALUES (@id, NOW()) ON CONFLICT DO NOTHING` + `RETURNING 1` → si insertó, procesar; si conflicto, ya procesado.
-  - O transacción con `SELECT FOR UPDATE` + check + insert.
+- Marcador de `payment_id` y efectos de BD (cumplir orden, descontar stock) en **una sola transacción**:
+  - `INSERT INTO pagos_procesados (payment_id, procesado_en) VALUES (@id, NOW()) ON CONFLICT DO NOTHING` + `RETURNING 1` → si no devuelve fila, ya procesado (salir); si insertó, aplicar cambios y COMMIT. Si algo falla, ROLLBACK: el marcador tampoco queda guardado y MP reintenta.
+  - O transacción con `SELECT FOR UPDATE` + check + insert + cambios.
+- Efectos externos (email, factura) **fuera** de la transacción: se registran en un outbox dentro de la misma transacción y un worker los envía con reintento durable.
 
 **Verificación en Review**:
-- Código webhook: check idempotencia **antes** de side effects (cumplir orden, factura, email, stock).
+- Código webhook: marcador de idempotencia y efectos de BD en la misma transacción; email/factura vía outbox con reintento.
 - Constraint UNIQUE en BD (migración visible).
 - Test de idempotencia: mismo payment_id enviado 2x → solo 1 cumplimiento.
 
@@ -84,7 +85,7 @@
 ## Resumen de verificación en Review (checklist)
 - [ ] Monto calculado 100% server-side (sin input cliente)
 - [ ] Webhook valida firma `x-signature` + `x-request-id` con webhook secret
-- [ ] Claves `MERCADOPAGO_*` solo en env vars (grep limpio)
+- [ ] Access token y webhook secret solo en env vars y backend; public key en env var (puede ir al frontend) (grep limpio)
 - [ ] Idempotencia por `payment_id` con UNIQUE constraint + check atómico
 - [ ] Tests usan solo credenciales `TEST-` y tarjetas de prueba oficiales
 - [ ] Docs de testing de pagos actualizadas (`docs/testing/pagos.md`)

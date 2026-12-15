@@ -311,7 +311,7 @@ public sealed class AuditPanelTests
     }
 
     [Fact]
-    public async Task InvalidJsonFromAuditor_ReturnsEmptyFindings()
+    public async Task InvalidJsonFromAuditor_MarksCaido()
     {
         // Arrange
         var modelRouter = new FakeModelRouter(async prompt =>
@@ -332,9 +332,9 @@ public sealed class AuditPanelTests
         // Act
         var report = await panel.RunAsync(auditors, "test material", CancellationToken.None);
 
-        // Assert - auditor returns invalid JSON, findings empty, but auditor NOT marked as caido (parse error is not an exception)
+        // Assert - salida inválida = auditor caído (no "sin hallazgos")
         Assert.Empty(report.Findings);
-        Assert.Empty(report.CaidosAuditors);
+        Assert.Contains("auditor1", report.CaidosAuditors);
     }
 
     [Fact]

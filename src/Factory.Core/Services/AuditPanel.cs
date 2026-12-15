@@ -145,7 +145,7 @@ public class AuditPanel
             try
             {
                 var response = await agent.ExecuteAsync(material, context, ct);
-                return ParseFindings(response, auditor.Name);
+                return ParseFindings(response, auditor.Name, strict: true);
             }
             catch (Exception ex) when (IsRetryable429(ex) && attempt < 3)
             {
@@ -163,7 +163,7 @@ public class AuditPanel
             || (ex.InnerException?.Message?.Contains("429", StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
-    private static AuditFinding[] ParseFindings(string response, string auditorName)
+    private static AuditFinding[] ParseFindings(string response, string auditorName, bool strict = false)
     {
         try
         {
@@ -194,9 +194,15 @@ public class AuditPanel
                 }
             }
         }
-        catch
+        catch when (!strict)
         {
-            // Ignore parse errors, return empty
+            // Juez/fallback: ignorar errores de parseo
+        }
+
+        // Auditor con salida inválida (prosa o JSON roto): se reporta como caído, no como "sin hallazgos".
+        if (strict)
+        {
+            throw new FormatException($"Auditor '{auditorName}' devolvió una salida que no es un array JSON de hallazgos.");
         }
 
         return [];

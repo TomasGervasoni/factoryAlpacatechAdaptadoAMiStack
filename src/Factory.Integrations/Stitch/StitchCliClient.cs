@@ -28,12 +28,17 @@ public sealed class StitchCliClient : IStitchClient
         var psi = new ProcessStartInfo
         {
             FileName = "npx",
-            Arguments = $"-y @google/stitch generate --prompt \"{EscapeArg(prompt)}\" --out-dir \"{EscapeArg(outDir)}\"",
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true
         };
+
+        // ArgumentList quotea sola; un EscapeArg manual duplicaba las comillas.
+        foreach (var a in new[] { "-y", "@google/stitch", "generate", "--prompt", prompt, "--out-dir", outDir })
+        {
+            psi.ArgumentList.Add(a);
+        }
 
         psi.Environment["STITCH_API_KEY"] = _apiKey!;
 
@@ -64,18 +69,5 @@ public sealed class StitchCliClient : IStitchClient
         }
 
         return new StitchResult(true, [.. screens], [.. images], null);
-    }
-
-    private static string EscapeArg(string arg)
-    {
-        if (string.IsNullOrEmpty(arg))
-        {
-            return "\"\"";
-        }
-
-        var needsQuotes = arg.Contains(' ') || arg.Contains('"') || arg.Contains('\'');
-        var escaped = arg.Replace("\"", "\\\"");
-
-        return needsQuotes ? $"\"{escaped}\"" : escaped;
     }
 }

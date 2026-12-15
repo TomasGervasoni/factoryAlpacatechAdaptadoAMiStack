@@ -118,15 +118,14 @@ internal sealed class ReferenceInbox
 
     private void Save()
     {
-        var items = _items.Values.OrderByDescending(i => i.GuardadoEn).ToArray();
-        var json = JsonSerializer.Serialize(items, _jsonOptions);
-
-        // Atomic write: temp file + rename
-        var tempPath = _bandejaPath + ".tmp";
-        File.WriteAllText(tempPath, json);
+        // Todo el ciclo (snapshot, tmp, move) bajo el lock: sin esto dos requests pisan el mismo .tmp.
         _writeLock.Wait();
         try
         {
+            var items = _items.Values.OrderByDescending(i => i.GuardadoEn).ToArray();
+            var json = JsonSerializer.Serialize(items, _jsonOptions);
+            var tempPath = _bandejaPath + ".tmp";
+            File.WriteAllText(tempPath, json);
             File.Move(tempPath, _bandejaPath, overwrite: true);
         }
         finally

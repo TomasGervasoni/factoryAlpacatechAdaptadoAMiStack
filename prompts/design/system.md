@@ -42,7 +42,7 @@ Design a <tipo: landing page | dashboard | checkout flow | mobile app screen | s
 - Tech stack: HTML/CSS/JS vanilla, CSS custom properties, no frameworks, no Tailwind CDN
 
 ## Design System (MUST FOLLOW EXACTLY)
-### Color Palette
+### Color Palette (paleta gris SOLO para admin dashboards; otros productos: paleta de la spec)
 - Background: #1a1b1e (canvas), #222326 (surface), #2a2b2f (elevated)
 - Borders: #303236 (subtle), #404247 (strong)
 - Text: #ececee (primary), #b4b6bc (secondary), #9a9ca3 (muted)
@@ -90,6 +90,7 @@ Design a <tipo: landing page | dashboard | checkout flow | mobile app screen | s
 - Raw hex in components (use tokens)
 
 ## Screens to Generate
+(Las pantallas de comercio —Screen 3 pricing, Screen 4 checkout, Screen 5 confirmación— son ejemplos: úsalas solo si la spec las necesita.)
 
 ### Screen 1: Hero + Value Prop
 - Viewport: 1440x900 (desktop), 390x844 (mobile)

@@ -2353,26 +2353,26 @@
         detailCard.parentNode.insertBefore(card, detailCard.nextSibling);
       }
  
+      // Bind buttons antes de cualquier await y sobre ESTA card (un re-render durante el fetch no debe cruzar tickets)
+      bindDesignButtons(t.id, card);
+
       // Load manual prompt if in manual mode
       if (status === "manual") {
         try {
           const res = await fetch(`${API_BASE}/api/tickets/${t.id}/design/files/stitch-prompt.md`);
           if (res.ok) {
             const prompt = await res.text();
-            const promptEl = document.getElementById("designManualPrompt");
+            const promptEl = card.querySelector("#designManualPrompt");
             if (promptEl) promptEl.textContent = prompt;
           }
         } catch { /* ignore */ }
       }
- 
-      // Bind buttons
-      bindDesignButtons(t.id);
     }
  
-    function bindDesignButtons(ticketId) {
-      const approveBtn = document.getElementById("btnDesignApprove");
-      const changesBtn = document.getElementById("btnDesignChanges");
-      const copyBtn = document.getElementById("btnCopyDesignPrompt");
+    function bindDesignButtons(ticketId, root = document) {
+      const approveBtn = root.querySelector("#btnDesignApprove");
+      const changesBtn = root.querySelector("#btnDesignChanges");
+      const copyBtn = root.querySelector("#btnCopyDesignPrompt");
  
       if (approveBtn) {
         approveBtn.onclick = async () => {
