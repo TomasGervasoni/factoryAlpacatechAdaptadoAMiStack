@@ -10,6 +10,18 @@ public sealed record WebCheckItem(string Name, bool Passed, string Detail);
 /// </summary>
 public static class WebChecklist
 {
+    // Si el sistema soporta Modulos:Desactivados, el frontend tiene que usarlo en panel, caja y tienda.
+    private static bool ModulosOcultos(string repo, string web, string api)
+    {
+        if (!api.Contains("Modulos:Desactivados")) return true;
+        string Read(params string[] p) { var f = Path.Combine(new[] { web }.Concat(p).ToArray()); return File.Exists(f) ? File.ReadAllText(f) : ""; }
+        return Read("shared", "modulos.js").Contains("ocultarAccesosApagados")
+            && Read("dueno", "router.js").Contains("rutaPermitida")
+            && Read("dueno", "router.js").Contains("ocultarAccesosApagados")
+            && Read("caja", "main.js").Contains("moduloActivo")
+            && Read("tienda", "main.js").Contains("moduloActivo");
+    }
+
     public static bool Applies(string repo) => Directory.Exists(Path.Combine(repo, "src", "Web"));
 
     public static IReadOnlyList<WebCheckItem> Check(string repo)
@@ -42,6 +54,7 @@ public static class WebChecklist
             new("8 Título y descripción para Google", AllPublic(h => Regex.IsMatch(h, @"<title>[^<]{10,}</title>") && Regex.IsMatch(h, "name=\"description\" content=\"[^\"]{40,}")), "Título (10+ caracteres) y descripción (40+) en cada página pública."),
             new("9 sitemap.xml y robots.txt", api.Contains("/sitemap.xml") && api.Contains("/robots.txt"), "Faltan los endpoints /sitemap.xml y /robots.txt."),
             new("4 HTTPS preparado (redirección)", api.Contains("UseHttpsRedirection"), "Falta app.UseHttpsRedirection (activable con Seguridad:ForzarHttps)."),
+            new("Módulos apagados ocultos (menú, links, entrada directa, caja y tienda)", ModulosOcultos(repo, web, api), "Con módulos apagados, el panel, la caja y la tienda deben ocultar accesos y avisar en la entrada directa (shared/modulos.js)."),
             new("Fotos a WebP en carpeta por producto", !api.Contains("ImagenService") || api.Contains("/imagen") && api.Contains("principal.webp"), "El sistema convierte fotos pero falta la subida /imagen o la carpeta por producto."),
             new("Compartir producto con su foto (Open Graph)", !api.Contains("/compartir/producto") || api.Contains("og:image"), "Falta og:image en la página de compartir producto."),
             new("10 Search Console (archivo de verificación)", api.Contains("SearchConsole:ArchivoVerificacion"), "Falta soportar SearchConsole:ArchivoVerificacion."),

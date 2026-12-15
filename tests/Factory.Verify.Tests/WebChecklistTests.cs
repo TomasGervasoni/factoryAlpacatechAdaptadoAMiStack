@@ -36,6 +36,25 @@ public sealed class WebChecklistTests
     }
 
     [Fact]
+    public void ModulesSupportedButFrontendDoesNotHideThem_Fails()
+    {
+        var r = Repo(true);
+        File.WriteAllText(Path.Combine(r, "src", "Api", "M.cs"), "Modulos:Desactivados");
+        var item = WebChecklist.Check(r).Single(i => i.Name.StartsWith("Módulos apagados"));
+        Assert.False(item.Passed);
+
+        var shared = Path.Combine(r, "src", "Web", "shared");
+        Directory.CreateDirectory(shared);
+        Directory.CreateDirectory(Path.Combine(r, "src", "Web", "dueno"));
+        Directory.CreateDirectory(Path.Combine(r, "src", "Web", "caja"));
+        File.WriteAllText(Path.Combine(shared, "modulos.js"), "ocultarAccesosApagados");
+        File.WriteAllText(Path.Combine(r, "src", "Web", "dueno", "router.js"), "rutaPermitida ocultarAccesosApagados");
+        File.WriteAllText(Path.Combine(r, "src", "Web", "caja", "main.js"), "moduloActivo");
+        File.WriteAllText(Path.Combine(r, "src", "Web", "tienda", "main.js"), "moduloActivo");
+        Assert.True(WebChecklist.Check(r).Single(i => i.Name.StartsWith("Módulos apagados")).Passed);
+    }
+
+    [Fact]
     public void NoWebFolder_DoesNotApply() =>
         Assert.False(WebChecklist.Applies(Path.GetTempPath() + "no-web-" + Guid.NewGuid()));
 
