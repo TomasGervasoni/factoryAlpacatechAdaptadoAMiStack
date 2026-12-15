@@ -1838,6 +1838,15 @@
             <span class="form-hint">Pegá acá tu pedido completo. Se usa en Spec y Diseño.</span>
           </div>
           <div class="form-field">
+            <label class="form-label" for="inputFavicon">Favicon del cliente (opcional)</label>
+            <input class="form-input" id="inputFavicon" type="file" accept=".ico,.png,.svg">
+            <label class="form-label" for="inputOg">Imagen al compartir el sitio, 1200×630 (opcional)</label>
+            <input class="form-input" id="inputOg" type="file" accept=".png,.jpg,.jpeg,.webp">
+            <label class="form-label" for="inputDatos">Carpeta con la planilla de productos y las fotos (opcional)</label>
+            <input class="form-input is-mono" id="inputDatos" type="text" placeholder="C:\Users\...\datos-del-cliente">
+            <span class="form-hint">El título y la descripción para Google se sacan del texto de requerimientos. La planilla puede ser Excel o CSV con columnas: codigo, nombre, descripcion, precio, stock, foto.</span>
+          </div>
+          <div class="form-field">
             <label class="form-label">Enlatado base</label>
             <div id="comboList" role="radiogroup" aria-label="Enlatado base"></div>
             <span class="form-hint" id="comboWhy">Se copia el enlatado como punto de partida, con solo los módulos elegidos.</span>
@@ -2490,6 +2499,17 @@
     }
     document.getElementById("inputDescription").addEventListener("blur", sugerirCombo);
     cargarCombos();
+    function leerArchivo(id) {
+      const f = document.getElementById(id).files[0];
+      if (!f) return Promise.resolve([null, null]);
+      return new Promise(res => { const r = new FileReader(); r.onload = () => res([r.result, f.name]); r.readAsDataURL(f); });
+    }
+    async function archivosMarca() {
+      const [faviconBase64, faviconNombre] = await leerArchivo("inputFavicon");
+      const [ogBase64, ogNombre] = await leerArchivo("inputOg");
+      return { faviconBase64, faviconNombre, ogBase64, ogNombre, datosPath: document.getElementById("inputDatos").value.trim() || null };
+    }
+
     // ===== MODAL =====
     const modal = document.getElementById("newTicketModal");
     document.getElementById("openModalBtn").addEventListener("click", () => {
@@ -2539,6 +2559,8 @@
         medidaBtn.setAttribute("aria-pressed", "true");
       }
       document.getElementById("inputMode").value = "medida";
+      ["inputFavicon", "inputOg"].forEach(i => document.getElementById(i).value = "");
+      document.getElementById("inputDatos").value = "";
       comboElegidoPorUsuario = false;
       pintarCombos(combosCache, "completo");
       document.getElementById("comboWhy").textContent = "Se copia el enlatado como punto de partida, con solo los módulos elegidos.";
@@ -2574,7 +2596,7 @@
       if (!code || !title) return;
 
       try {
-        const res = await apiPost("/api/tickets", { ticket: code, title, description, mode, offline, repo, allowWrites, combo: (document.querySelector('input[name="combo"]:checked') || {}).value || null });
+        const res = await apiPost("/api/tickets", { ticket: code, title, description, mode, offline, repo, allowWrites, ...(await archivosMarca()), combo: (document.querySelector('input[name="combo"]:checked') || {}).value || null });
         if (repo) localStorage.setItem("factory.lastRepo", repo);
         modal.hidden = true;
         resetModal();

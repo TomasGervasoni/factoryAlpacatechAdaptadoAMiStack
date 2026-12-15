@@ -259,6 +259,11 @@ internal sealed class TicketPipeline
             var combo = EnlatadoBase.Cargar(_paths.CombosManifest).First(c => c.Id == ticket.Combo);
             var origen = _config["Factory:EnlatadoPath"] ?? _paths.DefaultEnlatadoPath;
             await EnlatadoBase.CopiarAsync(origen, ticket.Repo, combo, cancellationToken);
+            if (ticket.Marca is not null)
+            {
+                EnlatadoBase.AplicarMarca(ticket.Repo, ticket.Marca);
+            }
+
             return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

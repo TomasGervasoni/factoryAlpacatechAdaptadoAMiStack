@@ -84,4 +84,38 @@ public sealed class EnlatadoBaseTests
             EnlatadoBase.CopiarAsync(Path.Combine(Path.GetTempPath(), "no-existe-" + Guid.NewGuid()), Path.GetTempPath(), new EnlatadoCombo("t", "T", "d", [], []), default));
         Assert.Contains("Factory:EnlatadoPath", ex.Message);
     }
+
+    [Fact]
+    public void MetasDesdeRequerimientos_CutsToGoogleLimits()
+    {
+        var (t, d) = EnlatadoBase.MetasDesdeRequerimientos(new string('t', 80), "  hola\n\n mundo " + new string('x', 300));
+        Assert.True(t.Length <= 60);
+        Assert.True(d.Length <= 155);
+        Assert.StartsWith("hola mundo", d);
+    }
+
+    [Fact]
+    public void AplicarMarca_SwapsFaviconOgTitleDescription_AndCopiesClientData()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "marca-" + Guid.NewGuid().ToString("N"));
+        var tienda = Path.Combine(root, "src", "Web", "tienda");
+        Directory.CreateDirectory(tienda);
+        File.WriteAllText(Path.Combine(tienda, "index.html"),
+            "<title>Viejo</title><meta name=\"description\" content=\"viejo\"><meta property=\"og:title\" content=\"viejo\"><meta property=\"og:description\" content=\"viejo\"><meta property=\"og:image\" content=\"/shared/assets/og-image.png\"><link rel=\"icon\" href=\"/shared/assets/favicon.ico\"><img src=\"/shared/assets/logo.svg\">");
+        var datos = Path.Combine(root, "in", "fotos");
+        Directory.CreateDirectory(datos);
+        File.WriteAllText(Path.Combine(root, "in", "p.csv"), "codigo,nombre");
+        File.WriteAllText(Path.Combine(datos, "a.jpg"), "x");
+
+        EnlatadoBase.AplicarMarca(root, new EnlatadoBase.MarcaCliente([1, 2], ".png", [3, 4], ".jpg", "Mi Tienda", "Vendemos \"cosas\"", Path.Combine(root, "in")));
+
+        var html = File.ReadAllText(Path.Combine(tienda, "index.html"));
+        Assert.Contains("<title>Mi Tienda</title>", html);
+        Assert.Contains("favicon-cliente.png", html);
+        Assert.Contains("og-image-cliente.jpg", html);
+        Assert.Contains("content=\"Vendemos &quot;cosas&quot;\"", html);
+        Assert.Contains("/shared/assets/logo.svg", html); // el logo del header no se toca
+        Assert.True(File.Exists(Path.Combine(root, "datos-cliente", "fotos", "a.jpg")));
+        Assert.True(File.Exists(Path.Combine(root, "src", "Web", "public", "shared", "assets", "favicon-cliente.png")));
+    }
 }

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 public sealed record EnlatadoCombo(string Id, string Nombre, string Descripcion, string[] Desactivados, string[] PalabrasClave);
 
@@ -97,6 +98,89 @@ public static class EnlatadoBase
         root["Modulos"] = new JsonObject { ["Desactivados"] = new JsonArray(desactivados.Select(m => (JsonNode?)JsonValue.Create(m)).ToArray()) };
         Directory.CreateDirectory(Path.GetDirectoryName(appsettingsPath)!);
         File.WriteAllText(appsettingsPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    /// <summary>Lo que el cliente aporta al cargar los requerimientos (todo opcional).</summary>
+    public sealed record MarcaCliente(byte[]? Favicon, string? FaviconExt, byte[]? OgImage, string? OgExt, string? Titulo, string? Descripcion, string? DatosPath);
+
+    /// <summary>Título (máx 60) y descripción (máx 155) para Google, sacados del texto de requerimientos.</summary>
+    public static (string Titulo, string Descripcion) MetasDesdeRequerimientos(string titulo, string? requerimientos)
+    {
+        var t = titulo.Trim();
+        if (t.Length > 60) t = t[..60].TrimEnd();
+        var d = Regex.Replace(requerimientos ?? "", @"\s+", " ").Trim();
+        if (d.Length > 155) d = d[..155].TrimEnd();
+        return (t, d);
+    }
+
+    /// <summary>Aplica favicon, imagen para compartir, título y descripción a las páginas públicas y copia la carpeta de datos del cliente.</summary>
+    public static void AplicarMarca(string destino, MarcaCliente marca)
+    {
+        var web = Path.Combine(destino, "src", "Web");
+        var assets = Path.Combine(web, "public", "shared", "assets");
+        Directory.CreateDirectory(assets);
+        string? favicon = null, og = null;
+        if (marca.Favicon is { Length: > 0 })
+        {
+            favicon = "favicon-cliente" + SafeExt(marca.FaviconExt, ".ico");
+            File.WriteAllBytes(Path.Combine(assets, favicon), marca.Favicon);
+        }
+
+        if (marca.OgImage is { Length: > 0 })
+        {
+            og = "og-image-cliente" + SafeExt(marca.OgExt, ".png");
+            File.WriteAllBytes(Path.Combine(assets, og), marca.OgImage);
+        }
+
+        var paginas = Directory.Exists(web) ? Directory.GetFiles(web, "*.html", SearchOption.AllDirectories).Where(f => !f.Contains("node_modules")).ToArray() : [];
+        foreach (var f in paginas)
+        {
+            var h = File.ReadAllText(f);
+            var antes = h;
+            if (favicon is not null) h = h.Replace("/shared/assets/favicon.ico", "/shared/assets/" + favicon);
+            if (og is not null) h = h.Replace("/shared/assets/og-image.png", "/shared/assets/" + og);
+            if (f.EndsWith(Path.Combine("tienda", "index.html")))
+            {
+                if (!string.IsNullOrWhiteSpace(marca.Titulo))
+                {
+                    var t = System.Net.WebUtility.HtmlEncode(marca.Titulo);
+                    h = Regex.Replace(h, "<title>[^<]*</title>", $"<title>{t}</title>");
+                    h = Regex.Replace(h, "(property=\"og:title\" content=\")[^\"]*", "${1}" + t);
+                }
+
+                if (!string.IsNullOrWhiteSpace(marca.Descripcion))
+                {
+                    var d = System.Net.WebUtility.HtmlEncode(marca.Descripcion);
+                    h = Regex.Replace(h, "(name=\"description\" content=\")[^\"]*", "${1}" + d);
+                    h = Regex.Replace(h, "(property=\"og:description\" content=\")[^\"]*", "${1}" + d);
+                }
+            }
+
+            if (h != antes) File.WriteAllText(f, h);
+        }
+
+        if (!string.IsNullOrWhiteSpace(marca.DatosPath) && Directory.Exists(marca.DatosPath))
+        {
+            CopiarCarpeta(marca.DatosPath, Path.Combine(destino, "datos-cliente"));
+        }
+    }
+
+    private static string SafeExt(string? ext, string porDefecto)
+    {
+        var e = (ext ?? "").ToLowerInvariant();
+        return e is ".png" or ".ico" or ".svg" or ".jpg" or ".jpeg" or ".webp" ? e : porDefecto;
+    }
+
+    private static void CopiarCarpeta(string origen, string destino)
+    {
+        Directory.CreateDirectory(destino);
+        foreach (var f in Directory.GetFiles(origen, "*", SearchOption.AllDirectories))
+        {
+            var rel = Path.GetRelativePath(origen, f);
+            var d = Path.Combine(destino, rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(d)!);
+            File.Copy(f, d, overwrite: true);
+        }
     }
 
     private sealed record Manifest(EnlatadoCombo[] Combos);

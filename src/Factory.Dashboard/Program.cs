@@ -93,10 +93,28 @@ static IResult CreateTicket(
         return Results.BadRequest(new { error = "Combo de enlatado inválido" });
     }
 
-    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode, combo);
+    if (!string.IsNullOrWhiteSpace(request.DatosPath) && !Directory.Exists(request.DatosPath))
+    {
+        return Results.BadRequest(new { error = $"La carpeta de datos del cliente no existe: {request.DatosPath}" });
+    }
+
+    var (metaTitulo, metaDesc) = EnlatadoBase.MetasDesdeRequerimientos(request.Title.Trim(), request.Description);
+    var marca = new EnlatadoBase.MarcaCliente(
+        Decode(request.FaviconBase64), Path.GetExtension(request.FaviconNombre ?? ""),
+        Decode(request.OgBase64), Path.GetExtension(request.OgNombre ?? ""),
+        metaTitulo, metaDesc, string.IsNullOrWhiteSpace(request.DatosPath) ? null : Path.GetFullPath(request.DatosPath));
+
+    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode, combo, marca);
     _ = Task.Run(() => pipeline.RunAsync(ticket, lifetime.ApplicationStopping));
 
     return Results.Ok(new { id = ticket.Id });
+}
+
+static byte[]? Decode(string? b64)
+{
+    if (string.IsNullOrWhiteSpace(b64)) return null;
+    var i = b64.IndexOf(',');
+    try { return Convert.FromBase64String(i >= 0 ? b64[(i + 1)..] : b64); } catch (FormatException) { return null; }
 }
 
 static IResult GetTicket(string id, TicketStore tickets)

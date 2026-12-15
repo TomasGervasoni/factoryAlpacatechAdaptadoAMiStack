@@ -42,6 +42,8 @@ public static class WebChecklist
             new("8 Título y descripción para Google", AllPublic(h => Regex.IsMatch(h, @"<title>[^<]{10,}</title>") && Regex.IsMatch(h, "name=\"description\" content=\"[^\"]{40,}")), "Título (10+ caracteres) y descripción (40+) en cada página pública."),
             new("9 sitemap.xml y robots.txt", api.Contains("/sitemap.xml") && api.Contains("/robots.txt"), "Faltan los endpoints /sitemap.xml y /robots.txt."),
             new("4 HTTPS preparado (redirección)", api.Contains("UseHttpsRedirection"), "Falta app.UseHttpsRedirection (activable con Seguridad:ForzarHttps)."),
+            new("Fotos a WebP en carpeta por producto", !api.Contains("ImagenService") || api.Contains("/imagen") && api.Contains("principal.webp"), "El sistema convierte fotos pero falta la subida /imagen o la carpeta por producto."),
+            new("Compartir producto con su foto (Open Graph)", !api.Contains("/compartir/producto") || api.Contains("og:image"), "Falta og:image en la página de compartir producto."),
             new("10 Search Console (archivo de verificación)", api.Contains("SearchConsole:ArchivoVerificacion"), "Falta soportar SearchConsole:ArchivoVerificacion."),
         ];
     }

@@ -59,6 +59,18 @@ public static class ManualTestGuide
         sb.AppendLine("7. Favicon e imagen al compartir: reemplazá `favicon.ico` y `og-image.png` (1200×630) en `src/Web/public/shared/assets/` por los del cliente.");
         sb.AppendLine();
 
+        sb.AppendLine("### Cargar los datos del cliente (si trajo planilla y fotos)");
+        sb.AppendLine("1. Los archivos están en la carpeta `datos-cliente` del sistema (planilla Excel o CSV y la carpeta de fotos).");
+        sb.AppendLine("2. En una terminal definí: `IMPORT_PLANILLA` (ruta de la planilla), `IMPORT_FOTOS` (ruta de la carpeta de fotos) e `IMPORT_SUCURSAL_ID` (por ejemplo 1).");
+        sb.AppendLine("3. Ejecutá `dotnet run --project src/Api importar-datos`. Las fotos se convierten solas a WebP y quedan en `media/productos/<número>/`; el cliente puede reemplazarlas ahí o desde el panel (Productos > Editar > Foto).");
+        sb.AppendLine("4. Abrí un producto en la tienda, tocá WhatsApp en \"Compartir\" y confirmá que la vista previa muestra la foto del producto.");
+        sb.AppendLine();
+        sb.AppendLine("### Al final: sitemap y Search Console");
+        sb.AppendLine("1. La dirección del sitemap es `https://<dominio-del-cliente>/sitemap.xml`. Abrila en el navegador y confirmá que lista las páginas.");
+        sb.AppendLine("2. Entrá a https://search.google.com/search-console, elegí la propiedad del sitio, tocá \"Sitemaps\" en el menú de la izquierda, escribí `sitemap.xml` y tocá \"Enviar\".");
+        sb.AppendLine("3. Revisá que el estado diga \"Correcto\" (puede tardar unas horas).");
+        sb.AppendLine();
+
         return sb.ToString();
     }
 }

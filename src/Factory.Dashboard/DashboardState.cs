@@ -1,3 +1,4 @@
+using Factory.Core.Services;
 namespace Factory.Dashboard;
 
 using System.Collections.Concurrent;
@@ -93,7 +94,7 @@ internal sealed class TicketStore
         _paths = paths;
     }
 
-    public TicketJob Create(string ticket, string title, bool offline, string repo, bool allowWrites, string? description = null, string? mode = null, string? combo = null)
+    public TicketJob Create(string ticket, string title, bool offline, string repo, bool allowWrites, string? description = null, string? mode = null, string? combo = null, EnlatadoBase.MarcaCliente? marca = null)
     {
         var baseId = NormalizeId(ticket);
 
@@ -105,7 +106,7 @@ internal sealed class TicketStore
                 continue;
             }
 
-            var job = new TicketJob(id, ticket, title, offline, repo, allowWrites, description, mode, combo);
+            var job = new TicketJob(id, ticket, title, offline, repo, allowWrites, description, mode, combo, marca);
             if (_tickets.TryAdd(id, job))
             {
                 return job;
@@ -145,7 +146,7 @@ internal sealed class TicketJob
     private string _currentPart = "En cola";
     private TaskCompletionSource<DesignDecision>? _designWaiter;
 
-    public TicketJob(string id, string ticket, string title, bool offline, string repo, bool allowWrites, string? description = null, string? mode = null, string? combo = null)
+    public TicketJob(string id, string ticket, string title, bool offline, string repo, bool allowWrites, string? description = null, string? mode = null, string? combo = null, EnlatadoBase.MarcaCliente? marca = null)
     {
         Id = id;
         Ticket = ticket;
@@ -156,6 +157,7 @@ internal sealed class TicketJob
         StartedAt = DateTime.UtcNow;
         Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         Combo = string.IsNullOrWhiteSpace(combo) ? null : combo.Trim();
+        Marca = marca;
         Mode = string.IsNullOrWhiteSpace(mode) ? "medida" : mode.Trim().ToLowerInvariant();
     }
 
@@ -169,6 +171,7 @@ internal sealed class TicketJob
     public string? Description { get; }
     public string Mode { get; }
     public string? Combo { get; }
+    public EnlatadoBase.MarcaCliente? Marca { get; }
 
     public string? RunId
     {
@@ -349,7 +352,7 @@ internal sealed class TicketJob
     }
 }
 
-internal sealed record CreateTicketRequest(string? Ticket, string? Title, bool Offline, string? Repo, bool AllowWrites = false, string? Description = null, string? Mode = null, string? Combo = null);
+internal sealed record CreateTicketRequest(string? Ticket, string? Title, bool Offline, string? Repo, bool AllowWrites = false, string? Description = null, string? Mode = null, string? Combo = null, string? FaviconBase64 = null, string? FaviconNombre = null, string? OgBase64 = null, string? OgNombre = null, string? DatosPath = null);
 internal sealed record TicketListItem(string Id, string Ticket, string Title, bool Offline, string CurrentPhase, string Status, DateTime StartedAt, string Repo, bool AllowWrites, string? Description, string? Mode);
 internal sealed record TicketDetail(string Id, string Ticket, string Title, bool Offline, DateTime StartedAt, TicketCurrent Current, IReadOnlyList<TicketPhaseDetail> Phases, string Repo, bool AllowWrites, string? Description, string? Mode, DesignInfo? Design);
 internal sealed record TicketCurrent(string Phase, string Part);

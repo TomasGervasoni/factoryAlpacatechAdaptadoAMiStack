@@ -16,6 +16,8 @@ public sealed class ManualTestGuideTests
         Assert.Contains("Anduvo", g);
         Assert.Contains("Search Console", g);
         Assert.Contains("Seguridad:ForzarHttps", g);
+        Assert.Contains("https://<dominio-del-cliente>/sitemap.xml", g);
+        Assert.Contains("importar-datos", g);
     }
 
     [Fact]
