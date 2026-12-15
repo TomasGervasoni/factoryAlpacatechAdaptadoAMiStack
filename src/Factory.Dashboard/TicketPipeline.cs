@@ -1,6 +1,7 @@
 namespace Factory.Dashboard;
 
 using System.Diagnostics;
+using System.Text.Json;
 using Factory.CLI.Commands;
 using Factory.Core;
 using Factory.Core.Abstractions;
@@ -48,6 +49,7 @@ internal sealed class TicketPipeline
 
             if (!await RunSpecAsync(ticket, stateStore, artifactStore, publisher, cancellationToken) ||
                 !await RunCommandPhaseAsync(ticket, RunPhase.Plan, stateStore, artifactStore, publisher, () => new PlanCommand().Execute(null!, new PlanSettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken) ||
+                !await RunDesignPhaseAsync(ticket, stateStore, artifactStore, publisher, cancellationToken) ||
                 !await RunCommandPhaseAsync(ticket, RunPhase.Build, stateStore, artifactStore, publisher, () => new BuildCommand().Execute(null!, new BuildSettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken) ||
                 !await RunReviewAsync(ticket, stateStore, artifactStore, publisher, cancellationToken) ||
                 !await RunCommandPhaseAsync(ticket, RunPhase.Verify, stateStore, artifactStore, publisher, () => new VerifyCommand().Execute(null!, new VerifySettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken) ||
@@ -103,6 +105,113 @@ internal sealed class TicketPipeline
         await stateStore.UpdateRunAsync(run with { Status = RunStatus.Running }, cancellationToken);
 
         return await CompletePhaseAsync(ticket, stateStore, artifactStore, publisher, RunPhase.Spec, stopwatch, cancellationToken);
+    }
+
+    private async Task<bool> RunDesignPhaseAsync(TicketJob ticket, IStateStore stateStore, IArtifactStore artifactStore, ArtifactPublisher publisher, CancellationToken cancellationToken)
+    {
+        bool skipApprovalWait = ticket.Offline || ticket.Mode.Equals("base", StringComparison.OrdinalIgnoreCase);
+        
+        ticket.BeginPhase("Design");
+        var stopwatch = Stopwatch.StartNew();
+
+        // Run the Design phase via DesignCommand (always run to get manifest)
+        var exitCode = await Task.Run(() => new DesignCommand().Execute(null!, new DesignSettings
+        {
+            Ticket = ticket.Ticket,
+            FeatureId = ticket.Id,
+            Title = ticket.Title,
+            Description = ticket.Description,
+            Mode = ticket.Mode,
+            Offline = ticket.Offline,
+            RunId = ticket.RunId
+        }));
+
+        if (exitCode != 0)
+        {
+            return await FailPhaseAsync(ticket, stateStore, "Design", $"Design terminó con código {exitCode}.", cancellationToken);
+        }
+
+        // Check if we have a run and it produced design artifacts
+        string manifestStatus = "unknown";
+        string[] screens = [];
+        string[] images = [];
+        int? graves = null, medias = null, leves = null;
+        string[] caidosAuditors = [];
+
+        if (ticket.RunId is not null)
+        {
+            var run = await stateStore.GetRunAsync(ticket.RunId, cancellationToken);
+            if (run is not null)
+            {
+                var phaseResult = await stateStore.GetPhaseResultAsync(ticket.RunId, RunPhase.Design, cancellationToken);
+                if (phaseResult is { Success: true, Artifacts: not null })
+                {
+                    manifestStatus = phaseResult.Artifacts.GetValueOrDefault("status")?.ToString() ?? "unknown";
+                    screens = (phaseResult.Artifacts.GetValueOrDefault("screens") as string[]) ?? [];
+                    images = (phaseResult.Artifacts.GetValueOrDefault("images") as string[]) ?? [];
+                    
+                    if (phaseResult.Artifacts.TryGetValue("audit", out var auditObj) && auditObj is not null)
+                    {
+                        // Parse audit info
+                        var auditJson = JsonSerializer.Serialize(auditObj);
+                        var auditInfo = JsonSerializer.Deserialize<JsonElement>(auditJson);
+                        if (auditInfo.TryGetProperty("Graves", out var gravesProp)) graves = gravesProp.GetInt32();
+                        if (auditInfo.TryGetProperty("Medias", out var mediasProp)) medias = mediasProp.GetInt32();
+                        if (auditInfo.TryGetProperty("Leves", out var levesProp)) leves = levesProp.GetInt32();
+                        if (auditInfo.TryGetProperty("CaidosAuditors", out var caidosProp) && caidosProp.ValueKind == JsonValueKind.Array)
+                        {
+                            caidosAuditors = caidosProp.EnumerateArray().Select(x => x.GetString() ?? "").ToArray();
+                        }
+                    }
+                    
+                    if (!skipApprovalWait && (manifestStatus == "generated" || manifestStatus == "manual"))
+                    {
+                        // Set ticket to awaiting_design state
+                        ticket.SetAwaitingDesign();
+                        
+                        // Wait for approval or changes
+                        var decision = await ticket.WaitForDesignAsync(cancellationToken);
+                        
+                        if (!decision.Approved)
+                        {
+                            // User requested changes - re-run design with the comment
+                            var comment = decision.Comment ?? "";
+                            var reRunExitCode = await Task.Run(() => new DesignCommand().Execute(null!, new DesignSettings
+                            {
+                                Ticket = ticket.Ticket,
+                                FeatureId = ticket.Id,
+                                Title = ticket.Title,
+                                Description = ticket.Description,
+                                Mode = ticket.Mode,
+                                Offline = ticket.Offline,
+                                RunId = ticket.RunId
+                            }));
+                            
+                            if (reRunExitCode != 0)
+                            {
+                                return await FailPhaseAsync(ticket, stateStore, "Design", $"Design re-run terminó con código {reRunExitCode}.", cancellationToken);
+                            }
+                            
+                            // Wait for approval again
+                            ticket.SetAwaitingDesign();
+                            var secondDecision = await ticket.WaitForDesignAsync(cancellationToken);
+                            
+                            if (!secondDecision.Approved)
+                            {
+                                // User requested changes again - mark as failed
+                                ticket.FailPhase("Design", "Diseño rechazado tras dos revisiones");
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Update design info with manifest status before completing phase
+        ticket.UpdateDesignInfoFromManifest(manifestStatus, screens, images, graves, medias, leves, caidosAuditors);
+
+        return await CompletePhaseAsync(ticket, stateStore, artifactStore, publisher, RunPhase.Design, stopwatch, cancellationToken);
     }
 
     private async Task<bool> RunReviewAsync(TicketJob ticket, IStateStore stateStore, IArtifactStore artifactStore, ArtifactPublisher publisher, CancellationToken cancellationToken)
