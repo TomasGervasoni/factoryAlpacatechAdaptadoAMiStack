@@ -249,16 +249,21 @@ internal sealed class TicketPipeline
     // Antes de Build: copia EnlatadoLimpio (master) al repo del ticket con los módulos del combo elegido.
     private async Task<bool> RunEnlatadoBaseAsync(TicketJob ticket, IStateStore stateStore, CancellationToken cancellationToken)
     {
-        if (ticket.Combo is null || !ticket.AllowWrites)
+        if (!ticket.AllowWrites || (ticket.Combo is null && ticket.Marca is null))
         {
             return true;
         }
 
         try
         {
-            var combo = EnlatadoBase.Cargar(_paths.CombosManifest).First(c => c.Id == ticket.Combo);
-            var origen = _config["Factory:EnlatadoPath"] ?? _paths.DefaultEnlatadoPath;
-            await EnlatadoBase.CopiarAsync(origen, ticket.Repo, combo, cancellationToken);
+            if (ticket.Combo is not null)
+            {
+                var combo = EnlatadoBase.Cargar(_paths.CombosManifest).First(c => c.Id == ticket.Combo);
+                var origen = _config["Factory:EnlatadoPath"] ?? _paths.DefaultEnlatadoPath;
+                await EnlatadoBase.CopiarAsync(origen, ticket.Repo, combo, cancellationToken);
+            }
+
+            // Sin enlatado igual se aplican la marca y los datos del cliente.
             if (ticket.Marca is not null)
             {
                 EnlatadoBase.AplicarMarca(ticket.Repo, ticket.Marca);

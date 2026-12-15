@@ -24,4 +24,13 @@ public sealed class ManualTestGuideTests
     [Fact]
     public void Build_WithoutCriteria_StillGivesStartSteps() =>
         Assert.Contains("Antes de empezar", ManualTestGuide.Build(null));
+
+    [Fact]
+    public void Build_SkipsBlankCriteria_AndKeepsMultilineInOneStep()
+    {
+        var g = ManualTestGuide.Build("{\"Criteria\":[{\"Description\":\"   \"},{\"Description\":\"Cargar\\n# venta\"}]}");
+        Assert.Contains("Prueba 1", g);
+        Assert.DoesNotContain("Prueba 2", g);
+        Assert.Contains("Qué hacer: Cargar # venta", g);
+    }
 }

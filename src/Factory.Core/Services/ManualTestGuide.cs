@@ -27,7 +27,8 @@ public static class ManualTestGuide
                 foreach (var c in items.EnumerateArray())
                 {
                     var desc = (c.TryGetProperty("Description", out var d) || c.TryGetProperty("description", out d) ? d.GetString() : null) ?? "";
-                    if (desc.Length == 0)
+                    desc = string.Join(" ", desc.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)); // una sola línea: no rompe la lista
+                    if (string.IsNullOrWhiteSpace(desc))
                     {
                         continue;
                     }

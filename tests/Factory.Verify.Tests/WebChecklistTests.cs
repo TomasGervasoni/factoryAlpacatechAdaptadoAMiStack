@@ -55,6 +55,18 @@ public sealed class WebChecklistTests
     }
 
     [Fact]
+    public void NoindexOnlyCountsInRobotsMeta_AndHeavyIconosPhotoIsFlagged()
+    {
+        var r = Repo(true);
+        var tienda = Path.Combine(r, "src", "Web", "tienda");
+        File.AppendAllText(Path.Combine(tienda, "index.html"), "<p>Este texto menciona noindex</p>");
+        File.WriteAllBytes(Path.Combine(tienda, "iconos-tienda.jpg"), new byte[200_000]);
+        var items = WebChecklist.Check(r);
+        Assert.True(items.Single(i => i.Name.StartsWith("6 ")).Passed); // la página sigue siendo pública
+        Assert.False(items.Single(i => i.Name.StartsWith("3 ")).Passed);
+    }
+
+    [Fact]
     public void NoWebFolder_DoesNotApply() =>
         Assert.False(WebChecklist.Applies(Path.GetTempPath() + "no-web-" + Guid.NewGuid()));
 

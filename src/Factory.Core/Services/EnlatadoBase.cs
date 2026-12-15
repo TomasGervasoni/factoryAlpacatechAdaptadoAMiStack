@@ -95,7 +95,9 @@ public static class EnlatadoBase
     public static void AplicarModulos(string appsettingsPath, string[] desactivados)
     {
         var root = File.Exists(appsettingsPath) ? JsonNode.Parse(File.ReadAllText(appsettingsPath), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject ?? new JsonObject() : new JsonObject();
-        root["Modulos"] = new JsonObject { ["Desactivados"] = new JsonArray(desactivados.Select(m => (JsonNode?)JsonValue.Create(m)).ToArray()) };
+        var modulos = root["Modulos"] as JsonObject ?? new JsonObject(); // conserva el resto de la sección
+        modulos["Desactivados"] = new JsonArray(desactivados.Select(m => (JsonNode?)JsonValue.Create(m)).ToArray());
+        root["Modulos"] = modulos;
         Directory.CreateDirectory(Path.GetDirectoryName(appsettingsPath)!);
         File.WriteAllText(appsettingsPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
     }
@@ -186,12 +188,19 @@ public static class EnlatadoBase
         {
             var libres = columnas.Where(c => !res.ContainsValue(c.Trim())).ToArray(); // una columna no puede ser dos campos
             var hit = libres.FirstOrDefault(c => sins.Contains(c.Trim().ToLowerInvariant()))
-                      ?? libres.FirstOrDefault(c => sins.Any(x => c.Trim().ToLowerInvariant().Contains(x) && x.Length > 3));
+                      ?? libres.FirstOrDefault(c => sins.Any(x => x.Length > 3 && ContienePalabras(Palabras(c), Palabras(x)))); // palabras enteras: "descuento" no es "desc"
             if (hit is not null) res[campo] = hit.Trim();
         }
 
         return res;
     }
+
+    // "PrecioVenta", "precio_venta" y "precio venta" dan ["precio", "venta"].
+    private static string[] Palabras(string texto) =>
+        Regex.Split(Regex.Replace(texto.Trim(), @"(\p{Ll})(\p{Lu})", "$1 $2").ToLowerInvariant(), @"[^\p{L}\p{N}]+").Where(p => p.Length > 0).ToArray();
+
+    private static bool ContienePalabras(string[] columna, string[] sinonimo) =>
+        Enumerable.Range(0, Math.Max(0, columna.Length - sinonimo.Length + 1)).Any(i => columna.Skip(i).Take(sinonimo.Length).SequenceEqual(sinonimo));
 
     /// <summary>Guarda el mapeo que Tomás aceptó en pantalla; sin eso, deja el sugerido (planilla Excel o CSV).</summary>
     private static void EscribirMapeo(string carpetaDatos, Dictionary<string, string>? aceptado)
