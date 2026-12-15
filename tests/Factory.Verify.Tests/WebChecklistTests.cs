@@ -57,13 +57,13 @@ public sealed class WebChecklistTests
     [Fact]
     public void NoindexOnlyCountsInRobotsMeta_AndHeavyIconosPhotoIsFlagged()
     {
-        var r = Repo(false);
+        var r = Repo(true);
         var tienda = Path.Combine(r, "src", "Web", "tienda");
         File.AppendAllText(Path.Combine(tienda, "index.html"), "<p>Este texto menciona noindex</p>");
         File.WriteAllBytes(Path.Combine(tienda, "iconos-tienda.jpg"), new byte[200_000]);
-        var failed = WebChecklist.Check(r).Where(i => !i.Passed).Select(i => i.Name).ToArray();
-        Assert.Contains(failed, n => n.Contains("Open Graph"));
-        Assert.Contains(failed, n => n.Contains("Fotos livianas"));
+        var items = WebChecklist.Check(r);
+        Assert.True(items.Single(i => i.Name.Contains("Open Graph")).Passed); // la página sigue siendo pública
+        Assert.False(items.Single(i => i.Name.Contains("Fotos livianas")).Passed);
     }
 
     [Fact]
