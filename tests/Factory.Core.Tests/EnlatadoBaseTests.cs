@@ -146,12 +146,12 @@ public sealed class EnlatadoBaseTests
     {
         var path = Path.Combine(Path.GetTempPath(), "rubro-" + Guid.NewGuid().ToString("N"), "appsettings.json");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, "{\"Ventas\":{\"Otro\":1}}");
+        File.WriteAllText(path, "{\"Stock\":{\"Otro\":1}}");
         Assert.False(EnlatadoBase.AplicarRubro(path, "Verdulería con venta por kilo"));
-        Assert.DoesNotContain("AvisoSinStockDesde", File.ReadAllText(path));
+        Assert.DoesNotContain("AvisoVentaSinStockDesde", File.ReadAllText(path));
         Assert.True(EnlatadoBase.AplicarRubro(path, "Tienda de ropa con talles y colores"));
         var json = File.ReadAllText(path);
-        Assert.Contains("\"AvisoSinStockDesde\": 50", json);
+        Assert.Contains("\"AvisoVentaSinStockDesde\": 50", json);
         Assert.Contains("\"Otro\": 1", json);
     }
 

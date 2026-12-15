@@ -153,7 +153,7 @@ public static class EnlatadoBase
     /// <summary>
     /// Rubro ropa: avisar al dueño cuando una venta de un producto "permite sin stock" supera las 50 unidades
     /// (vender en masa sin stock en una tienda de ropa es raro; en una verdulería no importa).
-    /// El enlatado lo lee de Ventas:AvisoSinStockDesde (0 = apagado).
+    /// El enlatado lo lee de Stock:AvisoVentaSinStockDesde (0 = apagado).
     /// </summary>
     public static bool AplicarRubro(string appsettingsPath, string? pedido)
     {
@@ -163,9 +163,9 @@ public static class EnlatadoBase
         }
 
         var root = JsonNode.Parse(File.ReadAllText(appsettingsPath), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject ?? new JsonObject();
-        var ventas = root["Ventas"] as JsonObject ?? new JsonObject();
-        ventas["AvisoSinStockDesde"] = AvisoSinStockRopa;
-        root["Ventas"] = ventas;
+        var stock = root["Stock"] as JsonObject ?? new JsonObject();
+        stock["AvisoVentaSinStockDesde"] = AvisoSinStockRopa;
+        root["Stock"] = stock;
         File.WriteAllText(appsettingsPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         return true;
     }
