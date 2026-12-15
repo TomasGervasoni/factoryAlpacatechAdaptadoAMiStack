@@ -1,0 +1,32 @@
+{
+  "combos": [
+    {
+      "id": "completo",
+      "nombre": "Enlatado completo",
+      "descripcion": "Todo: caja, ventas, stock, tienda online, pagos, facturación y reportes.",
+      "desactivados": [],
+      "palabrasClave": []
+    },
+    {
+      "id": "stock-mp-finanzas",
+      "nombre": "Stock + MercadoPago + Panel de finanzas con KPIs",
+      "descripcion": "Control de stock, cobros con MercadoPago y panel de reportes. Sin caja, clientes, facturación ni avisos.",
+      "desactivados": ["Arca", "Caja", "Clientes", "Notificaciones"],
+      "palabrasClave": ["stock", "inventario", "mercadopago", "mercado pago", "finanzas", "kpi", "panel"]
+    },
+    {
+      "id": "tienda-online",
+      "nombre": "Tienda online con pagos",
+      "descripcion": "Catálogo, carrito, pedidos y pagos. Sin caja física, facturación, compras ni escáner.",
+      "desactivados": ["Arca", "Caja", "Compras", "Scan"],
+      "palabrasClave": ["tienda online", "ecommerce", "e-commerce", "carrito", "pedidos", "envíos", "envios", "catálogo", "catalogo"]
+    },
+    {
+      "id": "punto-de-venta",
+      "nombre": "Punto de venta con caja y facturación",
+      "descripcion": "Caja de mostrador, ventas, stock y facturación electrónica. Sin tienda online ni pagos online.",
+      "desactivados": ["Pedidos", "Pagos", "Notificaciones"],
+      "palabrasClave": ["caja", "mostrador", "punto de venta", "facturación", "facturacion", "afip", "arca", "local físico", "local fisico"]
+    }
+  ]
+}

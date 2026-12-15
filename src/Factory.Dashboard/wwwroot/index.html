@@ -1838,6 +1838,32 @@
             <span class="form-hint">Pegá acá tu pedido completo. Se usa en Spec y Diseño.</span>
           </div>
           <div class="form-field">
+            <label class="form-label" for="inputFavicon">Favicon del cliente (opcional)</label>
+            <input class="form-input" id="inputFavicon" type="file" accept=".ico,.png,.svg">
+            <label class="form-label" for="inputOg">Imagen al compartir el sitio, 1200×630 (opcional)</label>
+            <input class="form-input" id="inputOg" type="file" accept=".png,.jpg,.jpeg,.webp">
+            <label class="form-label" for="inputTituloSeo">Título para Google (opcional, máx. 60)</label>
+            <input class="form-input" id="inputTituloSeo" type="text" maxlength="60" placeholder="Ej. Ferretería López | Herramientas en Córdoba">
+            <label class="form-label" for="inputDescSeo">Descripción para Google (opcional, máx. 155)</label>
+            <input class="form-input" id="inputDescSeo" type="text" maxlength="155" placeholder="Ej. Comprá herramientas online con envío a todo el país.">
+            <label class="form-label" for="inputDatos">Carpeta con la planilla de productos y las fotos (opcional)</label>
+            <input class="form-input is-mono" id="inputDatos" type="text" placeholder="C:\Users\...\datos-del-cliente">
+            <button type="button" class="btn btn-secondary" id="btnVerColumnas">Ver columnas de la planilla</button>
+            <div id="mapeoBox" hidden>
+              <p class="form-hint" id="mapeoArchivo"></p>
+              <div style="overflow-x:auto"><table class="data-table" id="mapeoTabla"></table></div>
+              <p class="form-hint" id="mapeoError" role="alert" hidden></p>
+              <button type="button" class="btn btn-primary" id="btnAceptarMapeo">Aceptar mapeo</button>
+              <span class="form-hint" id="mapeoEstado"></span>
+            </div>
+            <span class="form-hint">Si dejás vacíos el título y la descripción para Google, se sacan del texto de requerimientos. La planilla puede ser Excel o CSV con columnas: codigo, nombre, descripcion, precio, stock, foto.</span>
+          </div>
+          <div class="form-field">
+            <label class="form-label">Enlatado base</label>
+            <div id="comboList" role="radiogroup" aria-label="Enlatado base"></div>
+            <span class="form-hint" id="comboWhy">Se copia el enlatado como punto de partida, con solo los módulos elegidos.</span>
+          </div>
+          <div class="form-field">
             <label class="form-label">Modo</label>
             <div class="mode-selector" role="group" aria-label="Modo del ticket">
               <button type="button" class="mode-btn is-active" data-mode="medida" aria-pressed="true">
@@ -2455,6 +2481,105 @@
       renderMainPanel();
     }
 
+
+    // ===== COMBOS DE ENLATADO =====
+    let comboElegidoPorUsuario = false;
+    function pintarCombos(combos, seleccionado) {
+      const box = document.getElementById("comboList");
+      const opciones = [...combos, { id: "", nombre: "Sin enlatado (empezar de cero)", descripcion: "No se copia ninguna base." }];
+      box.innerHTML = opciones.map(c => `
+        <label class="checkbox-row"><input type="radio" name="combo" value="${c.id}" ${c.id === seleccionado ? "checked" : ""}>
+        <span><strong>${c.nombre}</strong><br><span class="form-hint">${c.descripcion}</span></span></label>`).join("");
+      box.querySelectorAll("input").forEach(r => r.addEventListener("change", () => {
+        comboElegidoPorUsuario = true;
+        document.getElementById("comboWhy").textContent = "Elegido por vos.";
+      }));
+    }
+    let combosCache = [];
+    async function cargarCombos() {
+      try { combosCache = await apiGet("/api/enlatado/combos"); } catch { combosCache = []; }
+      pintarCombos(combosCache, "completo");
+    }
+    async function sugerirCombo() {
+      if (comboElegidoPorUsuario) return;
+      const texto = document.getElementById("inputDescription").value;
+      try {
+        const s = await apiPost("/api/enlatado/sugerir", { texto });
+        pintarCombos(combosCache, s.id);
+        document.getElementById("comboWhy").textContent = "Sugerido: " + s.porque + " Podés elegir otro.";
+      } catch { /* queda el completo */ }
+    }
+    document.getElementById("inputDescription").addEventListener("blur", sugerirCombo);
+    cargarCombos();
+    // Mapeo de columnas del cliente: columna -> campo del sistema. Hasta que no se acepta, el ticket no se crea.
+    let mapeoAceptado = null;
+    const CAMPOS_ETIQUETA = { codigo: "Código", nombre: "Nombre", descripcion: "Descripción", precio: "Precio", stock: "Stock", foto: "Foto" };
+
+    function resetMapeo() {
+      pedidoColumnas++; // invalida una lectura en curso
+      mapeoAceptado = null;
+      document.getElementById("mapeoBox").hidden = true;
+      document.getElementById("mapeoTabla").innerHTML = "";
+      document.getElementById("mapeoEstado").textContent = "";
+    }
+
+    function esc(t) { return String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+    let pedidoColumnas = 0; // descarta respuestas viejas si cambió la carpeta mientras cargaba
+    async function verColumnas() {
+      resetMapeo();
+      const miPedido = ++pedidoColumnas;
+      const err = document.getElementById("mapeoError");
+      err.hidden = true;
+      const carpeta = document.getElementById("inputDatos").value.trim();
+      document.getElementById("mapeoBox").hidden = false;
+      if (!carpeta) { err.textContent = "Escribí primero la carpeta con la planilla."; err.hidden = false; return; }
+      try {
+        const r = await apiPost("/api/datos/columnas", { carpeta });
+        if (miPedido !== pedidoColumnas || carpeta !== document.getElementById("inputDatos").value.trim()) return;
+        document.getElementById("mapeoArchivo").textContent = "Planilla: " + r.archivo + ". Elegí qué es cada columna (mínimo: código, nombre y precio).";
+        const opciones = sel => '<option value="">No usar</option>' + r.campos.map(c => `<option value="${c}"${c === sel ? " selected" : ""}>${CAMPOS_ETIQUETA[c] || c}</option>`).join("");
+        document.getElementById("mapeoTabla").innerHTML =
+          "<thead><tr><th>Columna del cliente</th><th>Es…</th><th>Ejemplos</th></tr></thead><tbody>" +
+          r.columnas.map(c => `<tr><td>${esc(c.nombre)}</td><td><select data-col="${esc(c.nombre)}">${opciones(c.sugerido)}</select></td><td>${c.ejemplos.map(esc).join(" · ")}</td></tr>`).join("") + "</tbody>";
+      } catch (e) {
+        if (miPedido !== pedidoColumnas) return;
+        err.textContent = e.message || "No pude leer la planilla."; err.hidden = false;
+      }
+    }
+
+    function aceptarMapeo() {
+      const m = {};
+      document.querySelectorAll("#mapeoTabla select").forEach(s => { m[s.dataset.col] = s.value || null; });
+      const campos = Object.values(m);
+      const faltan = ["codigo", "nombre", "precio"].filter(c => !campos.includes(c));
+      const repetidos = campos.filter((c, i) => c && campos.indexOf(c) !== i);
+      const est = document.getElementById("mapeoEstado");
+      if (faltan.length || repetidos.length) {
+        mapeoAceptado = null;
+        est.textContent = faltan.length ? "Falta asignar: " + faltan.join(", ") : "Hay un campo asignado a dos columnas: " + [...new Set(repetidos)].join(", ");
+        return;
+      }
+      mapeoAceptado = m;
+      est.textContent = "Mapeo aceptado.";
+    }
+
+    document.getElementById("btnVerColumnas").addEventListener("click", verColumnas);
+    document.getElementById("btnAceptarMapeo").addEventListener("click", aceptarMapeo);
+    document.getElementById("inputDatos").addEventListener("input", resetMapeo);
+    document.getElementById("mapeoTabla").addEventListener("change", () => { mapeoAceptado = null; document.getElementById("mapeoEstado").textContent = "Cambiaste algo: aceptá de nuevo."; });
+
+    function leerArchivo(id) {
+      const f = document.getElementById(id).files[0];
+      if (!f) return Promise.resolve([null, null]);
+      return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res([r.result, f.name]); r.onerror = () => rej(new Error("No se pudo leer el archivo " + f.name)); r.readAsDataURL(f); });
+    }
+    async function archivosMarca() {
+      const [faviconBase64, faviconNombre] = await leerArchivo("inputFavicon");
+      const [ogBase64, ogNombre] = await leerArchivo("inputOg");
+      return { faviconBase64, faviconNombre, ogBase64, ogNombre, datosPath: document.getElementById("inputDatos").value.trim() || null, mapeo: mapeoAceptado, tituloSeo: document.getElementById("inputTituloSeo").value.trim() || null, descripcionSeo: document.getElementById("inputDescSeo").value.trim() || null };
+    }
+
     // ===== MODAL =====
     const modal = document.getElementById("newTicketModal");
     document.getElementById("openModalBtn").addEventListener("click", () => {
@@ -2504,6 +2629,14 @@
         medidaBtn.setAttribute("aria-pressed", "true");
       }
       document.getElementById("inputMode").value = "medida";
+      ["inputFavicon", "inputOg"].forEach(i => document.getElementById(i).value = "");
+      document.getElementById("inputDatos").value = "";
+      resetMapeo();
+      document.getElementById("inputTituloSeo").value = "";
+      document.getElementById("inputDescSeo").value = "";
+      comboElegidoPorUsuario = false;
+      pintarCombos(combosCache, "completo");
+      document.getElementById("comboWhy").textContent = "Se copia el enlatado como punto de partida, con solo los módulos elegidos.";
     }
 
     document.getElementById("cancelModalBtn").addEventListener("click", () => {
@@ -2536,7 +2669,7 @@
       if (!code || !title) return;
 
       try {
-        const res = await apiPost("/api/tickets", { ticket: code, title, description, mode, offline, repo, allowWrites });
+        const res = await apiPost("/api/tickets", { ticket: code, title, description, mode, offline, repo, allowWrites, ...(await archivosMarca()), combo: (document.querySelector('input[name="combo"]:checked') || {}).value || null });
         if (repo) localStorage.setItem("factory.lastRepo", repo);
         modal.hidden = true;
         resetModal();

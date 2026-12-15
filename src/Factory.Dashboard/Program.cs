@@ -40,6 +40,27 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.MapPost("/api/tickets", CreateTicket);
+app.MapGet("/api/enlatado/combos", (DashboardPaths paths) => Results.Ok(EnlatadoBase.Cargar(paths.CombosManifest)));
+app.MapPost("/api/datos/columnas", (ColumnasRequest? req) =>
+{
+    if (string.IsNullOrWhiteSpace(req?.Carpeta) || !Directory.Exists(req.Carpeta)) return Results.BadRequest(new { error = "La carpeta no existe." });
+    try
+    {
+        var vista = PlanillaLector.Leer(req.Carpeta);
+        return vista is null
+            ? Results.BadRequest(new { error = "No encontré una planilla .xlsx o .csv en esa carpeta." })
+            : Results.Ok(new { vista.Archivo, campos = EnlatadoBase.CamposDestino, columnas = vista.Columnas });
+    }
+    catch (Exception ex)
+    {
+        return Results.BadRequest(new { error = $"No pude leer la planilla: {ex.Message}" });
+    }
+});
+app.MapPost("/api/enlatado/sugerir", (SugerirRequest? req, DashboardPaths paths) =>
+{
+    var s = EnlatadoBase.Sugerir(EnlatadoBase.Cargar(paths.CombosManifest), req?.Texto);
+    return Results.Ok(new { id = s.Combo.Id, porque = s.Porque });
+});
 app.MapGet("/api/tickets", (TicketStore tickets) => tickets.List());
 app.MapGet("/api/tickets/{id}", GetTicket);
 app.MapGet("/api/tickets/{id}/files/{**name}", GetFileAsync);
@@ -85,10 +106,50 @@ static IResult CreateTicket(
         return Results.BadRequest(new { error = "Modo inválido" });
     }
 
-    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode);
+    var combo = string.IsNullOrWhiteSpace(request.Combo) ? null : request.Combo.Trim();
+    if (combo is not null && !EnlatadoBase.Cargar(paths.CombosManifest).Any(c => c.Id == combo))
+    {
+        return Results.BadRequest(new { error = "Combo de enlatado inválido" });
+    }
+
+    if (!string.IsNullOrWhiteSpace(request.DatosPath) && !Directory.Exists(request.DatosPath))
+    {
+        return Results.BadRequest(new { error = $"La carpeta de datos del cliente no existe: {request.DatosPath}" });
+    }
+
+    var mapeoAceptado = request.Mapeo is null ? null : PlanillaLector.InvertirMapeo(request.Mapeo);
+    if (!string.IsNullOrWhiteSpace(request.DatosPath) && PlanillaLector.Buscar(request.DatosPath) is not null)
+    {
+        // La importación no corre hasta que Tomás acepta el mapeo de columnas; sin código y precio no hay importación posible.
+        if (mapeoAceptado is null) return Results.BadRequest(new { error = "Revisá y aceptá el mapeo de columnas de la planilla antes de crear el ticket." });
+        if (!mapeoAceptado.ContainsKey("codigo") || !mapeoAceptado.ContainsKey("nombre") || !mapeoAceptado.ContainsKey("precio"))
+            return Results.BadRequest(new { error = "El mapeo necesita al menos código, nombre y precio." });
+    }
+
+    if ((!string.IsNullOrWhiteSpace(request.FaviconBase64) && Decode(request.FaviconBase64) is null) ||
+        (!string.IsNullOrWhiteSpace(request.OgBase64) && Decode(request.OgBase64) is null))
+    {
+        return Results.BadRequest(new { error = "El favicon o la imagen para compartir no se pudo leer." });
+    }
+
+    var (metaTitulo, metaDesc) = EnlatadoBase.MetasDesdeRequerimientos(request.Title.Trim(), request.Description);
+    var marca = new EnlatadoBase.MarcaCliente(
+        Decode(request.FaviconBase64), Path.GetExtension(request.FaviconNombre ?? ""),
+        Decode(request.OgBase64), Path.GetExtension(request.OgNombre ?? ""),
+        string.IsNullOrWhiteSpace(request.TituloSeo) ? metaTitulo : request.TituloSeo.Trim(),
+        string.IsNullOrWhiteSpace(request.DescripcionSeo) ? metaDesc : request.DescripcionSeo.Trim(), string.IsNullOrWhiteSpace(request.DatosPath) ? null : Path.GetFullPath(request.DatosPath), mapeoAceptado);
+
+    var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode, combo, marca);
     _ = Task.Run(() => pipeline.RunAsync(ticket, lifetime.ApplicationStopping));
 
     return Results.Ok(new { id = ticket.Id });
+}
+
+static byte[]? Decode(string? b64)
+{
+    if (string.IsNullOrWhiteSpace(b64)) return null;
+    var i = b64.IndexOf(',');
+    try { return Convert.FromBase64String(i >= 0 ? b64[(i + 1)..] : b64); } catch (FormatException) { return null; }
 }
 
 static IResult GetTicket(string id, TicketStore tickets)
@@ -272,5 +333,22 @@ internal static class DashboardServiceRegistrar
         services.AddSingleton<IModelRouter>(_ => new ModelRouter(config));
         services.AddHttpClient<IGitHubClient, GitHubClient>();
         services.AddHttpClient<ILinearClient, LinearClient>();
+
+        // Sin esto la fase Design fallaba en el dashboard ("No service for type IStitchClient").
+        var stitchApiKey = config["STITCH_API_KEY"] ?? config["Factory:StitchApiKey"];
+        services.AddSingleton<Factory.Integrations.Stitch.IStitchClient>(_ => new Factory.Integrations.Stitch.StitchCliClient(
+            stitchApiKey,
+            (psi, ct) =>
+            {
+                using var process = System.Diagnostics.Process.Start(psi);
+                if (process == null) return Task.FromResult((Exit: -1, Out: "", Err: "Failed to start process"));
+                var outTask = process.StandardOutput.ReadToEndAsync();
+                var errTask = process.StandardError.ReadToEndAsync();
+                Task.WaitAll(outTask, errTask, process.WaitForExitAsync(ct));
+                return Task.FromResult((Exit: process.ExitCode, Out: outTask.Result, Err: errTask.Result));
+            }));
     }
 }
+
+internal sealed record SugerirRequest(string? Texto);
+internal sealed record ColumnasRequest(string? Carpeta);

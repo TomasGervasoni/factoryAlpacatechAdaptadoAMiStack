@@ -82,6 +82,23 @@ public sealed class VerifyCommand : BaseCommand<VerifySettings>
             var verifyRunner = new VerifyPhaseRunner(artifactStore, loggerFactory.CreateLogger<VerifyPhaseRunner>(), repoContext);
             var result = verifyRunner.ExecuteAsync(run, CancellationToken.None).GetAwaiter().GetResult();
 
+            // Lo que prometen los planes (celular, SEO, favicon, 404, robots/sitemap...): si no se cumple, no sale.
+            if (result.Success && WebChecklist.Applies(repoContext.RepoPath))
+            {
+                var items = WebChecklist.Check(repoContext.RepoPath);
+                foreach (var it in items)
+                {
+                    AnsiConsole.MarkupLine(it.Passed ? $"[green]✓[/] {Markup.Escape(it.Name)}" : $"[red]✗[/] {Markup.Escape(it.Name)}: {Markup.Escape(it.Detail)}");
+                }
+
+                artifactStore.SaveAsync(run.Id, "verify", "web-checklist.json", JsonSerializer.Serialize(items, new JsonSerializerOptions { WriteIndented = true }), CancellationToken.None).GetAwaiter().GetResult();
+                var failed = items.Where(i => !i.Passed).ToArray();
+                if (failed.Length > 0)
+                {
+                    result = result with { Success = false, ErrorMessage = "Checklist web: falta " + string.Join("; ", failed.Select(f => f.Name)) };
+                }
+            }
+
             // Paso previo al veredicto de producción: CodeRabbit revisa, factory corrige critical/major y re-revisa.
             if (result.Success && !settings.Offline && !settings.NoCodeRabbit)
             {

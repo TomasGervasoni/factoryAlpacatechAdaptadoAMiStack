@@ -1,0 +1,144 @@
+namespace Factory.Core.Tests;
+
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+using Factory.Core.Services;
+using Xunit;
+
+public sealed class EnlatadoBaseTests
+{
+    private static string Manifest()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "templates", "enlatado-combos.json")))
+        {
+            dir = Path.GetDirectoryName(dir);
+        }
+
+        return Path.Combine(dir!, "templates", "enlatado-combos.json");
+    }
+
+    [Fact]
+    public void Manifest_HasCompletoFirst_WithNoDisabledModules()
+    {
+        var combos = EnlatadoBase.Cargar(Manifest());
+        Assert.Equal("completo", combos[0].Id);
+        Assert.Empty(combos[0].Desactivados);
+        Assert.True(combos.Count >= 3);
+    }
+
+    [Fact]
+    public void Sugerir_PicksComboByKeywords_AndExplainsWhy()
+    {
+        var combos = EnlatadoBase.Cargar(Manifest());
+        var s = EnlatadoBase.Sugerir(combos, "Necesito controlar el stock, cobrar con MercadoPago y ver KPIs");
+        Assert.Equal("stock-mp-finanzas", s.Combo.Id);
+        Assert.Contains("stock", s.Porque);
+    }
+
+    [Fact]
+    public void Sugerir_NoSignals_FallsBackToCompleto()
+    {
+        var s = EnlatadoBase.Sugerir(EnlatadoBase.Cargar(Manifest()), "quiero algo lindo");
+        Assert.Equal("completo", s.Combo.Id);
+    }
+
+    private static void Git(string dir, params string[] args)
+    {
+        var psi = new ProcessStartInfo("git") { WorkingDirectory = dir, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var a in args) psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        p.WaitForExit();
+        Assert.Equal(0, p.ExitCode);
+    }
+
+    [Fact]
+    public async Task Copiar_CopiesOnlyTrackedMaster_AndDisablesModules()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "enl-" + Guid.NewGuid().ToString("N"));
+        var src = Path.Combine(root, "src");
+        var dst = Path.Combine(root, "dst");
+        Directory.CreateDirectory(Path.Combine(src, "src", "Api"));
+        File.WriteAllText(Path.Combine(src, "src", "Api", "appsettings.json"), "{\"Logging\":{}}");
+        File.WriteAllText(Path.Combine(src, "README.md"), "hola");
+        Git(src, "init", "-q", "-b", "master");
+        Git(src, "-c", "user.name=t", "-c", "user.email=t@t", "add", ".");
+        Git(src, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x");
+        File.WriteAllText(Path.Combine(src, ".env"), "SECRETO=1"); // sin versionar: no debe copiarse
+
+        var combo = new EnlatadoCombo("t", "T", "d", ["Arca", "Compras"], []);
+        await EnlatadoBase.CopiarAsync(src, dst, combo, default);
+
+        Assert.True(File.Exists(Path.Combine(dst, "README.md")));
+        Assert.False(File.Exists(Path.Combine(dst, ".env")));
+        var cfg = JsonNode.Parse(File.ReadAllText(Path.Combine(dst, "src", "Api", "appsettings.json")))!;
+        Assert.Equal(["Arca", "Compras"], cfg["Modulos"]!["Desactivados"]!.AsArray().Select(x => x!.GetValue<string>()).ToArray());
+        Assert.NotNull(cfg["Logging"]);
+        try { Directory.Delete(root, true); } catch { /* .git de solo lectura en Windows */ }
+    }
+
+    [Fact]
+    public async Task Copiar_MissingSource_FailsWithClearMessage()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            EnlatadoBase.CopiarAsync(Path.Combine(Path.GetTempPath(), "no-existe-" + Guid.NewGuid()), Path.GetTempPath(), new EnlatadoCombo("t", "T", "d", [], []), default));
+        Assert.Contains("Factory:EnlatadoPath", ex.Message);
+    }
+
+    [Fact]
+    public void MetasDesdeRequerimientos_CutsToGoogleLimits()
+    {
+        var (t, d) = EnlatadoBase.MetasDesdeRequerimientos(new string('t', 80), "  hola\n\n mundo " + new string('x', 300));
+        Assert.True(t.Length <= 60);
+        Assert.True(d.Length <= 155);
+        Assert.StartsWith("hola mundo", d);
+    }
+
+    [Fact]
+    public void AplicarMarca_SwapsFaviconOgTitleDescription_AndCopiesClientData()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "marca-" + Guid.NewGuid().ToString("N"));
+        var tienda = Path.Combine(root, "src", "Web", "tienda");
+        Directory.CreateDirectory(tienda);
+        File.WriteAllText(Path.Combine(tienda, "index.html"),
+            "<title>Viejo</title><meta name=\"description\" content=\"viejo\"><meta property=\"og:title\" content=\"viejo\"><meta property=\"og:description\" content=\"viejo\"><meta property=\"og:image\" content=\"/shared/assets/og-image.png\"><link rel=\"icon\" href=\"/shared/assets/favicon.ico\"><img src=\"/shared/assets/logo.svg\">");
+        var datos = Path.Combine(root, "in", "fotos");
+        Directory.CreateDirectory(datos);
+        File.WriteAllText(Path.Combine(root, "in", "p.csv"), "codigo,nombre");
+        File.WriteAllText(Path.Combine(datos, "a.jpg"), "x");
+
+        EnlatadoBase.AplicarMarca(root, new EnlatadoBase.MarcaCliente([1, 2], ".png", [3, 4], ".jpg", "Mi Tienda", "Vendemos \"cosas\" desde $1500 y $&", Path.Combine(root, "in")));
+
+        var html = File.ReadAllText(Path.Combine(tienda, "index.html"));
+        Assert.Contains("<title>Mi Tienda</title>", html);
+        Assert.Contains("favicon-cliente.png", html);
+        Assert.Contains("og-image-cliente.jpg", html);
+        Assert.Contains("content=\"Vendemos &quot;cosas&quot; desde $1500 y $&amp;\"", html);
+        Assert.Contains("/shared/assets/logo.svg", html); // el logo del header no se toca
+        Assert.True(File.Exists(Path.Combine(root, "datos-cliente", "fotos", "a.jpg")));
+        Assert.True(File.Exists(Path.Combine(root, "src", "Web", "public", "shared", "assets", "favicon-cliente.png")));
+    }
+
+    [Fact]
+    public void SugerirMapeo_GuessesForeignColumnsBySynonym()
+    {
+        var m = EnlatadoBase.SugerirMapeo(["sku_art", "desc_corta", "pvp", "existencia", "imagen"]);
+        Assert.Equal("sku_art", m["codigo"]);
+        Assert.Equal("desc_corta", m["nombre"]);
+        Assert.Equal("pvp", m["precio"]);
+        Assert.Equal("existencia", m["stock"]);
+        Assert.Equal("imagen", m["foto"]);
+    }
+
+    [Fact]
+    public void AplicarMarca_WritesSuggestedMapeoNextToClientCsv()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "mapeo-" + Guid.NewGuid().ToString("N"));
+        var datos = Path.Combine(root, "in");
+        Directory.CreateDirectory(datos);
+        File.WriteAllText(Path.Combine(datos, "export.csv"), "sku_art;desc_corta;pvp;existencia\nA;B;1;2\n");
+        EnlatadoBase.AplicarMarca(root, new EnlatadoBase.MarcaCliente(null, null, null, null, null, null, datos));
+        var json = File.ReadAllText(Path.Combine(root, "datos-cliente", "mapeo.json"));
+        Assert.Contains("\"codigo\": \"sku_art\"", json);
+    }
+}

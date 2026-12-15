@@ -163,6 +163,7 @@ public class ShipLearnOfflineTests
         Assert.NotNull(qaNotes);
         Assert.Contains("QA Notes", qaNotes);
         Assert.Contains(featureId, qaNotes);
+        Assert.Contains("click por click", qaNotes);
     }
 
     [Fact]

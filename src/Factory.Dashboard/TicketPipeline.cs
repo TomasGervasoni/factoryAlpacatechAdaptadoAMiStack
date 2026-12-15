@@ -50,6 +50,7 @@ internal sealed class TicketPipeline
             if (!await RunSpecAsync(ticket, stateStore, artifactStore, publisher, cancellationToken) ||
                 !await RunCommandPhaseAsync(ticket, RunPhase.Plan, stateStore, artifactStore, publisher, () => new PlanCommand().Execute(null!, new PlanSettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken) ||
                 !await RunDesignPhaseAsync(ticket, stateStore, artifactStore, publisher, cancellationToken) ||
+                !await RunEnlatadoBaseAsync(ticket, stateStore, cancellationToken) ||
                 !await RunCommandPhaseAsync(ticket, RunPhase.Build, stateStore, artifactStore, publisher, () => new BuildCommand().Execute(null!, new BuildSettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken) ||
                 !await RunReviewAsync(ticket, stateStore, artifactStore, publisher, cancellationToken) ||
                 !await RunCommandPhaseAsync(ticket, RunPhase.Verify, stateStore, artifactStore, publisher, () => new VerifyCommand().Execute(null!, new VerifySettings { FeatureId = ticket.Id, Offline = ticket.Offline }), cancellationToken) ||
@@ -242,6 +243,32 @@ internal sealed class TicketPipeline
         {
             await _gate.WaitAsync(CancellationToken.None);
             ServiceProviderHolder.Provider = provider;
+        }
+    }
+
+    // Antes de Build: copia EnlatadoLimpio (master) al repo del ticket con los módulos del combo elegido.
+    private async Task<bool> RunEnlatadoBaseAsync(TicketJob ticket, IStateStore stateStore, CancellationToken cancellationToken)
+    {
+        if (ticket.Combo is null || !ticket.AllowWrites)
+        {
+            return true;
+        }
+
+        try
+        {
+            var combo = EnlatadoBase.Cargar(_paths.CombosManifest).First(c => c.Id == ticket.Combo);
+            var origen = _config["Factory:EnlatadoPath"] ?? _paths.DefaultEnlatadoPath;
+            await EnlatadoBase.CopiarAsync(origen, ticket.Repo, combo, cancellationToken);
+            if (ticket.Marca is not null)
+            {
+                EnlatadoBase.AplicarMarca(ticket.Repo, ticket.Marca);
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return await FailPhaseAsync(ticket, stateStore, "Build", $"No se pudo copiar el enlatado base: {ex.Message}", cancellationToken);
         }
     }
 
