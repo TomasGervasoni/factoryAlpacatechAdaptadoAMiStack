@@ -53,6 +53,27 @@ public sealed class EnlatadoBaseTests
     }
 
     [Fact]
+    public async Task Copiar_UsesMainWhenItExists_NotAStaleMaster()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "enl-main-" + Guid.NewGuid().ToString("N"));
+        var src = Path.Combine(root, "src");
+        var dst = Path.Combine(root, "dst");
+        Directory.CreateDirectory(src);
+        File.WriteAllText(Path.Combine(src, "version.txt"), "vieja");
+        Git(src, "init", "-q", "-b", "master");
+        Git(src, "-c", "user.name=t", "-c", "user.email=t@t", "add", ".");
+        Git(src, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "vieja");
+        Git(src, "checkout", "-q", "-b", "main");
+        File.WriteAllText(Path.Combine(src, "version.txt"), "nueva");
+        Git(src, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "nueva");
+
+        Assert.Equal("main", await EnlatadoBase.RamaBaseAsync(src, default));
+        await EnlatadoBase.CopiarAsync(src, dst, new EnlatadoCombo("completo", "C", "d", [], []), default);
+        Assert.Equal("nueva", File.ReadAllText(Path.Combine(dst, "version.txt")));
+        try { Directory.Delete(root, true); } catch { /* .git de solo lectura en Windows */ }
+    }
+
+    [Fact]
     public async Task Copiar_CopiesOnlyTrackedMaster_AndDisablesModules()
     {
         var root = Path.Combine(Path.GetTempPath(), "enl-" + Guid.NewGuid().ToString("N"));
