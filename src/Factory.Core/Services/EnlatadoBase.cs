@@ -176,7 +176,28 @@ public static class EnlatadoBase
         Regex.IsMatch(pedido ?? "", @"\b(ropa|indumentaria|moda|vestimenta|talles?|remeras?|boutique)\b", RegexOptions.IgnoreCase);
 
     /// <summary>Lo que el cliente aporta al cargar los requerimientos (todo opcional).</summary>
-    public sealed record MarcaCliente(byte[]? Favicon, string? FaviconExt, byte[]? OgImage, string? OgExt, string? Titulo, string? Descripcion, string? DatosPath, Dictionary<string, string>? Mapeo = null);
+    public sealed record MarcaCliente(byte[]? Favicon, string? FaviconExt, byte[]? OgImage, string? OgExt, string? Titulo, string? Descripcion, string? DatosPath, Dictionary<string, string>? Mapeo = null,
+        string? Nombre = null, byte[]? Logo = null, string? LogoExt = null, string? ColorPrincipal = null, string? Fuente = null, ContactoCliente? Contacto = null);
+
+    /// <summary>Datos de contacto que la tienda muestra en el pie y en los legales.</summary>
+    public sealed record ContactoCliente(string? Whatsapp, string? Email, string? Telefono, string? Direccion);
+
+    /// <summary>
+    /// Fuentes que el enlatado trae autoalojadas (src/Web/shared/fuentes.css). La clave es lo que elige Tomás;
+    /// el valor, la familia CSS. Si se agrega una acá, hay que agregarla también en el enlatado.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> Fuentes = new Dictionary<string, string>
+    {
+        ["Inter"] = "'Inter Variable', 'Inter'",
+        ["DM Sans"] = "'DM Sans Variable'",
+        ["Montserrat"] = "'Montserrat Variable'",
+        ["Nunito"] = "'Nunito Variable'",
+        ["Outfit"] = "'Outfit Variable'",
+        ["Playfair Display"] = "'Playfair Display Variable'",
+        ["Lora"] = "'Lora Variable'",
+    };
+
+    public const string LogoEjemplo = "/shared/assets/logo.svg";
 
     /// <summary>Título (máx 60) y descripción (máx 155) para Google, sacados del texto de requerimientos.</summary>
     public static (string Titulo, string Descripcion) MetasDesdeRequerimientos(string titulo, string? requerimientos)
@@ -234,10 +255,99 @@ public static class EnlatadoBase
             if (h != antes) File.WriteAllText(f, h);
         }
 
+        AplicarIdentidad(web, assets, paginas, marca);
+
         if (!string.IsNullOrWhiteSpace(marca.DatosPath) && Directory.Exists(marca.DatosPath))
         {
             CopiarCarpeta(marca.DatosPath, Path.Combine(destino, "datos-cliente"));
             EscribirMapeo(Path.Combine(destino, "datos-cliente"), marca.Mapeo);
+        }
+    }
+
+    /// <summary>
+    /// Identidad visual del cliente: nombre, logo, color y fuente en marca.json (lo lee apply-brand.js en tienda, panel y caja)
+    /// y los mismos valores como punto de partida en theme.css y en el HTML, para que no se vea la marca de ejemplo mientras carga.
+    /// </summary>
+    private static void AplicarIdentidad(string web, string assets, string[] paginas, MarcaCliente marca)
+    {
+        var nombre = marca.Nombre?.Trim();
+        var colores = Paleta.EsColor(marca.ColorPrincipal) ? Paleta.Desde(marca.ColorPrincipal!) : null;
+        var familia = marca.Fuente is not null && Fuentes.TryGetValue(marca.Fuente, out var f) ? f + ", system-ui, -apple-system, sans-serif" : null;
+        var contacto = marca.Contacto is { } k && new[] { k.Whatsapp, k.Email, k.Telefono, k.Direccion }.Any(v => !string.IsNullOrWhiteSpace(v)) ? k : null;
+        string? logo = null;
+        if (marca.Logo is { Length: > 0 })
+        {
+            var ext = (marca.LogoExt ?? "").ToLowerInvariant() is var e && e is ".svg" or ".png" or ".webp" ? e : ".png";
+            logo = "/shared/assets/logo-cliente" + ext;
+            File.WriteAllBytes(Path.Combine(assets, "logo-cliente" + ext), marca.Logo);
+        }
+
+        if (string.IsNullOrWhiteSpace(nombre) && colores is null && familia is null && logo is null && contacto is null)
+        {
+            return;
+        }
+
+        var marcaPath = Path.Combine(web, "public", "shared", "marca.json");
+        var root = File.Exists(marcaPath) ? JsonNode.Parse(File.ReadAllText(marcaPath)) as JsonObject ?? new JsonObject() : new JsonObject();
+        JsonObject Objeto(string clave) => root[clave] as JsonObject ?? (JsonObject)(root[clave] = new JsonObject());
+
+        if (!string.IsNullOrWhiteSpace(nombre))
+        {
+            root["nombre"] = nombre;
+            root["nombreCorto"] = nombre.Length <= 14 ? nombre : nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+            Objeto("logo")["alt"] = "Logo de " + nombre;
+        }
+
+        if (logo is not null)
+        {
+            Objeto("logo")["svg"] = logo;
+        }
+
+        if (colores is not null)
+        {
+            var c = Objeto("colores");
+            c["primario"] = colores.Primario;
+            c["primarioHover"] = colores.Hover;
+            c["primarioClaro"] = colores.Claro;
+        }
+
+        if (familia is not null)
+        {
+            Objeto("fuente")["familia"] = familia;
+        }
+
+        if (contacto is not null)
+        {
+            var c = Objeto("contacto");
+            foreach (var (clave, valor) in new[] { ("whatsapp", contacto.Whatsapp), ("email", contacto.Email), ("telefono", contacto.Telefono), ("direccion", contacto.Direccion) })
+            {
+                if (!string.IsNullOrWhiteSpace(valor)) c[clave] = valor.Trim();
+            }
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(marcaPath)!);
+        File.WriteAllText(marcaPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+
+        var theme = Path.Combine(web, "shared", "theme.css");
+        if (File.Exists(theme) && (colores is not null || familia is not null))
+        {
+            var css = File.ReadAllText(theme);
+            string Variable(string texto, string nombreVar, string? valor) =>
+                valor is null ? texto : new Regex($@"(--{nombreVar}:\s*)[^;]+;").Replace(texto, m => m.Groups[1].Value + valor + ";", 1);
+            css = Variable(css, "color-primario", colores?.Primario);
+            css = Variable(css, "color-primario-hover", colores?.Hover);
+            css = Variable(css, "color-primario-claro", colores?.Claro);
+            css = Variable(css, "fuente-familia", familia);
+            File.WriteAllText(theme, css);
+        }
+
+        foreach (var p in paginas)
+        {
+            var h = File.ReadAllText(p);
+            var antes = h;
+            if (logo is not null) h = h.Replace($"src=\"{LogoEjemplo}\"", $"src=\"{logo}\"");
+            if (colores is not null) h = Regex.Replace(h, "(<meta name=\"theme-color\" content=\")[^\"]*(\" media=\"\\(prefers-color-scheme: light\\)\")", m => m.Groups[1].Value + colores.Primario + m.Groups[2].Value);
+            if (h != antes) File.WriteAllText(p, h);
         }
     }
 

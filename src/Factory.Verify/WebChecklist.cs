@@ -1,6 +1,7 @@
 namespace Factory.Verify;
 
 using System.Text.RegularExpressions;
+using Factory.Core.Services;
 
 public sealed record WebCheckItem(string Name, bool Passed, string Detail);
 
@@ -55,6 +56,7 @@ public static class WebChecklist
             : null;
         var marca = Path.Combine(web, "public", "shared", "marca.json");
         var compose = Path.Combine(repo, "docker-compose.yml");
+        var identidad = LeerMarca(marca);
 
         var imgs = Directory.GetFiles(web, "*.*", SearchOption.AllDirectories)
             .Where(f => !f.Contains("node_modules") && Regex.IsMatch(f, @"\.(jpe?g|png)$", RegexOptions.IgnoreCase)
@@ -82,6 +84,24 @@ public static class WebChecklist
             new("Fotos de producto con alt", tienda is null || !Regex.IsMatch(tienda, "<img[^>]*alt=\"\""), "Hay fotos de la tienda con alt vacío: poné el nombre del producto."),
             new("Legales y botón de arrepentimiento", tienda is null || (tienda.Contains("/arrepentimiento") && tienda.Contains("/terminos") && tienda.Contains("/privacidad")), "Faltan términos, privacidad o el botón de arrepentimiento en la tienda."),
             new("Datos de contacto del comercio", tienda is null || File.Exists(marca) && File.ReadAllText(marca).Contains("\"contacto\""), "public/shared/marca.json necesita la sección contacto (razón social, CUIT, dirección, teléfono, email)."),
+            new("Marca del cliente (no la de ejemplo)", tienda is null || identidad.Nombre is { Length: > 0 } n && n != "Mi Local", "marca.json sigue con el nombre de ejemplo: cargá el nombre de la marca al crear el ticket."),
+            new("Logo del cliente", tienda is null || identidad.Logo is { Length: > 0 } l && l != EnlatadoBase.LogoEjemplo, "La tienda muestra el logo de ejemplo: subí el logo del cliente al crear el ticket."),
+            new("Color principal legible con texto blanco", tienda is null || Paleta.EsColor(identidad.Primario) && Paleta.Contraste(identidad.Primario!, "#ffffff") >= Paleta.ContrasteMinimo, "El color principal de marca.json no llega a 4.5:1 con texto blanco (botones y links ilegibles)."),
         ];
+    }
+
+    private sealed record Identidad(string? Nombre, string? Logo, string? Primario);
+
+    private static Identidad LeerMarca(string marcaPath)
+    {
+        try
+        {
+            if (!File.Exists(marcaPath) || System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(marcaPath)) is not System.Text.Json.Nodes.JsonObject m) return new(null, null, null);
+            return new(m["nombre"]?.GetValue<string>(), m["logo"]?["svg"]?.GetValue<string>(), m["colores"]?["primario"]?.GetValue<string>());
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException)
+        {
+            return new(null, null, null);
+        }
     }
 }
