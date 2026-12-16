@@ -53,6 +53,27 @@ public sealed class EnlatadoBaseTests
     }
 
     [Fact]
+    public async Task Copiar_UsesMainWhenItExists_NotAStaleMaster()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "enl-main-" + Guid.NewGuid().ToString("N"));
+        var src = Path.Combine(root, "src");
+        var dst = Path.Combine(root, "dst");
+        Directory.CreateDirectory(src);
+        File.WriteAllText(Path.Combine(src, "version.txt"), "vieja");
+        Git(src, "init", "-q", "-b", "master");
+        Git(src, "-c", "user.name=t", "-c", "user.email=t@t", "add", ".");
+        Git(src, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "vieja");
+        Git(src, "checkout", "-q", "-b", "main");
+        File.WriteAllText(Path.Combine(src, "version.txt"), "nueva");
+        Git(src, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "nueva");
+
+        Assert.Equal("main", await EnlatadoBase.RamaBaseAsync(src, default));
+        await EnlatadoBase.CopiarAsync(src, dst, new EnlatadoCombo("completo", "C", "d", [], []), default);
+        Assert.Equal("nueva", File.ReadAllText(Path.Combine(dst, "version.txt")));
+        try { Directory.Delete(root, true); } catch { /* .git de solo lectura en Windows */ }
+    }
+
+    [Fact]
     public async Task Copiar_CopiesOnlyTrackedMaster_AndDisablesModules()
     {
         var root = Path.Combine(Path.GetTempPath(), "enl-" + Guid.NewGuid().ToString("N"));
@@ -211,7 +232,7 @@ public sealed class EnlatadoBaseTests
         File.WriteAllText(Path.Combine(web, "public", "shared", "marca.json"),
             "{\"nombre\":\"Mi Local\",\"logo\":{\"svg\":\"/shared/assets/logo.svg\"},\"colores\":{\"primario\":\"#2563eb\",\"fondo\":\"#ffffff\"},\"fuente\":{\"tamanoPequeño\":\"0.875rem\"},\"contacto\":{\"cuit\":\"\"}}");
         File.WriteAllText(Path.Combine(web, "shared", "theme.css"),
-            ":root {\n  --color-primario: #2563eb;\n  --color-primario-hover: #1d4ed8;\n  --color-primario-claro: #dbeafe;\n  --fuente-familia: 'Inter', sans-serif;\n}\n[data-theme=\"dark\"] { --color-primario-claro: #1e3a5f; }");
+            ":root {\n  /* --color-primario: Color principal de la marca (botones)\n     usado en links */\n  --color-primario: #2563eb;\n  --color-primario-hover: #1d4ed8;\n  --color-primario-claro: #dbeafe;\n  /* --fuente-familia: Stack de fuentes. */\n  --fuente-familia: 'Inter', sans-serif;\n}\n[data-theme=\"dark\"] { --color-primario-claro: #1e3a5f; }");
         File.WriteAllText(Path.Combine(web, "tienda", "index.html"),
             "<meta name=\"theme-color\" content=\"#2563eb\" media=\"(prefers-color-scheme: light)\"><meta name=\"theme-color\" content=\"#1e3a5f\" media=\"(prefers-color-scheme: dark)\"><link rel=\"icon\" href=\"/shared/assets/logo.svg\"><img src=\"/shared/assets/logo.svg\" data-brand-logo>");
 
@@ -232,7 +253,8 @@ public sealed class EnlatadoBaseTests
         Assert.True(File.Exists(Path.Combine(web, "public", "shared", "assets", "logo-cliente.svg")));
 
         var css = File.ReadAllText(Path.Combine(web, "shared", "theme.css"));
-        Assert.Contains("--color-primario: #7a1f3d;", css);
+        Assert.Contains("  --color-primario: #7a1f3d;", css);
+        Assert.Contains("/* --color-primario: Color principal de la marca (botones)", css); // los comentarios no se tocan
         Assert.Contains("--fuente-familia: 'Playfair Display Variable'", css);
         Assert.Contains("--color-primario-claro: #1e3a5f;", css); // el tema oscuro no se toca
 

@@ -51,7 +51,7 @@ public static class EnlatadoBase
     }
 
     /// <summary>
-    /// Copia la rama master de EnlatadoLimpio (solo lo versionado: nunca .env ni secretos) a destino y apaga los módulos del combo
+    /// Copia la rama main (o master, en clones viejos) de EnlatadoLimpio (solo lo versionado: nunca .env ni secretos) a destino y apaga los módulos del combo
     /// en src/Api/appsettings.json (Modulos:Desactivados).
     /// </summary>
     public static async Task CopiarAsync(string origenRepo, string destino, EnlatadoCombo combo, CancellationToken ct)
@@ -65,7 +65,7 @@ public static class EnlatadoBase
         try
         {
             var psi = new ProcessStartInfo("git") { WorkingDirectory = origenRepo, RedirectStandardError = true, UseShellExecute = false };
-            foreach (var a in new[] { "archive", "--format=zip", "-o", zip, "master" })
+            foreach (var a in new[] { "archive", "--format=zip", "-o", zip, await RamaBaseAsync(origenRepo, ct) })
             {
                 psi.ArgumentList.Add(a);
             }
@@ -174,6 +174,20 @@ public static class EnlatadoBase
 
     public static bool EsRubroRopa(string? pedido) =>
         Regex.IsMatch(pedido ?? "", @"\b(ropa|indumentaria|moda|vestimenta|talles?|remeras?|boutique)\b", RegexOptions.IgnoreCase);
+
+    /// <summary>En GitHub la rama del enlatado es main; los clones viejos pueden tener solo master.</summary>
+    public static async Task<string> RamaBaseAsync(string origenRepo, CancellationToken ct)
+    {
+        var psi = new ProcessStartInfo("git") { WorkingDirectory = origenRepo, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        foreach (var a in new[] { "rev-parse", "--verify", "--quiet", "refs/heads/main" })
+        {
+            psi.ArgumentList.Add(a);
+        }
+
+        using var p = Process.Start(psi) ?? throw new InvalidOperationException("No pude ejecutar git.");
+        await p.WaitForExitAsync(ct);
+        return p.ExitCode == 0 ? "main" : "master";
+    }
 
     /// <summary>Lo que el cliente aporta al cargar los requerimientos (todo opcional).</summary>
     public sealed record MarcaCliente(byte[]? Favicon, string? FaviconExt, byte[]? OgImage, string? OgExt, string? Titulo, string? Descripcion, string? DatosPath, Dictionary<string, string>? Mapeo = null,
@@ -332,8 +346,9 @@ public static class EnlatadoBase
         if (File.Exists(theme) && (colores is not null || familia is not null))
         {
             var css = File.ReadAllText(theme);
+            // Solo declaraciones al inicio de línea: los comentarios del enlatado también nombran las variables.
             string Variable(string texto, string nombreVar, string? valor) =>
-                valor is null ? texto : new Regex($@"(--{nombreVar}:\s*)[^;]+;").Replace(texto, m => m.Groups[1].Value + valor + ";", 1);
+                valor is null ? texto : new Regex($@"^([ \t]*--{nombreVar}:\s*)[^;]+;", RegexOptions.Multiline).Replace(texto, m => m.Groups[1].Value + valor + ";", 1);
             css = Variable(css, "color-primario", colores?.Primario);
             css = Variable(css, "color-primario-hover", colores?.Hover);
             css = Variable(css, "color-primario-claro", colores?.Claro);

@@ -1912,8 +1912,8 @@
           </div>
           <div class="form-field">
             <label class="form-label" for="inputRepo">Carpeta del proyecto</label>
-            <input class="form-input is-mono" id="inputRepo" type="text" placeholder="C:\Users\...\mi-proyecto">
-            <span class="form-hint">La factory va a trabajar sobre los archivos de esta carpeta.</span>
+            <input class="form-input is-mono" id="inputRepo" type="text" placeholder="Vacío: carpeta nueva del cliente en sistemas-clientes/">
+            <span class="form-hint">Vacío y con escrituras: factory crea una carpeta nueva para este cliente dentro de sistemas-clientes/. Si ponés una carpeta, trabaja sobre esa (nunca dentro de factory).</span>
           </div>
           <div class="form-error" id="modalError" hidden></div>
           <label class="checkbox-row">
@@ -2629,8 +2629,7 @@
     document.getElementById("openModalBtn").addEventListener("click", () => {
       modal.hidden = false;
       document.getElementById("modalError").hidden = true;
-      const repoInput = document.getElementById("inputRepo");
-      if (!repoInput.value) repoInput.value = localStorage.getItem("factory.lastRepo") || "";
+      // No se repite la carpeta del ticket anterior: así un cliente nuevo nunca cae en la carpeta de otro.
       document.getElementById("inputTitle").focus();
     });
     document.getElementById("cancelModalBtn").addEventListener("click", () => {
@@ -2725,7 +2724,6 @@
 
       try {
         const res = await apiPost("/api/tickets", { ticket: code, title, description, mode, offline, repo, allowWrites, ...(await archivosMarca()), combo: (document.querySelector('input[name="combo"]:checked') || {}).value || null });
-        if (repo) localStorage.setItem("factory.lastRepo", repo);
         modal.hidden = true;
         resetModal();
         activeTicketId = res.id;

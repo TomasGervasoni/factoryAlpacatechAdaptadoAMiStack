@@ -246,7 +246,7 @@ internal sealed class TicketPipeline
         }
     }
 
-    // Antes de Build: copia EnlatadoLimpio (master) al repo del ticket con los módulos del combo elegido.
+    // Antes de Build: copia EnlatadoLimpio (rama main, o master en clones viejos) al repo del ticket con los módulos del combo elegido.
     private async Task<bool> RunEnlatadoBaseAsync(TicketJob ticket, IStateStore stateStore, CancellationToken cancellationToken)
     {
         if (!ticket.AllowWrites || (ticket.Combo is null && ticket.Marca is null))
