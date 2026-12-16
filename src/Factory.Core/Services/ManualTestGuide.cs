@@ -60,15 +60,15 @@ public static class ManualTestGuide
         sb.AppendLine();
 
         sb.AppendLine("### Cargar los datos del cliente (si trajo planilla y fotos)");
-        sb.AppendLine("1. Los archivos están en la carpeta `datos-cliente` del sistema (planilla Excel o CSV y la carpeta de fotos).");
-        sb.AppendLine("2. En una terminal definí: `IMPORT_PLANILLA` (ruta de la planilla), `IMPORT_FOTOS` (ruta de la carpeta de fotos) e `IMPORT_SUCURSAL_ID` (por ejemplo 1).");
-        sb.AppendLine("3. Ejecutá `dotnet run --project src/Api importar-datos`. Las fotos se convierten solas a WebP y quedan en `media/productos/<número>/`; el cliente puede reemplazarlas ahí o desde el panel (Productos > Editar > Foto).");
-        sb.AppendLine("4. Abrí un producto en la tienda, tocá WhatsApp en \"Compartir\" y confirmá que la vista previa muestra la foto del producto.");
+        sb.AppendLine("1. Los archivos están en la carpeta `datos-cliente` del sistema: la planilla de productos (Excel o CSV) con su `mapeo.json` y, si el negocio trajo su base de clientes, una planilla que empieza con `clientes` y su `mapeo-clientes.json`.");
+        sb.AppendLine("2. En una terminal definí `IMPORTAR_SUCURSAL_ID` (por ejemplo 1) y probá sin guardar: `dotnet run --project src/Api importar-datos datos-cliente --probar`. Leé el resumen y los avisos (filas saltadas, duplicados, emails inválidos).");
+        sb.AppendLine("3. Si está bien, ejecutá lo mismo sin `--probar`. Los clientes entran sin contraseña y con las novedades apagadas: cada uno activa su cuenta desde la tienda con \"Olvidé mi contraseña / es mi primera vez\". Nunca se traen contraseñas del sistema anterior.");
+        sb.AppendLine("4. Las fotos se cargan desde el panel (Productos > Editar > Foto) o con una ruta del sitio que empiece con `/`. Abrí un producto en la tienda, tocá WhatsApp en \"Compartir\" y confirmá que la vista previa muestra la foto del producto.");
         sb.AppendLine();
         sb.AppendLine("### Si el cliente ya tiene su propia base de datos o sistema");
         sb.AppendLine("1. No se conecta su base al sistema: el esquema es otro. Se importa una sola vez.");
-        sb.AppendLine("2. Pedile al cliente (o a su proveedor) un export a CSV con al menos: código, nombre, precio, stock y nombre de archivo de la foto. Ponelo en `datos-cliente`, junto a la carpeta de fotos.");
-        sb.AppendLine("3. Abrí `datos-cliente/mapeo.json` (si no está, copiá este ejemplo): a la izquierda el campo del sistema, a la derecha el nombre de la columna del cliente. Ejemplo: `{\"codigo\":\"sku_art\",\"nombre\":\"desc_corta\",\"precio\":\"pvp\",\"stock\":\"existencia\",\"foto\":\"imagen\"}`.");
+        sb.AppendLine("2. Pedile al cliente (o a su proveedor) un export a CSV con al menos: código, nombre, precio, stock y nombre de archivo de la foto. Ponelo en `datos-cliente`, junto a la carpeta de fotos. Si también exporta sus clientes, el archivo tiene que empezar con `clientes` (al menos nombre y email).");
+        sb.AppendLine("3. Abrí `datos-cliente/mapeo.json` (si no está, copiá este ejemplo): a la izquierda el campo del sistema, a la derecha el nombre de la columna del cliente (para clientes es `mapeo-clientes.json`, con los campos documento, nombre, email, telefono, direccion y fecha_nacimiento). Ejemplo: `{\"codigo\":\"sku_art\",\"nombre\":\"desc_corta\",\"precio\":\"pvp\",\"stock\":\"existencia\",\"foto\":\"imagen\"}`.");
         sb.AppendLine("4. Revisá que cada columna esté bien asignada (factory la adivina por el nombre, pero puede equivocarse) y ejecutá `importar-datos` como se explicó arriba. Probá con pocas filas primero.");
         sb.AppendLine("5. Si el cliente te pasó un diagrama de clases o la lista de campos de su base, adjuntalo en los requerimientos: sirve para armar este mapeo.");
         sb.AppendLine();

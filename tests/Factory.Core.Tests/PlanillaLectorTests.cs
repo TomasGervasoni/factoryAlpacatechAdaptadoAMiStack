@@ -55,4 +55,52 @@ public sealed class PlanillaLectorTests
         var json = File.ReadAllText(Path.Combine(root, "datos-cliente", "mapeo.json"));
         Assert.Contains("\"codigo\": \"sku\"", json);
     }
+
+    [Fact]
+    public void Leer_SeparaPlanillaDeClientesDeLaDeProductos()
+    {
+        var d = Carpeta();
+        File.WriteAllText(Path.Combine(d, "articulos.csv"), "sku,nombre,precio\nA1,Taza,250\n");
+        File.WriteAllText(Path.Combine(d, "clientes.csv"), "Razón social;E-mail;Celular;DNI;Clave\nAna;ana@mail.com;351555;20123456;secreta\n");
+
+        Assert.Equal("articulos.csv", PlanillaLector.Leer(d)!.Archivo);
+        var c = PlanillaLector.Leer(d, clientes: true)!;
+        Assert.Equal("clientes.csv", c.Archivo);
+        Assert.Equal("nombre", c.Columnas.Single(x => x.Nombre == "Razón social").Sugerido);
+        Assert.Equal("email", c.Columnas.Single(x => x.Nombre == "E-mail").Sugerido);
+        Assert.Equal("telefono", c.Columnas.Single(x => x.Nombre == "Celular").Sugerido);
+        Assert.Equal("documento", c.Columnas.Single(x => x.Nombre == "DNI").Sugerido);
+        Assert.Null(c.Columnas.Single(x => x.Nombre == "Clave").Sugerido); // las contraseñas nunca se mapean
+    }
+
+    [Fact]
+    public void Leer_SoloClientes_NoHayPlanillaDeProductos()
+    {
+        var d = Carpeta();
+        File.WriteAllText(Path.Combine(d, "clientes.csv"), "nombre,email\nAna,ana@mail.com\n");
+        Assert.Null(PlanillaLector.Leer(d));
+        Assert.NotNull(PlanillaLector.Leer(d, clientes: true));
+    }
+
+    [Fact]
+    public void InvertirMapeo_Clientes_SoloCamposDeClientes()
+    {
+        var m = PlanillaLector.InvertirMapeo(new Dictionary<string, string?> { ["Mail"] = "email", ["Nom"] = "nombre", ["pvp"] = "precio", ["Clave"] = "password" }, clientes: true);
+        Assert.Equal(2, m.Count);
+        Assert.Equal("Mail", m["email"]);
+        Assert.Equal("Nom", m["nombre"]);
+    }
+
+    [Fact]
+    public void AplicarMarca_EscribeMapeoDeClientesAparte()
+    {
+        var root = Carpeta();
+        var datos = Path.Combine(root, "in");
+        Directory.CreateDirectory(datos);
+        File.WriteAllText(Path.Combine(datos, "clientes.csv"), "Nom,Mail\nAna,ana@mail.com\n");
+        EnlatadoBase.AplicarMarca(root, new EnlatadoBase.MarcaCliente(null, null, null, null, null, null, datos, MapeoClientes: new() { ["nombre"] = "Nom", ["email"] = "Mail" }));
+        var json = File.ReadAllText(Path.Combine(root, "datos-cliente", "mapeo-clientes.json"));
+        Assert.Contains("\"email\": \"Mail\"", json);
+        Assert.False(File.Exists(Path.Combine(root, "datos-cliente", "mapeo.json")));
+    }
 }

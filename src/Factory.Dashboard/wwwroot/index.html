@@ -1852,11 +1852,13 @@
             <div id="mapeoBox" hidden>
               <p class="form-hint" id="mapeoArchivo"></p>
               <div style="overflow-x:auto"><table class="data-table" id="mapeoTabla"></table></div>
+              <p class="form-hint" id="mapeoArchivoClientes" hidden></p>
+              <div style="overflow-x:auto"><table class="data-table" id="mapeoTablaClientes"></table></div>
               <p class="form-hint" id="mapeoError" role="alert" hidden></p>
               <button type="button" class="btn btn-primary" id="btnAceptarMapeo">Aceptar mapeo</button>
               <span class="form-hint" id="mapeoEstado"></span>
             </div>
-            <span class="form-hint">Si dejás vacíos el título y la descripción para Google, se sacan del texto de requerimientos. La planilla puede ser Excel o CSV con columnas: codigo, nombre, descripcion, precio, stock, foto.</span>
+            <span class="form-hint">Si dejás vacíos el título y la descripción para Google, se sacan del texto de requerimientos. La planilla puede ser Excel o CSV con columnas: codigo, nombre, descripcion, precio, stock, foto. Si el negocio trae su base de clientes, poné otra planilla cuyo nombre empiece con "clientes" (nombre, email, teléfono, documento, dirección, fecha de nacimiento); nunca se traen contraseñas.</span>
           </div>
           <div class="form-field">
             <label class="form-label">Enlatado base</label>
@@ -2512,14 +2514,19 @@
     document.getElementById("inputDescription").addEventListener("blur", sugerirCombo);
     cargarCombos();
     // Mapeo de columnas del cliente: columna -> campo del sistema. Hasta que no se acepta, el ticket no se crea.
-    let mapeoAceptado = null;
-    const CAMPOS_ETIQUETA = { codigo: "Código", nombre: "Nombre", descripcion: "Descripción", precio: "Precio", stock: "Stock", foto: "Foto" };
+    let mapeoAceptado = null, mapeoClientesAceptado = null;
+    const CAMPOS_ETIQUETA = { codigo: "Código", nombre: "Nombre", descripcion: "Descripción", precio: "Precio", stock: "Stock", foto: "Foto", documento: "Documento", email: "Email", telefono: "Teléfono", direccion: "Dirección", fecha_nacimiento: "Fecha de nacimiento" };
+    const MAPEOS = [
+      { tabla: "mapeoTabla", archivo: "mapeoArchivo", clave: "productos", nombre: "Planilla de productos", minimos: ["codigo", "nombre", "precio"] },
+      { tabla: "mapeoTablaClientes", archivo: "mapeoArchivoClientes", clave: "clientes", nombre: "Planilla de clientes", minimos: ["nombre", "email"] },
+    ];
 
     function resetMapeo() {
       pedidoColumnas++; // invalida una lectura en curso
       mapeoAceptado = null;
+      mapeoClientesAceptado = null;
       document.getElementById("mapeoBox").hidden = true;
-      document.getElementById("mapeoTabla").innerHTML = "";
+      MAPEOS.forEach(x => { document.getElementById(x.tabla).innerHTML = ""; document.getElementById(x.archivo).textContent = ""; });
       document.getElementById("mapeoEstado").textContent = "";
     }
 
@@ -2537,11 +2544,17 @@
       try {
         const r = await apiPost("/api/datos/columnas", { carpeta });
         if (miPedido !== pedidoColumnas || carpeta !== document.getElementById("inputDatos").value.trim()) return;
-        document.getElementById("mapeoArchivo").textContent = "Planilla: " + r.archivo + ". Elegí qué es cada columna (mínimo: código, nombre y precio).";
-        const opciones = sel => '<option value="">No usar</option>' + r.campos.map(c => `<option value="${c}"${c === sel ? " selected" : ""}>${CAMPOS_ETIQUETA[c] || c}</option>`).join("");
-        document.getElementById("mapeoTabla").innerHTML =
-          "<thead><tr><th>Columna del cliente</th><th>Es…</th><th>Ejemplos</th></tr></thead><tbody>" +
-          r.columnas.map(c => `<tr><td>${esc(c.nombre)}</td><td><select data-col="${esc(c.nombre)}">${opciones(c.sugerido)}</select></td><td>${c.ejemplos.map(esc).join(" · ")}</td></tr>`).join("") + "</tbody>";
+        for (const x of MAPEOS) {
+          const v = r[x.clave];
+          const archivoEl = document.getElementById(x.archivo);
+          archivoEl.hidden = !v;
+          if (!v) continue;
+          archivoEl.textContent = x.nombre + ": " + v.archivo + ". Elegí qué es cada columna (mínimo: " + x.minimos.map(c => CAMPOS_ETIQUETA[c].toLowerCase()).join(", ") + ").";
+          const opciones = sel => '<option value="">No usar</option>' + v.campos.map(c => `<option value="${c}"${c === sel ? " selected" : ""}>${CAMPOS_ETIQUETA[c] || c}</option>`).join("");
+          document.getElementById(x.tabla).innerHTML =
+            "<thead><tr><th>Columna del cliente</th><th>Es…</th><th>Ejemplos</th></tr></thead><tbody>" +
+            v.columnas.map(c => `<tr><td>${esc(c.nombre)}</td><td><select data-col="${esc(c.nombre)}">${opciones(c.sugerido)}</select></td><td>${c.ejemplos.map(esc).join(" · ")}</td></tr>`).join("") + "</tbody>";
+        }
       } catch (e) {
         if (miPedido !== pedidoColumnas) return;
         err.textContent = e.message || "No pude leer la planilla."; err.hidden = false;
@@ -2549,25 +2562,32 @@
     }
 
     function aceptarMapeo() {
-      const m = {};
-      document.querySelectorAll("#mapeoTabla select").forEach(s => { m[s.dataset.col] = s.value || null; });
-      const campos = Object.values(m);
-      const faltan = ["codigo", "nombre", "precio"].filter(c => !campos.includes(c));
-      const repetidos = campos.filter((c, i) => c && campos.indexOf(c) !== i);
       const est = document.getElementById("mapeoEstado");
-      if (faltan.length || repetidos.length) {
-        mapeoAceptado = null;
-        est.textContent = faltan.length ? "Falta asignar: " + faltan.join(", ") : "Hay un campo asignado a dos columnas: " + [...new Set(repetidos)].join(", ");
-        return;
+      const aceptados = {};
+      for (const x of MAPEOS) {
+        const selects = document.querySelectorAll(`#${x.tabla} select`);
+        if (!selects.length) { aceptados[x.clave] = null; continue; }
+        const m = {};
+        selects.forEach(s => { m[s.dataset.col] = s.value || null; });
+        const campos = Object.values(m);
+        const faltan = x.minimos.filter(c => !campos.includes(c));
+        const repetidos = campos.filter((c, i) => c && campos.indexOf(c) !== i);
+        if (faltan.length || repetidos.length) {
+          mapeoAceptado = null; mapeoClientesAceptado = null;
+          est.textContent = x.nombre + ": " + (faltan.length ? "falta asignar " + faltan.join(", ") : "hay un campo asignado a dos columnas: " + [...new Set(repetidos)].join(", "));
+          return;
+        }
+        aceptados[x.clave] = m;
       }
-      mapeoAceptado = m;
+      mapeoAceptado = aceptados.productos;
+      mapeoClientesAceptado = aceptados.clientes;
       est.textContent = "Mapeo aceptado.";
     }
 
     document.getElementById("btnVerColumnas").addEventListener("click", verColumnas);
     document.getElementById("btnAceptarMapeo").addEventListener("click", aceptarMapeo);
     document.getElementById("inputDatos").addEventListener("input", resetMapeo);
-    document.getElementById("mapeoTabla").addEventListener("change", () => { mapeoAceptado = null; document.getElementById("mapeoEstado").textContent = "Cambiaste algo: aceptá de nuevo."; });
+    MAPEOS.forEach(x => document.getElementById(x.tabla).addEventListener("change", () => { mapeoAceptado = null; mapeoClientesAceptado = null; document.getElementById("mapeoEstado").textContent = "Cambiaste algo: aceptá de nuevo."; }));
 
     function leerArchivo(id) {
       const f = document.getElementById(id).files[0];
@@ -2577,7 +2597,7 @@
     async function archivosMarca() {
       const [faviconBase64, faviconNombre] = await leerArchivo("inputFavicon");
       const [ogBase64, ogNombre] = await leerArchivo("inputOg");
-      return { faviconBase64, faviconNombre, ogBase64, ogNombre, datosPath: document.getElementById("inputDatos").value.trim() || null, mapeo: mapeoAceptado, tituloSeo: document.getElementById("inputTituloSeo").value.trim() || null, descripcionSeo: document.getElementById("inputDescSeo").value.trim() || null };
+      return { faviconBase64, faviconNombre, ogBase64, ogNombre, datosPath: document.getElementById("inputDatos").value.trim() || null, mapeo: mapeoAceptado, mapeoClientes: mapeoClientesAceptado, tituloSeo: document.getElementById("inputTituloSeo").value.trim() || null, descripcionSeo: document.getElementById("inputDescSeo").value.trim() || null };
     }
 
     // ===== MODAL =====
