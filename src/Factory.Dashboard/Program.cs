@@ -112,6 +112,13 @@ static IResult CreateTicket(
         return Results.BadRequest(new { error = "Combo de enlatado inválido" });
     }
 
+    // Copiar el enlatado sobre la carpeta de factory mezclaría el producto del cliente con el código de factory.
+    if (request.AllowWrites && combo is not null &&
+        string.Equals(Path.TrimEndingDirectorySeparator(repoPath), Path.TrimEndingDirectorySeparator(Path.GetFullPath(paths.RepositoryRoot)), StringComparison.OrdinalIgnoreCase))
+    {
+        return Results.BadRequest(new { error = "Elegí una carpeta propia para el producto del cliente: no se puede copiar el enlatado dentro de factory." });
+    }
+
     if (!string.IsNullOrWhiteSpace(request.DatosPath) && !Directory.Exists(request.DatosPath))
     {
         return Results.BadRequest(new { error = $"La carpeta de datos del cliente no existe: {request.DatosPath}" });
@@ -132,12 +139,32 @@ static IResult CreateTicket(
         return Results.BadRequest(new { error = "El favicon o la imagen para compartir no se pudo leer." });
     }
 
+    if (!string.IsNullOrWhiteSpace(request.LogoBase64) && Decode(request.LogoBase64) is null)
+    {
+        return Results.BadRequest(new { error = "El logo no se pudo leer." });
+    }
+
+    if (!string.IsNullOrWhiteSpace(request.ColorPrincipal) && !Paleta.EsColor(request.ColorPrincipal))
+    {
+        return Results.BadRequest(new { error = "El color principal tiene que ser como #7a1f3d." });
+    }
+
+    if (!string.IsNullOrWhiteSpace(request.Fuente) && !EnlatadoBase.Fuentes.ContainsKey(request.Fuente))
+    {
+        return Results.BadRequest(new { error = "Esa fuente no está en el enlatado. Opciones: " + string.Join(", ", EnlatadoBase.Fuentes.Keys) + "." });
+    }
+
     var (metaTitulo, metaDesc) = EnlatadoBase.MetasDesdeRequerimientos(request.Title.Trim(), request.Description);
     var marca = new EnlatadoBase.MarcaCliente(
         Decode(request.FaviconBase64), Path.GetExtension(request.FaviconNombre ?? ""),
         Decode(request.OgBase64), Path.GetExtension(request.OgNombre ?? ""),
         string.IsNullOrWhiteSpace(request.TituloSeo) ? metaTitulo : request.TituloSeo.Trim(),
-        string.IsNullOrWhiteSpace(request.DescripcionSeo) ? metaDesc : request.DescripcionSeo.Trim(), string.IsNullOrWhiteSpace(request.DatosPath) ? null : Path.GetFullPath(request.DatosPath), mapeoAceptado);
+        string.IsNullOrWhiteSpace(request.DescripcionSeo) ? metaDesc : request.DescripcionSeo.Trim(), string.IsNullOrWhiteSpace(request.DatosPath) ? null : Path.GetFullPath(request.DatosPath), mapeoAceptado,
+        string.IsNullOrWhiteSpace(request.NombreMarca) ? null : request.NombreMarca.Trim(),
+        Decode(request.LogoBase64), Path.GetExtension(request.LogoNombre ?? ""),
+        string.IsNullOrWhiteSpace(request.ColorPrincipal) ? null : request.ColorPrincipal.Trim(),
+        string.IsNullOrWhiteSpace(request.Fuente) ? null : request.Fuente,
+        new EnlatadoBase.ContactoCliente(request.Whatsapp, request.Email, request.Telefono, request.Direccion));
 
     var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode, combo, marca);
     _ = Task.Run(() => pipeline.RunAsync(ticket, lifetime.ApplicationStopping));

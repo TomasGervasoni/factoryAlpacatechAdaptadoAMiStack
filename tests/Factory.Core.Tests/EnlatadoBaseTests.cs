@@ -199,4 +199,58 @@ public sealed class EnlatadoBaseTests
         var json = File.ReadAllText(Path.Combine(root, "datos-cliente", "mapeo.json"));
         Assert.Contains("\"codigo\": \"sku_art\"", json);
     }
+
+    [Fact]
+    public void AplicarMarca_WritesClientIdentity_ToMarcaJsonThemeAndHtml()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "identidad-" + Guid.NewGuid().ToString("N"));
+        var web = Path.Combine(root, "src", "Web");
+        Directory.CreateDirectory(Path.Combine(web, "tienda"));
+        Directory.CreateDirectory(Path.Combine(web, "shared"));
+        Directory.CreateDirectory(Path.Combine(web, "public", "shared"));
+        File.WriteAllText(Path.Combine(web, "public", "shared", "marca.json"),
+            "{\"nombre\":\"Mi Local\",\"logo\":{\"svg\":\"/shared/assets/logo.svg\"},\"colores\":{\"primario\":\"#2563eb\",\"fondo\":\"#ffffff\"},\"fuente\":{\"tamanoPequeño\":\"0.875rem\"},\"contacto\":{\"cuit\":\"\"}}");
+        File.WriteAllText(Path.Combine(web, "shared", "theme.css"),
+            ":root {\n  --color-primario: #2563eb;\n  --color-primario-hover: #1d4ed8;\n  --color-primario-claro: #dbeafe;\n  --fuente-familia: 'Inter', sans-serif;\n}\n[data-theme=\"dark\"] { --color-primario-claro: #1e3a5f; }");
+        File.WriteAllText(Path.Combine(web, "tienda", "index.html"),
+            "<meta name=\"theme-color\" content=\"#2563eb\" media=\"(prefers-color-scheme: light)\"><meta name=\"theme-color\" content=\"#1e3a5f\" media=\"(prefers-color-scheme: dark)\"><link rel=\"icon\" href=\"/shared/assets/logo.svg\"><img src=\"/shared/assets/logo.svg\" data-brand-logo>");
+
+        EnlatadoBase.AplicarMarca(root, new EnlatadoBase.MarcaCliente(null, null, null, null, null, null, null, null,
+            "Lola Indumentaria", [1, 2, 3], ".svg", "#7a1f3d", "Playfair Display", new EnlatadoBase.ContactoCliente("5493511234567", "hola@lola.com", null, " ")));
+
+        var marca = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(web, "public", "shared", "marca.json")))!;
+        Assert.Equal("Lola Indumentaria", marca["nombre"]!.GetValue<string>());
+        Assert.Equal("Lola", marca["nombreCorto"]!.GetValue<string>());
+        Assert.Equal("/shared/assets/logo-cliente.svg", marca["logo"]!["svg"]!.GetValue<string>());
+        Assert.Equal("Logo de Lola Indumentaria", marca["logo"]!["alt"]!.GetValue<string>());
+        Assert.Equal("#7a1f3d", marca["colores"]!["primario"]!.GetValue<string>());
+        Assert.Equal("#ffffff", marca["colores"]!["fondo"]!.GetValue<string>()); // lo que no se elige queda como estaba
+        Assert.StartsWith("'Playfair Display Variable'", marca["fuente"]!["familia"]!.GetValue<string>());
+        Assert.Equal("0.875rem", marca["fuente"]!["tamanoPequeño"]!.GetValue<string>());
+        Assert.Equal("hola@lola.com", marca["contacto"]!["email"]!.GetValue<string>());
+        Assert.Null(marca["contacto"]!["direccion"]);
+        Assert.True(File.Exists(Path.Combine(web, "public", "shared", "assets", "logo-cliente.svg")));
+
+        var css = File.ReadAllText(Path.Combine(web, "shared", "theme.css"));
+        Assert.Contains("--color-primario: #7a1f3d;", css);
+        Assert.Contains("--fuente-familia: 'Playfair Display Variable'", css);
+        Assert.Contains("--color-primario-claro: #1e3a5f;", css); // el tema oscuro no se toca
+
+        var html = File.ReadAllText(Path.Combine(web, "tienda", "index.html"));
+        Assert.Contains("<img src=\"/shared/assets/logo-cliente.svg\"", html);
+        Assert.Contains("href=\"/shared/assets/logo.svg\"", html); // el ícono de la pestaña es el favicon, aparte
+        Assert.Contains("content=\"#7a1f3d\" media=\"(prefers-color-scheme: light)\"", html);
+        Assert.Contains("content=\"#1e3a5f\" media=\"(prefers-color-scheme: dark)\"", html);
+    }
+
+    [Fact]
+    public void AplicarMarca_WithoutIdentity_LeavesMarcaJsonUntouched()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "sin-identidad-" + Guid.NewGuid().ToString("N"));
+        var shared = Path.Combine(root, "src", "Web", "public", "shared");
+        Directory.CreateDirectory(shared);
+        File.WriteAllText(Path.Combine(shared, "marca.json"), "{ \"nombre\": \"Mi Local\" }");
+        EnlatadoBase.AplicarMarca(root, new EnlatadoBase.MarcaCliente(null, null, null, null, null, null, null, Contacto: new EnlatadoBase.ContactoCliente(null, "", null, null)));
+        Assert.Equal("{ \"nombre\": \"Mi Local\" }", File.ReadAllText(Path.Combine(shared, "marca.json")));
+    }
 }

@@ -19,7 +19,7 @@ public sealed class WebChecklistTests
             File.WriteAllText(Path.Combine(r, "src", "Api", "P.cs"), "UseHttpsRedirection 404.html /sitemap.xml /robots.txt SearchConsole:ArchivoVerificacion UseResponseCompression UseHsts");
             File.WriteAllText(Path.Combine(r, "src", "Web", "tienda", "main.js"), "skeleton #/arrepentimiento #/terminos #/privacidad");
             Directory.CreateDirectory(Path.Combine(r, "src", "Web", "public", "shared"));
-            File.WriteAllText(Path.Combine(r, "src", "Web", "public", "shared", "marca.json"), "{\"contacto\":{}}");
+            File.WriteAllText(Path.Combine(r, "src", "Web", "public", "shared", "marca.json"), "{\"nombre\":\"Lola\",\"logo\":{\"svg\":\"/shared/assets/logo-cliente.svg\"},\"colores\":{\"primario\":\"#7a1f3d\"},\"contacto\":{}}");
         }
 
         return r;
@@ -98,7 +98,22 @@ public sealed class WebChecklistTests
         if (dir is null) return; // no está en esta máquina
         var path = Path.Combine(dir, "EnlatadoLimpio");
         if (!WebChecklist.Applies(path)) return;
-        Assert.All(WebChecklist.Check(path), i => Assert.True(i.Passed, i.Name + ": " + i.Detail));
+        // El enlatado limpio trae la marca de ejemplo a propósito: esos puntos se cumplen recién en el sistema de un cliente.
+        Assert.All(WebChecklist.Check(path).Where(i => !MarcaDeCliente.Contains(i.Name)), i => Assert.True(i.Passed, i.Name + ": " + i.Detail));
+    }
+
+    private static readonly string[] MarcaDeCliente = ["Marca del cliente (no la de ejemplo)", "Logo del cliente"];
+
+    [Fact]
+    public void Tienda_WithExampleBrandOrUnreadableColor_Fails()
+    {
+        var r = Repo(true);
+        File.WriteAllText(Path.Combine(r, "src", "Web", "public", "shared", "marca.json"),
+            "{\"nombre\":\"Mi Local\",\"logo\":{\"svg\":\"/shared/assets/logo.svg\"},\"colores\":{\"primario\":\"#f9d71c\"},\"contacto\":{}}");
+        var failed = WebChecklist.Check(r).Where(i => !i.Passed).Select(i => i.Name).ToArray();
+        Assert.Contains("Marca del cliente (no la de ejemplo)", failed);
+        Assert.Contains("Logo del cliente", failed);
+        Assert.Contains("Color principal legible con texto blanco", failed);
     }
 
     [Fact]

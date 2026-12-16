@@ -352,7 +352,8 @@ internal sealed class TicketJob
     }
 }
 
-internal sealed record CreateTicketRequest(string? Ticket, string? Title, bool Offline, string? Repo, bool AllowWrites = false, string? Description = null, string? Mode = null, string? Combo = null, string? FaviconBase64 = null, string? FaviconNombre = null, string? OgBase64 = null, string? OgNombre = null, string? DatosPath = null, string? TituloSeo = null, string? DescripcionSeo = null, Dictionary<string, string?>? Mapeo = null);
+internal sealed record CreateTicketRequest(string? Ticket, string? Title, bool Offline, string? Repo, bool AllowWrites = false, string? Description = null, string? Mode = null, string? Combo = null, string? FaviconBase64 = null, string? FaviconNombre = null, string? OgBase64 = null, string? OgNombre = null, string? DatosPath = null, string? TituloSeo = null, string? DescripcionSeo = null, Dictionary<string, string?>? Mapeo = null,
+    string? NombreMarca = null, string? LogoBase64 = null, string? LogoNombre = null, string? ColorPrincipal = null, string? Fuente = null, string? Whatsapp = null, string? Email = null, string? Telefono = null, string? Direccion = null);
 internal sealed record TicketListItem(string Id, string Ticket, string Title, bool Offline, string CurrentPhase, string Status, DateTime StartedAt, string Repo, bool AllowWrites, string? Description, string? Mode);
 internal sealed record TicketDetail(string Id, string Ticket, string Title, bool Offline, DateTime StartedAt, TicketCurrent Current, IReadOnlyList<TicketPhaseDetail> Phases, string Repo, bool AllowWrites, string? Description, string? Mode, DesignInfo? Design);
 internal sealed record TicketCurrent(string Phase, string Part);

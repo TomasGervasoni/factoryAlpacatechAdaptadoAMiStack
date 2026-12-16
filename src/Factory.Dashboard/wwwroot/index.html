@@ -1297,6 +1297,7 @@
       gap: 16px;
     }
 
+    fieldset.form-field { border: 0; padding: 0; margin: 0; min-width: 0; }
     .form-field {
       display: flex;
       flex-direction: column;
@@ -1837,6 +1838,38 @@
             <textarea class="form-input" id="inputDescription" rows="6" placeholder="Pegá acá tu pedido completo. Se usa en Spec y Diseño."></textarea>
             <span class="form-hint">Pegá acá tu pedido completo. Se usa en Spec y Diseño.</span>
           </div>
+          <fieldset class="form-field">
+            <legend class="form-label">Marca del cliente (opcional, se aplica a la tienda, el panel y la caja)</legend>
+            <label class="form-label" for="inputNombreMarca">Nombre de la marca</label>
+            <input class="form-input" id="inputNombreMarca" type="text" maxlength="60" placeholder="Ej. Lola Indumentaria">
+            <label class="form-label" for="inputLogo">Logo (SVG, PNG o WebP)</label>
+            <input class="form-input" id="inputLogo" type="file" accept=".svg,.png,.webp">
+            <label class="form-label" for="inputColor">Color principal</label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="inputColorPicker" type="color" value="#2563eb" aria-label="Elegir color principal">
+              <input class="form-input is-mono" id="inputColor" type="text" maxlength="7" placeholder="#7a1f3d" pattern="#[0-9a-fA-F]{6}">
+            </div>
+            <span class="form-hint">Si el color no se lee bien con texto blanco, factory lo oscurece un poco.</span>
+            <label class="form-label" for="inputFuente">Fuente</label>
+            <select class="form-input" id="inputFuente">
+              <option value="">La del enlatado (Inter)</option>
+              <option>Inter</option>
+              <option>DM Sans</option>
+              <option>Montserrat</option>
+              <option>Nunito</option>
+              <option>Outfit</option>
+              <option>Playfair Display</option>
+              <option>Lora</option>
+            </select>
+            <label class="form-label" for="inputWhatsapp">WhatsApp</label>
+            <input class="form-input" id="inputWhatsapp" type="tel" placeholder="Ej. 5493511234567">
+            <label class="form-label" for="inputEmail">Email</label>
+            <input class="form-input" id="inputEmail" type="email" placeholder="hola@marca.com">
+            <label class="form-label" for="inputTelefono">Teléfono</label>
+            <input class="form-input" id="inputTelefono" type="tel">
+            <label class="form-label" for="inputDireccion">Dirección</label>
+            <input class="form-input" id="inputDireccion" type="text">
+          </fieldset>
           <div class="form-field">
             <label class="form-label" for="inputFavicon">Favicon del cliente (opcional)</label>
             <input class="form-input" id="inputFavicon" type="file" accept=".ico,.png,.svg">
@@ -2567,6 +2600,10 @@
       est.textContent = "Mapeo aceptado.";
     }
 
+    // El selector de color y el texto #rrggbb van juntos
+    document.getElementById("inputColorPicker").addEventListener("input", (e) => { document.getElementById("inputColor").value = e.target.value; });
+    document.getElementById("inputColor").addEventListener("input", (e) => { if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) document.getElementById("inputColorPicker").value = e.target.value; });
+
     document.getElementById("btnVerColumnas").addEventListener("click", verColumnas);
     document.getElementById("btnAceptarMapeo").addEventListener("click", aceptarMapeo);
     document.getElementById("inputDatos").addEventListener("input", resetMapeo);
@@ -2580,7 +2617,11 @@
     async function archivosMarca() {
       const [faviconBase64, faviconNombre] = await leerArchivo("inputFavicon");
       const [ogBase64, ogNombre] = await leerArchivo("inputOg");
-      return { faviconBase64, faviconNombre, ogBase64, ogNombre, datosPath: document.getElementById("inputDatos").value.trim() || null, mapeo: mapeoAceptado, tituloSeo: document.getElementById("inputTituloSeo").value.trim() || null, descripcionSeo: document.getElementById("inputDescSeo").value.trim() || null };
+      const [logoBase64, logoNombre] = await leerArchivo("inputLogo");
+      const v = (id) => document.getElementById(id).value.trim() || null;
+      return { nombreMarca: v("inputNombreMarca"), logoBase64, logoNombre, colorPrincipal: v("inputColor"), fuente: v("inputFuente"),
+        whatsapp: v("inputWhatsapp"), email: v("inputEmail"), telefono: v("inputTelefono"), direccion: v("inputDireccion"),
+        faviconBase64, faviconNombre, ogBase64, ogNombre, datosPath: document.getElementById("inputDatos").value.trim() || null, mapeo: mapeoAceptado, tituloSeo: document.getElementById("inputTituloSeo").value.trim() || null, descripcionSeo: document.getElementById("inputDescSeo").value.trim() || null };
     }
 
     // ===== MODAL =====
@@ -2632,7 +2673,8 @@
         medidaBtn.setAttribute("aria-pressed", "true");
       }
       document.getElementById("inputMode").value = "medida";
-      ["inputFavicon", "inputOg"].forEach(i => document.getElementById(i).value = "");
+      ["inputFavicon", "inputOg", "inputLogo", "inputNombreMarca", "inputColor", "inputFuente", "inputWhatsapp", "inputEmail", "inputTelefono", "inputDireccion"].forEach(i => document.getElementById(i).value = "");
+      document.getElementById("inputColorPicker").value = "#2563eb";
       document.getElementById("inputDatos").value = "";
       resetMapeo();
       document.getElementById("inputTituloSeo").value = "";
