@@ -18,3 +18,6 @@ design/stitch/*.zip
 
 # Copias de artefactos que publica el panel
 docs/factory/
+
+# Sistemas que genera factory para cada cliente (cada uno es su propio repo)
+sistemas-clientes/

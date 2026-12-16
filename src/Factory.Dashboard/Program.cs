@@ -90,11 +90,13 @@ static IResult CreateTicket(
         return Results.BadRequest(new { error = "ticket and title are required" });
     }
 
+    // Sin carpeta y con escrituras, el sistema va a su propia carpeta en sistemas-clientes/ (se crea al final, ya validado todo).
+    var carpetaNuevaCliente = string.IsNullOrWhiteSpace(request.Repo) && request.AllowWrites;
     var repoPath = string.IsNullOrWhiteSpace(request.Repo)
         ? paths.RepositoryRoot
         : Path.GetFullPath(request.Repo);
 
-    if (!Directory.Exists(repoPath))
+    if (!carpetaNuevaCliente && !Directory.Exists(repoPath))
     {
         return Results.BadRequest(new { error = $"La carpeta del proyecto no existe: {repoPath}" });
     }
@@ -113,10 +115,9 @@ static IResult CreateTicket(
     }
 
     // Copiar el enlatado sobre la carpeta de factory mezclaría el producto del cliente con el código de factory.
-    if (request.AllowWrites && combo is not null &&
-        string.Equals(Path.TrimEndingDirectorySeparator(repoPath), Path.TrimEndingDirectorySeparator(Path.GetFullPath(paths.RepositoryRoot)), StringComparison.OrdinalIgnoreCase))
+    if (!carpetaNuevaCliente && request.AllowWrites && combo is not null && CarpetasClientes.EsDeFactory(paths.RepositoryRoot, repoPath))
     {
-        return Results.BadRequest(new { error = "Elegí una carpeta propia para el producto del cliente: no se puede copiar el enlatado dentro de factory." });
+        return Results.BadRequest(new { error = $"Esa carpeta es parte de factory. Dejá \"Carpeta del proyecto\" vacío y factory crea una para el cliente en {CarpetasClientes.Raiz}/, o elegí una carpeta fuera de factory." });
     }
 
     if (!string.IsNullOrWhiteSpace(request.DatosPath) && !Directory.Exists(request.DatosPath))
@@ -165,6 +166,11 @@ static IResult CreateTicket(
         string.IsNullOrWhiteSpace(request.ColorPrincipal) ? null : request.ColorPrincipal.Trim(),
         string.IsNullOrWhiteSpace(request.Fuente) ? null : request.Fuente,
         new EnlatadoBase.ContactoCliente(request.Whatsapp, request.Email, request.Telefono, request.Direccion));
+
+    if (carpetaNuevaCliente)
+    {
+        repoPath = CarpetasClientes.Crear(paths.RepositoryRoot, string.IsNullOrWhiteSpace(request.NombreMarca) ? request.Title : request.NombreMarca);
+    }
 
     var ticket = tickets.Create(request.Ticket.Trim(), request.Title.Trim(), request.Offline, repoPath, request.AllowWrites, request.Description, mode, combo, marca);
     _ = Task.Run(() => pipeline.RunAsync(ticket, lifetime.ApplicationStopping));
