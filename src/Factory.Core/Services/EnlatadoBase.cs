@@ -346,8 +346,9 @@ public static class EnlatadoBase
         if (File.Exists(theme) && (colores is not null || familia is not null))
         {
             var css = File.ReadAllText(theme);
+            // Solo declaraciones al inicio de línea: los comentarios del enlatado también nombran las variables.
             string Variable(string texto, string nombreVar, string? valor) =>
-                valor is null ? texto : new Regex($@"(--{nombreVar}:\s*)[^;]+;").Replace(texto, m => m.Groups[1].Value + valor + ";", 1);
+                valor is null ? texto : new Regex($@"^([ \t]*--{nombreVar}:\s*)[^;]+;", RegexOptions.Multiline).Replace(texto, m => m.Groups[1].Value + valor + ";", 1);
             css = Variable(css, "color-primario", colores?.Primario);
             css = Variable(css, "color-primario-hover", colores?.Hover);
             css = Variable(css, "color-primario-claro", colores?.Claro);
